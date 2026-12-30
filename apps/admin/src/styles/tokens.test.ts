@@ -112,7 +112,7 @@ describe('admin design tokens', () => {
 })
 
 describe('glass theme tokens', () => {
-	it('gives both themes translucent surfaces, a raised pane and the orb colours', () => {
+	it('gives both themes translucent surfaces, a raised pane and the light colours', () => {
 		for (const theme of [topLevel(':root'), topLevel('.dark')]) {
 			for (const token of [
 				'--surface',
@@ -126,6 +126,12 @@ describe('glass theme tokens', () => {
 
 			expect(theme).toMatch(/--surface: rgba\(/)
 		}
+	})
+
+	it('leaves the palette to the client theme', () => {
+		for (const token of ['--background', '--foreground', '--signal', '--border', '--ring'])
+			for (const theme of [topLevel(':root'), topLevel('.dark')])
+				expect(theme).not.toContain(`${token}:`)
 	})
 
 	it('paints one warm light fixed to the viewport and no glow', () => {
@@ -153,7 +159,7 @@ describe('glass theme tokens', () => {
 		const reduced = block('@media (prefers-reduced-transparency: reduce)')
 
 		expect(reduced).toContain('--surface: #ffffff;')
-		expect(reduced).toContain('--surface: #151821;')
+		expect(reduced).toContain('--surface: #111317;')
 		expect(reduced).toContain('backdrop-filter: none;')
 	})
 })
