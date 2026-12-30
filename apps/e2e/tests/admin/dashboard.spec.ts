@@ -17,7 +17,9 @@ for (const theme of THEMES) {
 			await expect(page.getByRole('heading', { name: 'System infrastructure' })).toBeVisible()
 			await expect(page.getByText('Checking…')).toHaveCount(0)
 
-			const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()
+			const results = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+				.analyze()
 
 			expect(results.violations).toEqual([])
 		})
