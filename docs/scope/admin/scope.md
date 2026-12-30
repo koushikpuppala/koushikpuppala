@@ -90,7 +90,11 @@ Unify how forms and dialogs look and behave, and warn before leaving a form with
 ### 24. Stitch designs for every page · Prototype
 Design all 17 admin routes in Stitch on the client palette before the page slices build them, so every later row builds from a design you have already looked at. Reuse the "Folio Desk Admin - Client Palette" project and its dark and light design systems. The dashboard, sign in and light Projects screens exist already; the dark Projects screen needs a redo (full sidebar, one line top bar, unclipped filter).
 **Done when:** each route (dashboard, login, home, about, projects, experience, education, skills, resume, social channels, media, inquiries and messages, users and permissions, audit logs, API telemetry, access rules, site metadata and SEO) has a dark and a light desktop screen, a 390px phone screen, its create or edit dialog (or the editor layout for the single page routes), and an empty and an error state, all using the real navigation names and the client colors.
-- [ ] Design it in Stitch: all routes, one group at a time (content pages, then operations, then settings), checking each screenshot before the next group
+- [ ] Design it in Stitch: only the patterns that are new, per [0001](../../specs/admin/0001-admin-pages-and-crud/index.md); the other pages reuse them and are built from the spec (Stitch times out on most calls, so screens are made one at a time after a rest)
+  - [x] Content pages, dialogs, delete confirm, phone card list, empty and error states
+  - [x] Inquiries, Users, Audit logs, API telemetry, Access rules, Site metadata and SEO (dark, content only)
+  - [ ] Media library (grid with detail side panel), which timed out four times
+  - [ ] Dark Projects list redo, light Home, dark Edit project (timed out; check the project for strays)
 
 ### 25. Admin pages and CRUD behavior · in-progress
 One set of rules for what each admin page shows and how create, edit, delete and publish work: dialogs for short forms and full pages for long ones, delete confirms by name, a leave guard on every editor, card rows on phones, and shared loading, empty and error states. Spec: [0001](../../specs/admin/0001-admin-pages-and-crud/index.md). Row 24's Stitch designs and rows 5, 6, 9, 10 and 12 to 16 follow its page table.
