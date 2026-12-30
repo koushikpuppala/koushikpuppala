@@ -20,6 +20,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 4 | Theme toggle | Foundation | planned |
 | 5 | Table & list patterns | Foundation | planned |
 | 6 | Form, dialog & unsaved changes guard | Foundation | planned |
+| 24 | Stitch designs for every page | Foundation | planned |
 | 7 | Projects screen (tracer) | Slice 1 | planned |
 | 8 | Dashboard | Slice 2 | in-progress |
 | 9 | Other content collections | Slice 3 | planned |
@@ -84,6 +85,11 @@ Settle one dense table and toolbar pattern in `packages/ui` that every list uses
 Unify how forms and dialogs look and behave, and warn before leaving a form with unsaved edits.
 **Done when:** every form dialog shares one layout and validation display, focus is trapped and restored, and leaving a dirty form asks first.
 - [ ] Design it (spec): `/architect form, dialog & unsaved changes guard`
+
+### 24. Stitch designs for every page · Prototype
+Design all 17 admin routes in Stitch on the client palette before the page slices build them, so every later row builds from a design you have already looked at. Reuse the "Folio Desk Admin - Client Palette" project and its dark and light design systems. The dashboard, sign in and light Projects screens exist already; the dark Projects screen needs a redo (full sidebar, one line top bar, unclipped filter).
+**Done when:** each route (dashboard, login, home, about, projects, experience, education, skills, resume, social channels, media, inquiries and messages, users and permissions, audit logs, API telemetry, access rules, site metadata and SEO) has a dark and a light desktop screen, a 390px phone screen, its create or edit dialog (or the editor layout for the single page routes), and an empty and an error state, all using the real navigation names and the client colors.
+- [ ] Design it in Stitch: all routes, one group at a time (content pages, then operations, then settings), checking each screenshot before the next group
 
 ## Slice 1: Projects screen (tracer)
 
