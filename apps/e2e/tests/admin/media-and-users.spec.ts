@@ -18,19 +18,18 @@ test('deleting media that a project uses is refused with the reason', async ({ p
 	await expect(dialog).toBeVisible()
 })
 
-test('an admin cannot demote their own account', async ({ page }) => {
+test('an admin cannot demote their own account, and the studio says why', async ({ page }) => {
 	await signIn(page, USERS.admin)
 	await page.goto('/users')
 
 	await page.getByRole('button', { name: `Edit ${USERS.admin.email}` }).click()
 
 	const dialog = page.getByRole('dialog')
-	await dialog.getByRole('button', { name: 'Edit user role' }).click()
-	await page.getByRole('option', { name: /^EDITOR/ }).click()
-	await dialog.getByRole('button', { name: 'Save Permissions' }).click()
-
-	await expect(dialog.getByRole('alert')).toContainText(/cannot demote their own/i)
-	await expect(dialog).toBeVisible()
+	await expect(dialog).toContainText('You cannot change the role or state of your own account')
+	await expect(dialog.getByRole('button', { name: 'Edit user role' })).toBeDisabled()
+	await expect(
+		page.getByRole('button', { name: new RegExp(`^Delete ${USERS.admin.email}\\.`) }),
+	).toBeDisabled()
 })
 
 test('a file opens in a side panel where it is renamed and given alt text', async ({ page }) => {

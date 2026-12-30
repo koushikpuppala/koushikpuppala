@@ -31,12 +31,14 @@ const received = (message: ContactMessage | null) =>
 
 export const MessageDialog = ({ message, onClose, onSaved, onDelete }: MessageDialogProps) => {
 	const { notify } = useToast()
-	const [current, setCurrent] = useState<ContactMessage | null>(message)
+	const [status, setStatus] = useState<ContactMessage['status'] | null>(null)
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 
+	const current = message ? { ...message, status: status ?? message.status } : null
+
 	useEffect(() => {
-		setCurrent(message)
+		setStatus(null)
 		setError(null)
 	}, [message])
 
@@ -51,7 +53,7 @@ export const MessageDialog = ({ message, onClose, onSaved, onDelete }: MessageDi
 
 			if (!res.data) throw new Error(res.error || FAILED)
 
-			setCurrent({ ...current, status: next })
+			setStatus(next)
 			notify('success', `Marked ${next.toLowerCase()}.`)
 			onSaved()
 		} catch (err) {

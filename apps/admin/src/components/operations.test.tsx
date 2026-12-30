@@ -12,7 +12,7 @@ import { DashboardView } from 'components/dashboard/dashboard-view'
 
 vi.mock('lib/firebase', () => ({ getIdToken: async () => 'id-token-1' }))
 vi.mock('lib/auth', () => ({
-	useAuth: () => ({ user: { email: 'admin@example.test', displayName: 'Ada', role: 'ADMIN' } }),
+	useAuth: () => ({ user: { id: 'u1', email: 'admin@example.test', displayName: 'Ada', role: 'ADMIN' } }),
 }))
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }))
@@ -77,9 +77,13 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		expect(screen.queryByRole('button', { name: 'Delete admin@example.test' })).not.toBeInTheDocument()
+		expect(screen.getByRole('button', { name: /^Delete admin@example.test\./ })).toBeDisabled()
+		expect(screen.getByRole('button', { name: /^Delete admin@example.test\./ })).toHaveAccessibleName(
+			/cannot change the role or state of your own account/,
+		)
 		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
-		await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Revoke & Delete' }))
+		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Grace"?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/v1/users/u2' })),
@@ -97,12 +101,26 @@ describe('UsersView', () => {
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Edit user status' }))
 		await userEvent.click(await screen.findByRole('option', { name: /^ACTIVE/ }))
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Permissions' }))
+		const confirm = await screen.findByRole('dialog', { name: 'Change the role of Grace?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Change role' }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(
 				expect.objectContaining({ method: 'PATCH', path: '/api/v1/users/u2', body: { role: 'ADMIN', status: 'ACTIVE' } }),
 			),
 		)
+	})
+
+	it('explains why the last administrator cannot be changed', async () => {
+		render(<UsersView />)
+		await screen.findByText('grace@example.test')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Edit admin@example.test' }))
+		const dialog = await screen.findByRole('dialog')
+
+		expect(within(dialog).getByText(/cannot change the role or state of your own account/)).toBeInTheDocument()
+		expect(within(dialog).getByRole('button', { name: 'Edit user role' })).toBeDisabled()
+		expect(within(dialog).getByRole('button', { name: 'Edit user status' })).toBeDisabled()
 	})
 
 	it('reloads the list on refresh', async () => {

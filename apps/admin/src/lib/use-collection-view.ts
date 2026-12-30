@@ -34,7 +34,10 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 	const onSave = async (data: P) => {
 		const res = await save(record?.id, data)
 
-		if (res.error) throw new Error(res.error)
+		if (res.error) {
+			if (res.statusCode === 409) notify('error', res.error)
+			throw new Error(res.error)
+		}
 
 		notify('success', `${record ? 'Saved' : 'Created'} "${itemLabel(data as object)}".`)
 		await reload()

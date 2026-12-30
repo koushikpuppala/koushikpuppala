@@ -40,8 +40,8 @@ export const useFormDialog = <T, P = Partial<T>>({
 		setFieldErrors(prev => ({ ...prev, [key as string]: undefined }))
 	}
 
-	const submit = async (event: SubmitEvent<HTMLFormElement>) => {
-		event.preventDefault()
+	const submit = async (event?: SubmitEvent<HTMLFormElement>) => {
+		event?.preventDefault()
 
 		const errors = validate?.(form) ?? {}
 		const [firstInvalid] = Object.keys(errors)

@@ -13,6 +13,8 @@ import { Plus, Pencil, Trash2 } from 'components/icons'
 import { usersActions } from 'actions/users'
 import { useServerList } from 'lib/use-server-list'
 import { useAuth } from 'lib/auth'
+import { useToast } from 'lib/toast'
+import { userGuard } from 'lib/user-guard'
 import { UserEditDialog } from 'components/users/user-edit-dialog'
 import { UserCreateDialog } from 'components/users/user-create-dialog'
 import { CountCard } from 'components/cms/count-card'
@@ -27,6 +29,7 @@ const LIST_OPTIONS: ListQueryOptions = { sort: { name: 'displayName' }, filters:
 
 export const UsersView = () => {
 	const { user: currentUser } = useAuth()
+	const { notify } = useToast()
 	const {
 		data,
 		items: users,
@@ -63,6 +66,7 @@ export const UsersView = () => {
 		try {
 			const res = await usersActions.remove(userToDelete.id)
 			if (res.error) throw new Error(res.error)
+			notify('success', `Deleted "${userToDelete.name || userToDelete.email}".`)
 			await loadUsers()
 			setUserToDelete(null)
 		} finally {
@@ -98,6 +102,43 @@ export const UsersView = () => {
 	const adminCount = counts?.adminCount ?? 0
 	const editorCount = counts?.editorCount ?? 0
 	const activeCount = counts?.activeCount ?? 0
+
+	const guardOf = (target: UserRecord) => userGuard(target, currentUser?.id, adminCount)
+
+	const renderCard = (u: UserRecord) => {
+		const displayName = u.name || u.email.split('@')[0] || 'User'
+
+		return (
+			<div className='flex flex-col gap-3'>
+				<div className='flex items-start justify-between gap-3'>
+					<div className='min-w-0'>
+						<p className='text-foreground truncate font-medium'>{displayName}</p>
+						<p className='text-muted-foreground truncate text-xs'>{u.email}</p>
+					</div>
+					{getStatusBadge(u.status)}
+				</div>
+				<div className='text-muted-foreground text-sm'>{getRoleBadge(u.role)}</div>
+				<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
+					<IconButton
+						title='Edit'
+						aria-label={`Edit ${u.email}`}
+						onClick={() => setSelectedUser(u)}>
+						<Pencil />
+					</IconButton>
+					<IconButton
+						variant='danger'
+						title={guardOf(u).reason ?? 'Delete'}
+						aria-label={
+							guardOf(u).reason ? `Delete ${u.email}. ${guardOf(u).reason}` : `Delete ${u.email}`
+						}
+						disabled={Boolean(guardOf(u).reason)}
+						onClick={() => setUserToDelete(u)}>
+						<Trash2 />
+					</IconButton>
+				</div>
+			</div>
+		)
+	}
 
 	const columns = useMemo<DataTableColumnDef<UserRecord>[]>(
 		() => [
@@ -160,21 +201,24 @@ export const UsersView = () => {
 								onClick={() => setSelectedUser(u)}>
 								<Pencil />
 							</IconButton>
-							{u.email !== currentUser?.email ? (
-								<IconButton
-									variant='danger'
-									title='Delete'
-									aria-label={`Delete ${u.email}`}
-									onClick={() => setUserToDelete(u)}>
-									<Trash2 />
-								</IconButton>
-							) : null}
+							<IconButton
+								variant='danger'
+								title={guardOf(u).reason ?? 'Delete'}
+								aria-label={
+									guardOf(u).reason
+										? `Delete ${u.email}. ${guardOf(u).reason}`
+										: `Delete ${u.email}`
+								}
+								disabled={Boolean(guardOf(u).reason)}
+								onClick={() => setUserToDelete(u)}>
+								<Trash2 />
+							</IconButton>
 						</div>
 					)
 				},
 			},
 		],
-		[currentUser?.email],
+		[currentUser?.id, adminCount],
 	)
 
 	return (
@@ -220,6 +264,7 @@ export const UsersView = () => {
 				totalCount={total}
 				pageSize={10}
 				filters={userFilters}
+				renderCard={renderCard}
 			/>
 
 			<UserCreateDialog
@@ -230,6 +275,7 @@ export const UsersView = () => {
 
 			<UserEditDialog
 				user={selectedUser}
+				guard={guardOf(selectedUser as UserRecord)}
 				onClose={() => setSelectedUser(null)}
 				onUpdated={() => loadUsers()}
 			/>
@@ -238,9 +284,9 @@ export const UsersView = () => {
 				open={!!userToDelete}
 				onOpenChange={open => !open && setUserToDelete(null)}
 				onConfirm={handleDelete}
-				title='Revoke Personnel Access?'
-				description={`Are you sure you want to revoke and delete the account for ${userToDelete?.email}? This will invalidate all active sessions immediately.`}
-				confirmLabel='Revoke & Delete'
+				title={`Delete "${userToDelete?.name || userToDelete?.email}"?`}
+				description='The account is removed and every active session ends immediately.'
+				confirmLabel='Delete'
 				loading={isDeleting}
 			/>
 		</div>

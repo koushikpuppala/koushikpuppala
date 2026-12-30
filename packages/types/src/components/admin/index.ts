@@ -335,8 +335,11 @@ export type UserCreateDialogProps = FormDialogBaseProps & {
 	onCreated: (user: UserRecord) => void
 }
 
+export type UserGuard = { self: boolean; lastAdmin: boolean; reason: string | null }
+
 export type UserEditDialogProps = {
 	user: UserRecord | null
+	guard: UserGuard
 	onClose: () => void
 	onUpdated: (id: string, role: UserRole, status: UserStatus) => void
 }
@@ -434,7 +437,7 @@ export type FormDialogState<T> = {
 	saveError: string | null
 	fieldErrors: EditorFieldErrors
 	dirty: boolean
-	submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+	submit: (event?: SubmitEvent<HTMLFormElement>) => Promise<void>
 }
 
 export type FormDialogProps = {
