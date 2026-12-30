@@ -30,6 +30,8 @@ export const useSingletonEditor = <T extends SingletonRecord, R extends Singleto
 	const [error, setError] = useState<string | null>(null)
 	const [isDirty, setIsDirty] = useState(false)
 	const [notice, setNotice] = useState<string | null>(null)
+	const [updatedAt, setUpdatedAt] = useState<Date | string | null>(null)
+	const baseline = useRef<T>(empty)
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
 	useEffect(
@@ -52,8 +54,13 @@ export const useSingletonEditor = <T extends SingletonRecord, R extends Singleto
 		try {
 			const res = await actions.get()
 
-			if (res.data) setContent(fromRecord(res.data))
-			else if (res.error) setError(res.error)
+			if (res.data) {
+				const loaded = fromRecord(res.data)
+
+				baseline.current = loaded
+				setContent(loaded)
+				setUpdatedAt(res.data.updatedAt ?? null)
+			} else if (res.error) setError(res.error)
 		} catch (err) {
 			setError(failure(err, loadError))
 		} finally {
@@ -74,8 +81,9 @@ export const useSingletonEditor = <T extends SingletonRecord, R extends Singleto
 		update(current => ({ ...current, [key]: value }))
 
 	const discard = () => {
+		setContent(baseline.current)
 		setIsDirty(false)
-		reload()
+		setError(null)
 	}
 
 	const save = async () => {
@@ -95,7 +103,11 @@ export const useSingletonEditor = <T extends SingletonRecord, R extends Singleto
 
 			if (res.data) {
 				const saved = res.data
-				setContent(current => merge(current, saved))
+				const merged = merge(content, saved)
+
+				baseline.current = merged
+				setContent(merged)
+				setUpdatedAt(saved.updatedAt ?? null)
 				setIsDirty(false)
 				flash(
 					saved.isPublished
@@ -144,6 +156,7 @@ export const useSingletonEditor = <T extends SingletonRecord, R extends Singleto
 		error,
 		setError,
 		isDirty,
+		updatedAt,
 		notice,
 		setNotice,
 		reload,

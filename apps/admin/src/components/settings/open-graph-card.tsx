@@ -1,22 +1,24 @@
 import type { OpenGraphCardProps } from 'types/components/admin'
 import Image from 'next/image'
 import { Button } from 'ui/button'
-import { Image as ImageIcon } from 'components/icons'
+import { EditorPanel } from 'components/cms/editor-panel'
 
-export const OpenGraphCard = ({ form, setField, onPick }: OpenGraphCardProps) => (
-	<div className='border-border bg-surface space-y-4 rounded-2xl border p-6'>
-		<h2 className='text-foreground flex items-center gap-2 text-base font-semibold tracking-tight'>
-			<ImageIcon className='text-signal-ink size-4' />
-			OpenGraph & Social Share Banner
-		</h2>
+export const OpenGraphCard = ({ form, setField, onPick, fromLibrary }: OpenGraphCardProps) => (
+	<EditorPanel title='Social image'>
 		<p className='text-muted-foreground text-xs'>
-			Default preview image displayed on Twitter, LinkedIn, Slack, and Facebook feeds (1200x630
-			recommended).
+			Shown when the page is shared on social networks (1200x630 recommended). Pick it from the
+			media library.
 		</p>
+
+		{form.ogImage && !fromLibrary && (
+			<p className='text-muted-foreground font-mono text-xs break-all' data-testid='og-readonly'>
+				{form.ogImage}
+			</p>
+		)}
 
 		<div className='flex items-center gap-3'>
 			<Button type='button' variant='outline' onClick={onPick}>
-				{form.ogImage ? 'Change image' : 'Choose from media library'}
+				{form.ogImage ? (fromLibrary ? 'Change image' : 'Replace') : 'Choose from media library'}
 			</Button>
 			{form.ogImage && (
 				<Button type='button' variant='ghost' onClick={() => setField('ogImage', '')}>
@@ -30,5 +32,5 @@ export const OpenGraphCard = ({ form, setField, onPick }: OpenGraphCardProps) =>
 				<Image src={form.ogImage} alt='OG Preview' fill sizes='448px' className='object-cover' />
 			</div>
 		)}
-	</div>
+	</EditorPanel>
 )

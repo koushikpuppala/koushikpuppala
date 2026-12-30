@@ -108,27 +108,27 @@ describe('ResumeView', () => {
 		render(<ResumeView />)
 		const title = await screen.findByLabelText(/document title/i)
 
-		expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled()
+		expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
 
 		await userEvent.click(screen.getByLabelText(/executive summary/i))
 		await userEvent.paste('Three years.')
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 		expect(await screen.findByText('Document title is required.')).toBeInTheDocument()
 
 		await userEvent.click(title)
 		await userEvent.paste('Ada Resume')
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 		expect(await screen.findByText('Release version tag is required.')).toBeInTheDocument()
 
 		await userEvent.click(screen.getByLabelText(/release version tag/i))
 		await userEvent.paste('2026.2')
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 		expect(await screen.findByText('Upload a PDF before saving the resume.')).toBeInTheDocument()
 
 		choose(new File(['%PDF'], 'new.pdf', { type: 'application/pdf' }))
 		expect(await screen.findByText(/Uploaded new.pdf to AWS S3/)).toBeInTheDocument()
 
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
 		await waitFor(() =>
 			expect(saved).toMatchObject({

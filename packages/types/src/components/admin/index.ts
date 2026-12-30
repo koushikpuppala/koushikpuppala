@@ -207,6 +207,8 @@ export type SingletonEditorProps = {
 	onRetry?: () => void
 	onSave: () => void | Promise<void>
 	onDiscard?: () => void
+	updatedAt?: Date | string | null
+	notice?: string | null
 	isPublished?: boolean
 	onTogglePublish?: () => void | Promise<void>
 	publishing?: boolean
@@ -218,12 +220,6 @@ export type PublishButtonProps = {
 	isPublished: boolean
 	publishing: boolean
 	isDirty: boolean
-	disabled: boolean
-	onClick: () => void | Promise<void>
-}
-
-export type SaveButtonProps = {
-	saving: boolean
 	disabled: boolean
 	onClick: () => void | Promise<void>
 }
@@ -497,7 +493,11 @@ export type MediaFieldProps = {
 	variant?: 'compact' | 'large'
 }
 
-export type SingletonRecord = { id?: string; isPublished?: boolean | null }
+export type SingletonRecord = {
+	id?: string
+	isPublished?: boolean | null
+	updatedAt?: Date | string | null
+}
 
 export type SingletonActions<R> = {
 	get: () => Promise<FetchResult<R>>
@@ -527,6 +527,7 @@ export type SingletonEditorState<T> = {
 	error: string | null
 	setError: (error: string | null) => void
 	isDirty: boolean
+	updatedAt: Date | string | null
 	notice: string | null
 	setNotice: (notice: string | null) => void
 	reload: () => Promise<void>
@@ -536,6 +537,20 @@ export type SingletonEditorState<T> = {
 }
 
 export type NoticeProps = { message: string | null }
+
+export type EditorPanelProps = {
+	title?: string
+	className?: string
+	children: ReactNode
+}
+
+export type SaveBarProps = {
+	updatedAt?: Date | string | null
+	saving: boolean
+	disabled?: boolean
+	onDiscard: () => void
+	onSave: () => void | Promise<void>
+}
 
 export type AboutStatsFieldProps = {
 	stats: AboutStat[]
@@ -681,20 +696,31 @@ export type MetadataForm = {
 
 export type PathPreset = { key: string; label: string }
 
+export type SeoFallback = { title: string; description: string }
+
 export type MetadataFormState = {
 	form: MetadataForm
 	setField: <K extends keyof MetadataForm>(key: K, value: MetadataForm[K]) => void
-	routeRecords: MetadataRecord[]
-	populate: (record: MetadataRecord) => void
-	selectPath: (key: string) => void
+	routes: PathPreset[]
+	savedKeys: string[]
+	requestPath: (key: string) => void
+	pendingPath: string | null
+	confirmPath: () => void
+	cancelPath: () => void
+	dirty: boolean
+	updatedAt: string | null
+	fallback: SeoFallback
+	ogFromLibrary: boolean
+	pickImage: (url: string) => void
 	loading: boolean
 	loadedOnce: boolean
 	fetchError: string | null
 	saving: boolean
-	saved: boolean
 	saveError: string
-	save: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+	save: (event?: SubmitEvent<HTMLFormElement>) => Promise<void>
+	discard: () => void
 	reload: () => void
+	guard: LeaveGuardState
 }
 
 export type MetadataFieldsProps = {
@@ -702,16 +728,21 @@ export type MetadataFieldsProps = {
 	setField: MetadataFormState['setField']
 }
 
-export type PathnamePickerProps = MetadataFieldsProps & {
-	routeRecords: MetadataRecord[]
+export type PathnamePickerProps = {
+	form: MetadataForm
+	routes: PathPreset[]
+	savedKeys: string[]
 	onSelect: (key: string) => void
 }
 
-export type OpenGraphCardProps = MetadataFieldsProps & { onPick: () => void }
+export type OpenGraphCardProps = MetadataFieldsProps & {
+	onPick: () => void
+	fromLibrary: boolean
+}
+
+export type MetadataPreviewsProps = { form: MetadataForm; fallback: SeoFallback }
 
 export type SettingsHeaderProps = {
-	saved: boolean
-	saving: boolean
 	refreshing: boolean
 	onRefresh: () => void
 }
@@ -720,7 +751,7 @@ export type MetadataTableProps = {
 	items: MetadataRecord[]
 	loading: boolean
 	total: number
-	onLoad: (record: MetadataRecord) => void
+	onLoad: (key: string) => void
 }
 
 export type SwitchProps = {
