@@ -424,6 +424,8 @@ export type FormDialogOptions<T, P = Partial<T>> = {
 	toPayload: (form: Partial<T>) => P
 	onSave: (payload: P) => Promise<void>
 	onOpenChange: (open: boolean) => void
+	fieldPrefix?: string
+	validate?: (form: Partial<T>) => EditorFieldErrors
 }
 
 export type FormDialogState<T> = {
@@ -432,6 +434,8 @@ export type FormDialogState<T> = {
 	setField: <K extends keyof T>(key: K, value: T[K]) => void
 	saving: boolean
 	saveError: string | null
+	fieldErrors: EditorFieldErrors
+	dirty: boolean
 	submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
 }
 
@@ -442,6 +446,7 @@ export type FormDialogProps = {
 	description: string
 	error: string | null
 	saving: boolean
+	dirty?: boolean
 	submitLabel: string
 	onSubmit: (event: SubmitEvent<HTMLFormElement>) => void
 	className?: string

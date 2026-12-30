@@ -9,6 +9,7 @@ import type {
 import { useMemo, useState } from 'react'
 import { useServerList } from 'lib/use-server-list'
 import { useToast } from 'lib/toast'
+import { itemLabel } from 'lib/item-label'
 
 export const useCollectionView = <R extends ListResult<unknown>, Row extends CollectionItem, P>({
 	list,
@@ -35,6 +36,7 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 
 		if (res.error) throw new Error(res.error)
 
+		notify('success', `${record ? 'Saved' : 'Created'} "${itemLabel(data as object)}".`)
 		await reload()
 	}
 

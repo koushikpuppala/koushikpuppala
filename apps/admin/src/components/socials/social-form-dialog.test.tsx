@@ -78,6 +78,7 @@ describe('SocialFormDialog', () => {
 		await userEvent.click(screen.getByLabelText('Profile URL'))
 		await userEvent.paste('https://github.com/me')
 		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+		await userEvent.click(await screen.findByRole('button', { name: 'Discard changes' }))
 
 		expect(onOpenChange).toHaveBeenCalledWith(false)
 
@@ -95,5 +96,36 @@ describe('SocialFormDialog', () => {
 
 		expect(screen.getByLabelText('Profile URL')).toBeRequired()
 		expect(screen.getByText('Profile URL').parentElement).toHaveTextContent('Profile URL*')
+	})
+	it('shows what is missing under the fields, focuses the first and saves nothing', async () => {
+		const onSave = vi.fn()
+		renderModal(onSave)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Save Social Link' }))
+
+		expect(await screen.findByText('Enter a display label.')).toBeInTheDocument()
+		expect(screen.getByText('Enter the profile URL.')).toBeInTheDocument()
+		expect(screen.getByLabelText('Display Label')).toHaveFocus()
+		expect(onSave).not.toHaveBeenCalled()
+	})
+
+	it('closes a clean dialog silently and asks before closing one with changes', async () => {
+		const { onOpenChange } = renderModal(vi.fn())
+
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(onOpenChange).toHaveBeenCalledWith(false)
+		onOpenChange.mockClear()
+
+		await userEvent.click(screen.getByLabelText('Profile URL'))
+		await userEvent.paste('https://github.com/me')
+		await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(
+			await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' }),
+		).toBeInTheDocument()
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }))
+		expect(screen.getByLabelText('Profile URL')).toHaveValue('https://github.com/me')
 	})
 })

@@ -2,7 +2,7 @@
 
 import type { SelectOption } from 'types/components'
 import type { AclRuleAction, AclRuleType } from 'types/enums'
-import type { AclRuleFormDialogProps, AclRuleRow } from 'types/components/admin'
+import type { AclRuleFormDialogProps, AclRuleRow, EditorFieldErrors } from 'types/components/admin'
 import { Input } from 'ui/input'
 import { Select } from 'ui/select'
 import { Field } from 'components/form/field'
@@ -50,19 +50,24 @@ const toPayload = (form: Partial<AclRuleRow>): Partial<AclRuleRow> => ({
 	note: form.note?.trim() || null,
 })
 
+const validate = (form: Partial<AclRuleRow>): EditorFieldErrors =>
+	form.value?.trim() ? {} : { value: 'Enter the value to match.' }
+
 export const AccessRuleFormDialog = ({
 	open,
 	onOpenChange,
 	rule,
 	onSave,
 }: AclRuleFormDialogProps) => {
-	const { form, setField, saving, saveError, submit } = useFormDialog({
+	const { form, setField, saving, saveError, fieldErrors, dirty, submit } = useFormDialog({
 		open,
 		record: rule,
 		empty: EMPTY,
 		toPayload,
 		onSave,
 		onOpenChange,
+		fieldPrefix: 'acl',
+		validate,
 	})
 
 	const type = form.type ?? 'IP'
@@ -75,6 +80,7 @@ export const AccessRuleFormDialog = ({
 			description='Allow or block API requests by address or user agent. Rules take effect as soon as they are saved.'
 			error={saveError}
 			saving={saving}
+			dirty={dirty}
 			submitLabel='Save Rule'
 			onSubmit={submit}
 			className='max-w-lg'>
@@ -87,12 +93,13 @@ export const AccessRuleFormDialog = ({
 				/>
 			</Field>
 
-			<Field id='acl-value' label='Value' required>
+			<Field id='acl-value' label='Value' required error={fieldErrors.value}>
 				<Input
 					id='acl-value'
 					value={form.value ?? ''}
 					onChange={e => setField('value', e.target.value)}
-					required
+					aria-invalid={Boolean(fieldErrors.value)}
+					aria-describedby={fieldErrors.value ? 'acl-value-error' : undefined}
 					placeholder={VALUE_HINTS[type]}
 				/>
 			</Field>

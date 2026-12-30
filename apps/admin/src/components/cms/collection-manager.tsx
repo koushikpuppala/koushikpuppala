@@ -16,21 +16,13 @@ import { ConfirmDialog } from 'components/cms/confirm-dialog'
 import { Switch } from 'components/ui/switch'
 import { useToast } from 'lib/toast'
 import { errorMessage } from 'components/ui/form-error'
+import { itemLabel } from 'lib/item-label'
 
 const PUBLISH_LABELS: StatusLabels = {
 	on: 'Published',
 	off: 'Draft',
 	turnOn: 'Publish',
 	turnOff: 'Unpublish',
-}
-
-const itemLabel = (item: object): string => {
-	const record = item as Record<string, unknown>
-	const name = ['title', 'name', 'label', 'degree', 'platform', 'key', 'value'].find(
-		key => typeof record[key] === 'string' && record[key],
-	)
-
-	return name ? String(record[name]) : 'this record'
 }
 
 export const CollectionManager = <T extends CollectionItem>({
