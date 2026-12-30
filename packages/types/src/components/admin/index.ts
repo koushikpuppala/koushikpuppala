@@ -240,10 +240,42 @@ export type ExperienceFormDialogProps = FormDialogBaseProps & {
 	onSave: (exp: Partial<ExperienceRow>) => Promise<void>
 }
 
-export type ProjectFormDialogProps = FormDialogBaseProps & {
-	project: Partial<ProjectRow> | null
-	onSave: (p: Partial<Project>) => Promise<void>
+export type ProjectEditorProps = { mode: 'create' | 'edit' }
+
+export type RecordRouteParams = { id: string }
+
+export type LeaveGuardState = {
+	confirmOpen: boolean
+	stay: () => void
+	leave: () => void
+	goBack: (fallbackHref: string) => void
+	finish: (href: string) => void
 }
+
+export type ToastKind = 'success' | 'error'
+
+export type ToastItem = { id: number; kind: ToastKind; message: string }
+
+export type ToastContextValue = { notify: (kind: ToastKind, message: string) => void }
+
+export type EditorPageProps = {
+	title: string
+	description: string
+	backHref: string
+	backLabel: string
+	dirty: boolean
+	canSave: boolean
+	saving: boolean
+	error?: string | null
+	submitLabel: string
+	guard: LeaveGuardState
+	onSubmit: (event: SubmitEvent<HTMLFormElement>) => void | Promise<void>
+	children: ReactNode
+}
+
+export type EditorNotFoundProps = { backHref: string; backLabel: string; subject: string }
+
+export type EditorFieldErrors = Partial<Record<string, string>>
 
 export type ServiceFormDialogProps = FormDialogBaseProps & {
 	service: Partial<ServiceRow> | null

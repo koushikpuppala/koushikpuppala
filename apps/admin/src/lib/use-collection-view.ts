@@ -8,6 +8,7 @@ import type {
 } from 'types/components/admin'
 import { useMemo, useState } from 'react'
 import { useServerList } from 'lib/use-server-list'
+import { useToast } from 'lib/toast'
 
 export const useCollectionView = <R extends ListResult<unknown>, Row extends CollectionItem, P>({
 	list,
@@ -17,7 +18,8 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 	remove,
 	togglePublish,
 }: CollectionViewOptions<R, Row, P>): CollectionViewState<Row, P> => {
-	const { items, total, loading, error, setError, reload } = useServerList(list, listOptions)
+	const { items, total, loading, error, reload } = useServerList(list, listOptions)
+	const { notify } = useToast()
 	const [open, setOpen] = useState(false)
 	const [record, setRecord] = useState<Row | null>(null)
 
@@ -45,12 +47,10 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 	}
 
 	const onTogglePublish = async (row: Row) => {
-		setError(null)
-
 		const res = await togglePublish(row)
 
 		if (res.error) {
-			setError(res.error)
+			notify('error', res.error)
 			return
 		}
 

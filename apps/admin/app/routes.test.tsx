@@ -14,6 +14,7 @@ vi.mock('components/education/education-view', () => ({ EducationView: stub('Edu
 vi.mock('components/experience/experience-view', () => ({ ExperienceView: stub('Experience') }))
 vi.mock('components/home/home-view', () => ({ HomeView: stub('Home') }))
 vi.mock('components/projects/projects-view', () => ({ ProjectsView: stub('Projects') }))
+vi.mock('components/projects/project-editor', () => ({ ProjectEditor: stub('ProjectEditor') }))
 vi.mock('components/resume/resume-view', () => ({ ResumeView: stub('Resume') }))
 vi.mock('components/services/services-view', () => ({ ServicesView: stub('Services') }))
 vi.mock('components/socials/socials-view', () => ({ SocialsView: stub('Socials') }))
@@ -54,6 +55,8 @@ const VIEW_FOR: Record<string, string> = {
 	'./content/experience/page.tsx': 'Experience',
 	'./content/home/page.tsx': 'Home',
 	'./content/projects/page.tsx': 'Projects',
+	'./content/projects/new/page.tsx': 'ProjectEditor',
+	'./content/projects/[id]/page.tsx': 'ProjectEditor',
 	'./content/resume/page.tsx': 'Resume',
 	'./content/services/page.tsx': 'Services',
 	'./content/social/page.tsx': 'Socials',

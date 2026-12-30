@@ -4,10 +4,13 @@ import type { CollectionItem, CollectionManagerProps, StatusLabels } from 'types
 import { useState, useMemo } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'components/icons'
+import { Pencil, Plus, Trash2 } from 'components/icons'
 import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
+import { Switch } from 'components/ui/switch'
+import { useToast } from 'lib/toast'
+import { errorMessage } from 'components/ui/form-error'
 
 const PUBLISH_LABELS: StatusLabels = {
 	on: 'Published',
@@ -44,7 +47,8 @@ export const CollectionManager = <T extends CollectionItem>({
 }: CollectionManagerProps<T>) => {
 	const [deleteItem, setDeleteItem] = useState<T | null>(null)
 	const [deleting, setDeleting] = useState(false)
-	const [notice, setNotice] = useState<string | null>(null)
+	const [switching, setSwitching] = useState<Record<string, boolean>>({})
+	const { notify } = useToast()
 
 	const statusFilterOptions: DataTableFilters[] = [
 		{
@@ -58,6 +62,81 @@ export const CollectionManager = <T extends CollectionItem>({
 			],
 		},
 	]
+
+	const toggle = async (item: T, next: boolean) => {
+		if (!onTogglePublish) return
+
+		setSwitching(prev => ({ ...prev, [item.id]: next }))
+
+		try {
+			await onTogglePublish(item)
+		} finally {
+			setSwitching(prev => {
+				const { [item.id]: _settled, ...rest } = prev
+
+				return rest
+			})
+		}
+	}
+
+	const renderActions = (item: T) => (
+		<>
+			{actionsExtra?.(item)}
+			{onTogglePublish && (
+				<Switch
+					checked={switching[item.id] ?? item.status === 'PUBLISHED'}
+					label={`${item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn} ${itemLabel(item)}`}
+					onChange={next => toggle(item, next)}
+				/>
+			)}
+			{onEdit && (
+				<IconButton
+					title='Edit'
+					aria-label={`Edit ${itemLabel(item)}`}
+					onClick={() => onEdit(item)}>
+					<Pencil />
+				</IconButton>
+			)}
+			{onDelete && (
+				<IconButton
+					variant='danger'
+					title='Delete'
+					aria-label={`Delete ${itemLabel(item)}`}
+					onClick={() => setDeleteItem(item)}>
+					<Trash2 />
+				</IconButton>
+			)}
+		</>
+	)
+
+	const renderCard = (item: T) => {
+		const [lead, ...rest] = columns
+
+		return (
+			<div className='flex flex-col gap-3'>
+				{lead && (
+					<div className='min-w-0'>
+						{lead.render
+							? lead.render(item)
+							: String((item as Record<string, unknown>)[lead.key] ?? '')}
+					</div>
+				)}
+				{rest.map(col => (
+					<div key={col.key} className='flex flex-col gap-1'>
+						<span className='text-muted-foreground text-caption'>{col.header}</span>
+						<div className='text-sm'>
+							{col.render
+								? col.render(item)
+								: String((item as Record<string, unknown>)[col.key] ?? '')}
+						</div>
+					</div>
+				))}
+				<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
+					{renderActions(item)}
+				</div>
+			</div>
+		)
+	}
 
 	const tanstackColumns = useMemo<DataTableColumnDef<T>[]>(() => {
 		const cols: DataTableColumnDef<T>[] = columns.map(col => ({
@@ -86,43 +165,11 @@ export const CollectionManager = <T extends CollectionItem>({
 			id: 'actions',
 			enableSorting: false,
 			header: () => <div className='text-right'>Actions</div>,
-			cell: info => {
-				const item = info.row.original
-				return (
-					<div className='flex items-center justify-end gap-1 whitespace-nowrap'>
-						{actionsExtra?.(item)}
-						{onTogglePublish && (
-							<IconButton
-								title={item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn}
-								aria-label={`${item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn} ${itemLabel(item)}`}
-								onClick={() => onTogglePublish(item)}>
-								{item.status === 'PUBLISHED' ? (
-									<Eye className='text-success' />
-								) : (
-									<EyeOff className='text-warning' />
-								)}
-							</IconButton>
-						)}
-						{onEdit && (
-							<IconButton
-								title='Edit'
-								aria-label={`Edit ${itemLabel(item)}`}
-								onClick={() => onEdit(item)}>
-								<Pencil />
-							</IconButton>
-						)}
-						{onDelete && (
-							<IconButton
-								variant='danger'
-								title='Delete'
-								aria-label={`Delete ${itemLabel(item)}`}
-								onClick={() => setDeleteItem(item)}>
-								<Trash2 />
-							</IconButton>
-						)}
-					</div>
-				)
-			},
+			cell: info => (
+				<div className='flex items-center justify-end gap-1 whitespace-nowrap'>
+					{renderActions(info.row.original)}
+				</div>
+			),
 		})
 
 		return cols
@@ -133,8 +180,11 @@ export const CollectionManager = <T extends CollectionItem>({
 		setDeleting(true)
 		try {
 			await onDelete(deleteItem)
-			setNotice(`Deleted "${itemLabel(deleteItem)}".`)
+			notify('success', `Deleted "${itemLabel(deleteItem)}".`)
 			setDeleteItem(null)
+		} catch (error) {
+			notify('error', errorMessage(error, 'The delete failed. Nothing was removed.'))
+			throw error
 		} finally {
 			setDeleting(false)
 		}
@@ -156,21 +206,6 @@ export const CollectionManager = <T extends CollectionItem>({
 					</Button>
 				)}
 			</div>
-
-			{notice && (
-				<div
-					role='status'
-					className='border-success/30 bg-success/10 text-success flex items-center justify-between rounded-xl border p-3 font-mono text-xs'>
-					<span>{notice}</span>
-					<button
-						type='button'
-						onClick={() => setNotice(null)}
-						aria-label='Dismiss'
-						className='hover:text-foreground rounded p-0.5'>
-						<X className='size-3.5' />
-					</button>
-				</div>
-			)}
 
 			{error && !loading && (
 				<div className='border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-between rounded-xl border p-4 font-mono text-xs'>
@@ -196,6 +231,7 @@ export const CollectionManager = <T extends CollectionItem>({
 				data={items}
 				loading={loading}
 				totalCount={totalCount}
+				renderCard={renderCard}
 				pageSize={10}
 				filters={statusFilterOptions}
 				disableDateRange

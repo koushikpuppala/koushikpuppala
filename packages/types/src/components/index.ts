@@ -33,6 +33,7 @@ export type DataTableOptions<TData> = {
 	manualFiltering?: boolean
 	manualSorting?: boolean
 	manualPagination?: boolean
+	renderCard?: (item: TData) => ReactNode
 } & DataTablePaginationProps
 
 export * from './ui/index'

@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import { useRouter } from 'next/navigation'
 
 import type {
 	CollectionColumn,
@@ -13,7 +14,6 @@ import { toPublishState } from 'lib/publish-state'
 import { useCollectionView } from 'lib/use-collection-view'
 import { publishFilter } from 'lib/list-query'
 import { projectsActions } from 'actions/projects'
-import { ProjectFormDialog } from 'components/projects/project-form-dialog'
 
 const LIST_OPTIONS: ListQueryOptions = {
 	sort: { status: 'isPublished' },
@@ -21,7 +21,8 @@ const LIST_OPTIONS: ListQueryOptions = {
 }
 
 export const ProjectsView = () => {
-	const { manager, dialog } = useCollectionView({
+	const router = useRouter()
+	const { manager } = useCollectionView({
 		list: projectsActions.list,
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({
@@ -65,6 +66,15 @@ export const ProjectsView = () => {
 			),
 		},
 		{
+			key: 'shortDescription',
+			header: 'Summary',
+			render: p => (
+				<p className='text-muted-foreground line-clamp-2 max-w-sm text-sm'>
+					{p.shortDescription || 'No summary yet.'}
+				</p>
+			),
+		},
+		{
 			key: 'technologies',
 			header: 'Technologies',
 			render: p => (
@@ -103,13 +113,8 @@ export const ProjectsView = () => {
 				description='Manage production showcases, case study narratives, technology badges, and deployment links.'
 				columns={columns}
 				createLabel='New Project'
-			/>
-
-			<ProjectFormDialog
-				open={dialog.open}
-				onOpenChange={dialog.onOpenChange}
-				project={dialog.record}
-				onSave={dialog.onSave}
+				onCreate={() => router.push('/content/projects/new')}
+				onEdit={project => router.push(`/content/projects/${project.id}`)}
 			/>
 		</div>
 	)

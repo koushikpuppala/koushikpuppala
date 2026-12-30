@@ -3,16 +3,27 @@
 import type { SelectOption } from 'types/components'
 import type { ProjectStatus } from 'types/enums'
 import type { Project as ProjectRecord } from 'types/models'
-import type { ProjectFormDialogProps, ProjectRow as Project } from 'types/components/admin'
-import { useState } from 'react'
+import type {
+	EditorFieldErrors,
+	ProjectEditorProps,
+	RecordRouteParams,
+	ProjectRow as Project,
+} from 'types/components/admin'
+import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
+import { useParams } from 'next/navigation'
 import { Input } from 'ui/input'
 import { Label } from 'ui/label'
 import { Select } from 'ui/select'
 import { Textarea } from 'ui/textarea'
 import { asList } from 'lib/form-values'
 import { Field } from 'components/form/field'
-import { useFormDialog } from 'lib/use-form-dialog'
-import { FormDialog } from 'components/form/form-dialog'
+import { toPublishState } from 'lib/publish-state'
+import { useLeaveGuard } from 'lib/use-leave-guard'
+import { useToast } from 'lib/toast'
+import { projectsActions } from 'actions/projects'
+import { EditorNotFound, EditorPage } from 'components/cms/editor-page'
+import { EditorSkeleton } from 'components/skeletons'
+import { ErrorBanner } from 'components/ui/error-banner'
 import { CheckboxField } from 'components/form/checkbox-field'
 import { MediaField } from 'components/form/media-field'
 import { MediaPickerModal } from 'components/cms/media-picker-modal'
@@ -88,86 +99,198 @@ const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => {
 	}
 }
 
-export const ProjectFormDialog = ({
-	open,
-	onOpenChange,
-	project,
-	onSave,
-}: ProjectFormDialogProps) => {
-	const [pickingCover, setPickingCover] = useState(false)
-	const [pickingHero, setPickingHero] = useState(false)
-	const { form, setForm, setField, saving, saveError, submit } = useFormDialog({
-		open,
-		record: project,
-		empty: EMPTY,
-		normalize,
-		toPayload,
-		onSave,
-		onOpenChange,
+const LIST_HREF = '/content/projects'
+
+const changedFields = (
+	next: Partial<ProjectRecord>,
+	base: Partial<ProjectRecord>,
+): Partial<ProjectRecord> =>
+	Object.fromEntries(
+		Object.entries(next).filter(
+			([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof ProjectRecord]),
+		),
+	)
+
+const toRecordForm = (project: ProjectRecord): Partial<Project> =>
+	normalize({
+		...project,
+		lifecycle: project.status,
+		status: toPublishState(project.isPublished),
 	})
 
-	const changeTitle = (title: string) =>
+export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
+	const params = useParams<RecordRouteParams>()
+	const id = mode === 'edit' ? params.id : undefined
+	const { notify } = useToast()
+
+	const [form, setForm] = useState<Partial<Project>>(EMPTY)
+	const [baseline, setBaseline] = useState<Partial<Project>>(EMPTY)
+	const [loading, setLoading] = useState(mode === 'edit')
+	const [loadError, setLoadError] = useState<string | null>(null)
+	const [missing, setMissing] = useState(false)
+	const [saving, setSaving] = useState(false)
+	const [saveError, setSaveError] = useState<string | null>(null)
+	const [fieldErrors, setFieldErrors] = useState<EditorFieldErrors>({})
+	const [pickingCover, setPickingCover] = useState(false)
+	const [pickingHero, setPickingHero] = useState(false)
+
+	const dirty = useMemo(
+		() => JSON.stringify(toPayload(form)) !== JSON.stringify(toPayload(baseline)),
+		[form, baseline],
+	)
+	const guard = useLeaveGuard(dirty)
+
+	const load = async () => {
+		if (!id) return
+
+		setLoading(true)
+		setLoadError(null)
+
+		const res = await projectsActions.get(id)
+
+		if (res.data) {
+			const loaded = toRecordForm(res.data)
+
+			setForm(loaded)
+			setBaseline(loaded)
+		} else if (res.statusCode === 404 || res.statusCode === 400) {
+			setMissing(true)
+		} else {
+			setLoadError(res.error ?? 'The project could not be loaded.')
+		}
+
+		setLoading(false)
+	}
+
+	useEffect(() => {
+		void load()
+	}, [id])
+
+	const setField = <K extends keyof Project>(key: K, value: Project[K]) => {
+		setForm(prev => ({ ...prev, [key]: value }))
+		setFieldErrors(prev => ({ ...prev, [key]: undefined }))
+	}
+
+	const changeTitle = (title: string) => {
 		setForm(prev => ({
 			...prev,
 			title,
 			slug: !prev.slug || prev.slug === toSlug(prev.title || '') ? toSlug(title) : prev.slug,
 		}))
+		setFieldErrors(prev => ({ ...prev, title: undefined }))
+	}
+
+	const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+		event.preventDefault()
+
+		const errors: EditorFieldErrors = {}
+
+		if (!form.title?.trim()) errors.title = 'Enter a title.'
+		if (!(form.slug || toSlug(form.title || ''))) errors.slug = 'Enter a slug.'
+
+		setFieldErrors(errors)
+
+		const firstInvalid = errors.title ? 'title' : errors.slug ? 'slug' : null
+
+		if (firstInvalid) {
+			document.getElementById(`projects-${firstInvalid}`)?.focus()
+			return
+		}
+
+		const payload = toPayload(form)
+		const body = id ? changedFields(payload, toPayload(baseline)) : payload
+
+		if (id && Object.keys(body).length === 0) return guard.goBack(LIST_HREF)
+
+		setSaving(true)
+		setSaveError(null)
+
+		const res = await projectsActions.save(id, body)
+
+		setSaving(false)
+
+		if (res.error) {
+			setSaveError(res.error)
+
+			if (/slug/i.test(res.error)) {
+				setFieldErrors({ slug: res.error })
+				document.getElementById('projects-slug')?.focus()
+			}
+
+			return
+		}
+
+		notify('success', id ? `Saved "${payload.title}".` : `Created "${payload.title}".`)
+		guard.finish(LIST_HREF)
+	}
+
+	if (loading) return <EditorSkeleton label='project' />
+
+	if (missing)
+		return <EditorNotFound backHref={LIST_HREF} backLabel='Back to projects' subject='project' />
+
+	if (loadError)
+		return (
+			<div className='mx-auto w-full max-w-4xl'>
+				<ErrorBanner message={loadError} onRetry={load} />
+			</div>
+		)
 
 	return (
-		<FormDialog
-			open={open}
-			onOpenChange={onOpenChange}
-			title={project?.id ? 'Edit Project' : 'Create New Project'}
-			description='Configure project metadata, technologies, and deployment links.'
-			error={saveError}
+		<EditorPage
+			title={id ? form.title || 'Edit project' : 'New project'}
+			description='Title, summary, stack, links and the images the public site shows.'
+			backHref={LIST_HREF}
+			backLabel='Projects'
+			dirty={dirty}
+			canSave={mode === 'create' || dirty}
 			saving={saving}
-			submitLabel='Save Project'
-			onSubmit={submit}
-			className='max-h-[88vh] max-w-2xl'
-			aside={
-				<>
-					<MediaPickerModal
-						open={pickingCover}
-						onOpenChange={setPickingCover}
-						title='Select Project Cover'
-						onSelect={media =>
-							setForm(prev => ({
-								...prev,
-								thumbnailId: media.id,
-								thumbnail: { id: media.id, fileName: media.fileName, url: media.url },
-							}))
-						}
-					/>
-					<MediaPickerModal
-						open={pickingHero}
-						onOpenChange={setPickingHero}
-						title='Select Project Hero'
-						onSelect={media =>
-							setForm(prev => ({
-								...prev,
-								heroImageId: media.id,
-								heroImage: { id: media.id, fileName: media.fileName, url: media.url },
-							}))
-						}
-					/>
-				</>
-			}>
+			error={saveError}
+			submitLabel={id ? 'Save changes' : 'Create project'}
+			guard={guard}
+			onSubmit={submit}>
+			<MediaPickerModal
+				open={pickingCover}
+				onOpenChange={setPickingCover}
+				title='Select Project Cover'
+				onSelect={media =>
+					setForm(prev => ({
+						...prev,
+						thumbnailId: media.id,
+						thumbnail: { id: media.id, fileName: media.fileName, url: media.url },
+					}))
+				}
+			/>
+			<MediaPickerModal
+				open={pickingHero}
+				onOpenChange={setPickingHero}
+				title='Select Project Hero'
+				onSelect={media =>
+					setForm(prev => ({
+						...prev,
+						heroImageId: media.id,
+						heroImage: { id: media.id, fileName: media.fileName, url: media.url },
+					}))
+				}
+			/>
 			<div className='grid gap-4 sm:grid-cols-2'>
-				<Field id='projects-title' label='Title' required>
+				<Field id='projects-title' label='Title' required error={fieldErrors.title}>
 					<Input
 						id='projects-title'
 						value={form.title || ''}
 						onChange={e => changeTitle(e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.title)}
+						aria-describedby={fieldErrors.title ? 'projects-title-error' : undefined}
 						placeholder='e.g. ExpenseWise'
 					/>
 				</Field>
-				<Field id='projects-slug' label='Slug' required>
+				<Field id='projects-slug' label='Slug' required error={fieldErrors.slug}>
 					<Input
 						id='projects-slug'
 						value={form.slug || ''}
 						onChange={e => setField('slug', e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.slug)}
+						aria-describedby={fieldErrors.slug ? 'projects-slug-error' : undefined}
 						placeholder='expensewise'
 					/>
 				</Field>
@@ -311,6 +434,6 @@ export const ProjectFormDialog = ({
 					/>
 				</div>
 			</div>
-		</FormDialog>
+		</EditorPage>
 	)
 }
