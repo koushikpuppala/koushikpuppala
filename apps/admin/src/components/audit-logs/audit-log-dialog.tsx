@@ -184,8 +184,11 @@ export const AuditLogDialog = ({ log, onClose }: AuditLogDialogProps) => {
 		: ''
 
 	return (
-		<Dialog open={!!log} onOpenChange={open => !open && onClose()}>
-			<DialogContent className='flex max-h-[88vh] max-w-2xl flex-col p-0' onClose={onClose}>
+		<Dialog open={!!log} onOpenChange={open => !open && onClose()} side>
+			<DialogContent
+				aria-label='Audit log entry'
+				className='flex h-full max-w-xl flex-col rounded-none rounded-l-2xl p-0'
+				onClose={onClose}>
 				{log && (
 					<>
 						<DialogHeader className='border-border mb-0 border-b px-6 pt-6 pr-14 pb-5 text-left sm:text-left'>

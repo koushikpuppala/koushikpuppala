@@ -335,6 +335,8 @@ export type UserCreateDialogProps = FormDialogBaseProps & {
 	onCreated: (user: UserRecord) => void
 }
 
+export type TelemetryProblem = { id: string; title: string; detail: string }
+
 export type UserGuard = { self: boolean; lastAdmin: boolean; reason: string | null }
 
 export type UserEditDialogProps = {

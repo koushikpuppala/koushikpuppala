@@ -11,6 +11,7 @@ import { apiMetricsActions } from 'actions/api-metrics'
 import { useLatestRequest } from 'lib/use-server-list'
 import { toPageQuery } from 'lib/list-query'
 import { ApiMetricsSkeleton } from 'components/skeletons'
+import { findTelemetryProblems } from 'lib/telemetry-problems'
 import { ServiceTile } from 'components/api-metrics/service-tile'
 import { AutoRefreshToggle } from 'components/api-metrics/auto-refresh-toggle'
 import { CountCard } from 'components/cms/count-card'
@@ -152,6 +153,19 @@ export const ApiMetricsView = () => {
 		return <span className='font-mono font-bold text-red-500'>{ms}ms</span>
 	}
 
+	const renderCard = (m: ApiMetricItem) => (
+		<div className='flex flex-col gap-2'>
+			<div className='flex items-center justify-between gap-3'>
+				{getMethodBadge(m.method)}
+				{getStatusBadge(m.status)}
+			</div>
+			<p className='text-foreground truncate font-mono text-xs font-medium'>{m.endpoint}</p>
+			<p className='text-muted-foreground text-xs'>
+				{m.duration} ms · {new Date(m.createdAt).toLocaleTimeString()}
+			</p>
+		</div>
+	)
+
 	const columns = useMemo<DataTableColumnDef<ApiMetricItem>[]>(
 		() => [
 			{
@@ -212,6 +226,8 @@ export const ApiMetricsView = () => {
 		[],
 	)
 
+	const problems = stats ? findTelemetryProblems(stats) : []
+
 	if (loading && !health && !stats) return <ApiMetricsSkeleton />
 
 	return (
@@ -224,6 +240,26 @@ export const ApiMetricsView = () => {
 			</PageHeader>
 
 			{error && <ErrorBanner message={error} onRetry={loadData} />}
+
+			{stats && (
+				<section aria-label='Problems' className='border-border bg-surface rounded-xl border p-4'>
+					<h2 className='text-foreground text-sm font-semibold'>Problems</h2>
+					{problems.length === 0 ? (
+						<p className='text-muted-foreground mt-1 text-sm'>
+							All clear. No endpoint is failing or slow.
+						</p>
+					) : (
+						<ul className='mt-2 space-y-2'>
+							{problems.map(problem => (
+								<li key={problem.id} className='text-sm'>
+									<p className='text-destructive-ink font-medium'>{problem.title}</p>
+									<p className='text-muted-foreground text-xs'>{problem.detail}</p>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			)}
 
 			<div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 				<ServiceTile
@@ -302,6 +338,7 @@ export const ApiMetricsView = () => {
 				pageSize={PAGE_SIZE}
 				manualSorting={false}
 				filters={metricFilters}
+				renderCard={renderCard}
 			/>
 		</div>
 	)
