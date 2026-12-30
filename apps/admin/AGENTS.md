@@ -6,23 +6,24 @@ Private administrative CMS application. It manages portfolio content, projects, 
 
 ## Key files
 
-| File                                                 | Owns                                                                                            |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| apps/admin/app/                                      | Routes only: each page renders one view from `src/components/<feature>`                         |
-| apps/admin/src/actions/                              | API calls, one file per feature (`collection.ts` and `singleton.ts` hold the shared calls)      |
-| apps/admin/src/components/shell/admin-shell.tsx      | Fixed sidebar, navigation, and top bar header                                                   |
-| apps/admin/src/components/cms/collection-manager.tsx | Standardized collection views; the table's search, filters, sort and paging run in the API      |
-| apps/admin/src/lib/use-server-list.ts                | `useServerList`: loads the page the table's URL describes, aborting superseded requests         |
-| apps/admin/src/lib/use-collection-view.ts            | `useCollectionView`: list, dialog target, save, delete and publish for a CollectionManager view |
-| apps/admin/src/lib/use-singleton-editor.ts           | `useSingletonEditor`: load, dirty state, save and publish for home, about and resume            |
-| apps/admin/src/lib/use-form-dialog.ts                | `useFormDialog`: form state, save and error handling for every form dialog                      |
-| apps/admin/src/components/form/                      | `FormDialog`, `Field`, `StringListField`, `CheckboxField`, `MediaField`, `PublishStateSelect`   |
-| apps/admin/src/components/<feature>/                 | `<feature>-view.tsx` (state and table) and `<entity>-form-dialog.tsx` (the form)                |
-| apps/admin/src/lib/api-client.ts                     | Authenticated API client communicating with backend                                             |
-| apps/admin/src/constants/                            | API base URL (`NEXT_PUBLIC_BASE_URL`) and sidebar navigation                                    |
-| apps/admin/src/styles/globals.css                    | Global styles and design tokens                                                                 |
-| apps/admin/src/styles/tokens.css                     | Admin token layer: type scale, control sizes, radius, shadow, motion, layering, input border    |
-| apps/admin/app/design/                               | Hidden `/design` page (not in navigation) that shows every token in light and dark              |
+| File                                                 | Owns                                                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| apps/admin/app/                                      | Routes only: each page renders one view from `src/components/<feature>`                              |
+| apps/admin/src/actions/                              | API calls, one file per feature (`collection.ts` and `singleton.ts` hold the shared calls)           |
+| apps/admin/src/components/shell/admin-shell.tsx      | Fixed sidebar, navigation, and top bar header                                                        |
+| apps/admin/src/components/cms/collection-manager.tsx | Standardized collection views; the table's search, filters, sort and paging run in the API           |
+| apps/admin/src/lib/use-server-list.ts                | `useServerList`: loads the page the table's URL describes, aborting superseded requests              |
+| apps/admin/src/lib/use-collection-view.ts            | `useCollectionView`: list, dialog target, save, delete and publish for a CollectionManager view      |
+| apps/admin/src/lib/use-singleton-editor.ts           | `useSingletonEditor`: load, dirty state, save and publish for home, about and resume                 |
+| apps/admin/src/lib/use-form-dialog.ts                | `useFormDialog`: form state, save and error handling for every form dialog                           |
+| apps/admin/src/components/form/                      | `FormDialog`, `Field`, `StringListField`, `CheckboxField`, `MediaField`, `PublishStateSelect`        |
+| apps/admin/src/components/<feature>/                 | `<feature>-view.tsx` (state and table) and `<entity>-form-dialog.tsx` (the form)                     |
+| apps/admin/src/lib/api-client.ts                     | Authenticated API client communicating with backend                                                  |
+| apps/admin/src/constants/                            | API base URL (`NEXT_PUBLIC_BASE_URL`) and sidebar navigation                                         |
+| apps/admin/src/styles/globals.css                    | Global styles and design tokens                                                                      |
+| apps/admin/src/styles/tokens.css                     | Admin token layer: type scale, control sizes, radius, shadow, motion, layering, input border         |
+| apps/admin/src/components/access-rules/              | `/access-rules`: ADMIN only list and form for the API's allow and block rules (IP, CIDR, user agent) |
+| apps/admin/app/design/                               | Hidden `/design` page (not in navigation) that shows every token in light and dark                   |
 
 ## Commands
 
@@ -65,6 +66,10 @@ pnpm --filter admin lint
 - Fonts: the admin uses Plus Jakarta Sans for body, headings and mono (`app/layout.tsx` loads it; `src/styles/globals.css` points `--font-sans`, `--font-display` and `--font-mono` at it). Plus Jakarta Sans has no monospace cut, so the same file sets `tabular-nums` on `.font-mono`, `pre`, `kbd`, `code`, `samp` and tables. The client keeps Geist, Bricolage Grotesque and Geist Mono from `packages/ui/style.css`; don't change those shared tokens for the admin.
 - Design tokens: `src/styles/tokens.css` is imported after `ui/style` and overrides the shared tokens only for the admin, in both `:root` and `.dark` (outside any `@layer`, or the shared rules would win). Use the type steps `text-caption`, `text-small`, `text-body`, `text-subheading`, `text-title` and `text-headline` (none under 12px), control heights `h-control-sm|md|lg` (32, 36, 40px), `h-row` for table rows (40px) and `shadow-overlay` as the only shadow. Control borders use `border-input`, and fields fill from `--field-bg`. `text-small` and `text-headline` exist only here, so shared components in `packages/ui` must not use them (a test fails if they do). Check any change on `/design`; `apps/e2e/tests/admin/design-tokens.spec.ts` tests its contrast, focus and axe results in both themes.
 - Destructive actions require confirmation dialogs before invoking server mutations.
+- `CollectionManager` shows Published and Draft labels for the on and off state; pass `statusLabels` (`on`, `off`, `turnOn`, `turnOff`) for a collection whose switch means something else, as the access rules list does with Enabled and Disabled.
+- While the studio is open, `useSessionWatch` (`src/lib/use-session-watch.ts`) asks `/auth/me` every minute and on window focus: a 401 signs the person out with the API's reason, any other failure changes nothing, and a changed role is applied.
+- Signing in returns to the page in `next`. Read it only through `destinationFrom` (`src/lib/destination.ts`), which refuses addresses outside this site.
+- `DataTable` waits 300ms after typing before a server search, and moves back to the last page when rows are removed from under the current one. Tests await the URL change.
 - Form choices and dates use `Select` (`ui/select`) and `DatePicker` (`ui/date-picker`), never a native `<select>` or `type='date'`. End to end tests pick an option by clicking the button, then `page.getByRole('option', …)`.
 - `DialogContent` defaults to `max-w-lg`; pass `max-w-*` in its `className` for a wider dialog (`classNames` merges them, so yours wins).
 - Status badges use the `*-ink` text colors (`text-success-ink`, `text-warning-ink`, `text-destructive-ink`, from `packages/ui/style.css`), which keep 4.5:1 on the tinted fill in light mode.

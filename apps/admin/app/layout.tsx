@@ -24,10 +24,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
 	title: {
-		default: 'Content Studio | Koushik Puppala | Admin',
+		default: 'Folio Desk | Koushik Puppala | Admin',
 		template: '%s | Koushik Puppala | Admin',
 	},
-	description: 'Administrative Content Studio and CMS for koushikpuppala.com',
+	description: 'Folio Desk, the private studio for managing koushikpuppala.com',
 	robots: {
 		index: false,
 		follow: false,

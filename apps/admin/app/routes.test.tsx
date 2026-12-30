@@ -24,6 +24,9 @@ vi.mock('components/messages/messages-view', () => ({ MessagesView: stub('Messag
 vi.mock('components/dashboard/dashboard-view', () => ({ DashboardView: stub('Dashboard') }))
 vi.mock('components/settings/settings-view', () => ({ SettingsView: stub('Settings') }))
 vi.mock('components/users/users-view', () => ({ UsersView: stub('Users') }))
+vi.mock('components/access-rules/access-rules-view', () => ({
+	AccessRulesView: stub('AccessRules'),
+}))
 vi.mock('components/shell/admin-shell', () => ({
 	AdminShell: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -43,6 +46,7 @@ const loadings = import.meta.glob<{ default: ComponentType }>('./**/loading.tsx'
 
 const VIEW_FOR: Record<string, string> = {
 	'./page.tsx': 'Dashboard',
+	'./access-rules/page.tsx': 'AccessRules',
 	'./api-metrics/page.tsx': 'ApiMetrics',
 	'./audit-logs/page.tsx': 'AuditLogs',
 	'./content/about/page.tsx': 'About',

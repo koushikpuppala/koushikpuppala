@@ -47,6 +47,11 @@
 	--spacing-control-lg: 2.5rem;
 }
 
+/* Where the sign in page shows its brand panel: two equal columns, never a squeezed form. */
+@theme {
+	--breakpoint-split: 60rem;
+}
+
 /* Raw values live in :root so the dark theme can swap them; @theme inline lets the utilities follow. */
 :root {
 	--overlay-shadow: 0 12px 32px -12px rgba(14, 16, 19, 0.25);

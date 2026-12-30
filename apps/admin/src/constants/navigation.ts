@@ -12,6 +12,7 @@ import {
 	LayoutDashboard,
 	ScrollText,
 	Settings,
+	ShieldCheck,
 	Share2,
 	Sparkles,
 	Users,
@@ -44,6 +45,7 @@ export const ADMIN_NAV: NavSection[] = [
 			{ href: '/audit-logs', label: 'Audit Logs', icon: Activity },
 			{ href: '/api-metrics', label: 'API Telemetry', icon: Gauge },
 			{ href: '/users', label: 'Users & Permissions', icon: Users },
+			{ href: '/access-rules', label: 'Access Rules', icon: ShieldCheck },
 		],
 	},
 	{

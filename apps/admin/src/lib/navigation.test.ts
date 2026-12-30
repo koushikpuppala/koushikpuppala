@@ -10,7 +10,7 @@ describe('navigation', () => {
 
 	it('builds breadcrumbs from the navigation sections', () => {
 		expect(breadcrumbsFor('/')).toEqual(['Admin', 'Dashboard'])
-		expect(breadcrumbsFor('/nowhere')).toEqual(['Admin', 'Content Studio'])
+		expect(breadcrumbsFor('/nowhere')).toEqual(['Admin', 'Folio Desk'])
 		expect(breadcrumbsFor('/messages').at(-1)).toBeTruthy()
 	})
 })

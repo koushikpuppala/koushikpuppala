@@ -17,6 +17,7 @@ import {
 	LogOut,
 	Moon,
 	ScrollText,
+	ShieldCheck,
 	Search,
 	Settings,
 	Share2,
@@ -151,6 +152,13 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				category: 'Operations',
 				icon: Users,
 				action: () => navigate('/users'),
+			},
+			{
+				id: 'access-rules',
+				label: 'Access Rules',
+				category: 'Operations',
+				icon: ShieldCheck,
+				action: () => navigate('/access-rules'),
 			},
 			{
 				id: 'settings',

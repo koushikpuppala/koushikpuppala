@@ -22,7 +22,8 @@ export const AdminShell = ({ children }: ChildrenProps) => {
 	useAuthRedirect(user, loading, pathname)
 
 	if (pathname === '/login')
-		return <main className='bg-background text-foreground min-h-screen'>{children}</main>
+		// The login page renders its own main and aside, and an aside must not sit inside another landmark.
+		return <div className='bg-background text-foreground min-h-screen'>{children}</div>
 
 	if (loading || !user) return <StudioBoot stage={stage} />
 

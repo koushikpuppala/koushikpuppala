@@ -3,34 +3,34 @@ import type { BootStepProps, StepState, StudioBootProps } from 'types/components
 import { Skeleton } from 'ui/skeleton'
 import { classNames } from 'utils/classNames'
 import { ADMIN_NAV } from 'constants/navigation'
-import { Check, RefreshCw } from 'components/icons'
+import { CheckCircle2, RefreshCw } from 'components/icons'
 import { LogoMark } from 'ui/logo'
+
+const STATE_WORDS: Record<StepState, string> = {
+	done: ', done',
+	active: ', in progress',
+	waiting: ', waiting',
+}
 
 const Step = ({ state, label }: BootStepProps) => {
 	return (
-		<li className='flex items-center gap-3'>
-			<span
-				className={classNames(
-					'grid size-6 shrink-0 place-items-center rounded-full border',
-					state === 'done' && 'border-success/40 bg-success/15 text-success',
-					state === 'active' && 'border-signal/40 bg-signal/10 text-signal-ink',
-					state === 'waiting' && 'border-border text-muted-foreground',
-				)}
-				aria-hidden>
+		<li aria-current={state === 'active' ? 'step' : undefined} className='flex items-center gap-3'>
+			<span className='grid size-5 shrink-0 place-items-center' aria-hidden>
 				{state === 'done' ? (
-					<Check className='size-3.5' />
+					<CheckCircle2 className='text-success-ink size-5' />
 				) : state === 'active' ? (
-					<RefreshCw className='size-3.5 animate-spin motion-reduce:animate-none' />
+					<RefreshCw className='text-signal-ink size-4 animate-spin motion-reduce:animate-none' />
 				) : (
-					<span className='bg-muted-foreground/50 size-1.5 rounded-full' />
+					<span className='border-input size-4 rounded-full border' />
 				)}
 			</span>
 			<span
 				className={classNames(
-					'text-sm',
-					state === 'waiting' ? 'text-muted-foreground' : 'text-foreground font-medium',
+					'text-body',
+					state === 'waiting' ? 'text-muted-foreground' : 'text-foreground font-semibold',
 				)}>
 				{label}
+				<span className='sr-only'>{STATE_WORDS[state]}</span>
 			</span>
 		</li>
 	)
@@ -40,6 +40,7 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 	const sessionState: StepState = stage === 'session' ? 'active' : 'done'
 	const accessState: StepState =
 		stage === 'access' ? 'active' : stage === 'ready' ? 'done' : 'waiting'
+	const openingState: StepState = stage === 'ready' ? 'active' : 'waiting'
 
 	return (
 		<div className='bg-background text-foreground relative flex h-screen w-screen overflow-hidden'>
@@ -88,41 +89,30 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 					</div>
 					<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 						{['a', 'b', 'c', 'd'].map(key => (
-							<Skeleton key={key} className='h-28 rounded-2xl' />
+							<Skeleton key={key} className='h-28 rounded-lg' />
 						))}
 					</div>
-					<Skeleton className='h-72 rounded-2xl' />
+					<Skeleton className='h-72 rounded-lg' />
 				</div>
 			</div>
 
-			<div className='bg-background/40 absolute inset-0 grid place-items-center p-4 backdrop-blur-[2px]'>
-				<div
-					role='status'
-					aria-live='polite'
-					className='border-border bg-surface shadow-overlay w-full max-w-sm space-y-6 rounded-2xl border p-6'>
-					<div className='flex items-center gap-3'>
-						<LogoMark className='shadow-overlay size-11 rounded-xl' />
-						<div>
-							<p className='font-display text-foreground text-base font-bold tracking-tight'>
-								Content Studio
-							</p>
-							<p className='text-muted-foreground text-caption font-mono'>
-								admin.koushikpuppala.com
-							</p>
-						</div>
+			{stage === 'signed-out' ? null : (
+				<div className='bg-background/40 absolute inset-0 grid place-items-center p-4 backdrop-blur-[2px]'>
+					<div
+						role='status'
+						aria-live='polite'
+						className='border-border bg-surface shadow-overlay w-full max-w-sm rounded-lg border p-6'>
+						<LogoMark className='border-border size-10 rounded-lg border' />
+						<h1 className='text-foreground text-title mt-4'>Checking your access</h1>
+						<p className='text-muted-foreground text-body mt-1'>This only takes a moment.</p>
+						<ol className='border-border mt-5 space-y-3 border-t pt-5'>
+							<Step state={sessionState} label='Session found' />
+							<Step state={accessState} label='Checking your access' />
+							<Step state={openingState} label='Opening Folio Desk' />
+						</ol>
 					</div>
-					<ol className='space-y-3'>
-						<Step
-							state={sessionState}
-							label={sessionState === 'done' ? 'Session found' : 'Checking your session'}
-						/>
-						<Step
-							state={accessState}
-							label={accessState === 'done' ? 'Studio access confirmed' : 'Verifying studio access'}
-						/>
-					</ol>
 				</div>
-			</div>
+			)}
 		</div>
 	)
 }

@@ -1,151 +1,250 @@
 'use client'
 
-import { useState, type SubmitEvent } from 'react'
-import { AlertCircle, RefreshCw, Shield, ShieldCheck } from 'components/icons'
+import type { AuthNotice, SignInMethod } from 'types/auth'
+import { useEffect, useRef, useState, type ChangeEvent, type SubmitEvent } from 'react'
+import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
+import { Eye, EyeOff, RefreshCw } from 'components/icons'
 import { Button } from 'ui/button'
 import { Input } from 'ui/input'
 import { Label } from 'ui/label'
-import { useAuth } from 'lib/auth'
 import { LogoMark } from 'ui/logo'
+import { classNames } from 'utils/classNames'
+import { useAuth } from 'lib/auth'
+import { WRONG_CREDENTIALS_TITLE } from 'lib/auth-notice'
+import { destinationFrom } from 'lib/destination'
+import { BrandPanel } from 'components/auth/brand-panel'
+import { AuthNoticeBanner } from 'components/auth/auth-notice-banner'
+import { FieldMessage } from 'components/auth/field-message'
+import googleMark from 'assets/google-mark.svg'
+
+const EMAIL_MESSAGE = 'Enter a valid email address.'
+const PASSWORD_MESSAGE = 'Enter your password.'
+
+const FIELD_CLASSES = 'h-control-lg rounded-md text-body'
 
 export const LoginView = () => {
-	const { login, loginWithGoogle, loading, accessError } = useAuth()
+	const { login, loginWithGoogle, recheck, loading, notice: contextNotice } = useAuth()
 	const [email, setEmail] = useState('')
 	const [password, setPassword] = useState('')
-	const [error, setError] = useState<string | null>(null)
-	const [submitting, setSubmitting] = useState(false)
+	const [showPassword, setShowPassword] = useState(false)
+	const [emailInvalid, setEmailInvalid] = useState(false)
+	const [passwordInvalid, setPasswordInvalid] = useState(false)
+	const [attemptNotice, setAttemptNotice] = useState<AuthNotice | null>(null)
+	const [submitting, setSubmitting] = useState<SignInMethod | 'check' | null>(null)
+	const lastMethod = useRef<SignInMethod | null>(null)
+	const emailRef = useRef<HTMLInputElement>(null)
+	const passwordRef = useRef<HTMLInputElement>(null)
+	const submitRef = useRef<HTMLButtonElement>(null)
+	const googleRef = useRef<HTMLButtonElement>(null)
+	const focusAfter = useRef<HTMLElement | null>(null)
 
-	const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
-		e.preventDefault()
-		if (!email || !password) {
-			setError('Please enter both email and password.')
-			return
-		}
-		setError(null)
-		setSubmitting(true)
-		try {
-			await login(email, password)
-		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Invalid credentials or login failed.')
-		} finally {
-			setSubmitting(false)
-		}
+	// Read from the router, not window.location, which still holds the old address on the first render after a redirect.
+	const asked = useSearchParams().toString()
+	const notice = attemptNotice ?? contextNotice
+	const disabled = submitting !== null || loading
+
+	// The controls are disabled while an attempt runs, which drops focus, so it is put back once they are enabled.
+	useEffect(() => {
+		if (disabled || !focusAfter.current) return
+
+		focusAfter.current.focus()
+		focusAfter.current = null
+	}, [disabled])
+
+	const finish = (result: AuthNotice | null, starter: HTMLElement | null) => {
+		setAttemptNotice(result)
+		focusAfter.current = result?.title === WRONG_CREDENTIALS_TITLE ? passwordRef.current : starter
+		setSubmitting(null)
 	}
 
-	const handleGoogle = async () => {
-		setError(null)
-		setSubmitting(true)
-		try {
-			await loginWithGoogle()
-		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Google sign in failed.')
-		} finally {
-			setSubmitting(false)
-		}
+	// `starter` is where focus returns when the attempt ends; Try again always hands it Sign in.
+	const signInWithPassword = async (starter: HTMLElement | null) => {
+		const emailOk = emailRef.current?.checkValidity() === true
+		const passwordOk = password !== ''
+
+		setEmailInvalid(!emailOk)
+		setPasswordInvalid(!passwordOk)
+
+		if (!emailOk) return emailRef.current?.focus()
+
+		if (!passwordOk) return passwordRef.current?.focus()
+
+		lastMethod.current = 'password'
+		setAttemptNotice(null)
+		setSubmitting('password')
+		finish(await login(email, password), starter)
+	}
+
+	const signInWithGoogle = async (starter: HTMLElement | null) => {
+		lastMethod.current = 'google'
+		setAttemptNotice(null)
+		setSubmitting('google')
+		finish(await loginWithGoogle(), starter)
+	}
+
+	const tryAgain = async () => {
+		if (lastMethod.current === 'google') return signInWithGoogle(submitRef.current)
+
+		if (lastMethod.current === 'password') return signInWithPassword(submitRef.current)
+
+		setAttemptNotice(null)
+		setSubmitting('check')
+		await recheck()
+		focusAfter.current = submitRef.current
+		setSubmitting(null)
+	}
+
+	const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+		event.preventDefault()
+		void signInWithPassword(submitRef.current)
+	}
+
+	const handleEmail = (event: ChangeEvent<HTMLInputElement>) => {
+		setEmail(event.target.value)
+		setEmailInvalid(false)
+	}
+
+	const handlePassword = (event: ChangeEvent<HTMLInputElement>) => {
+		setPassword(event.target.value)
+		setPasswordInvalid(false)
 	}
 
 	return (
-		<div className='flex min-h-[85vh] items-center justify-center px-4 py-12 sm:px-6'>
-			<div className='w-full max-w-md space-y-8'>
-				<div className='space-y-2 text-center'>
-					<LogoMark className='shadow-overlay mx-auto size-12 rounded-2xl' />
-					<h1 className='font-display text-foreground text-2xl font-bold tracking-tight sm:text-3xl'>
-						Content Studio
-					</h1>
-					<p className='text-muted-foreground font-mono text-xs'>
-						admin.koushikpuppala.com · Authenticated Console
-					</p>
-				</div>
+		<div className='split:grid-cols-2 grid min-h-screen'>
+			<BrandPanel />
 
-				<div className='border-border bg-surface shadow-overlay space-y-6 rounded-2xl border p-7 sm:p-9'>
-					{(error ?? accessError) && (
-						<div
-							role='alert'
-							className='border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl border p-3.5 font-mono text-xs'>
-							<AlertCircle className='size-4 shrink-0' />
-							<span>{error ?? accessError}</span>
-						</div>
-					)}
+			<main className='bg-surface dark:bg-background flex items-center justify-center px-gutter py-10'>
+				<div className='w-full max-w-sm space-y-6'>
+					<div className='flex items-center gap-3.5'>
+						<LogoMark className='border-border size-12 rounded-lg border' />
+						<span className='text-foreground text-title font-semibold'>Folio Desk</span>
+					</div>
 
-					<form onSubmit={handleSubmit} className='space-y-4'>
+					<div className='space-y-1'>
+						<h1 className='text-foreground text-title'>Sign in to your desk</h1>
+						<p className='text-muted-foreground text-body'>Use your admin email and password.</p>
+					</div>
+
+					{notice ? (
+						<AuthNoticeBanner
+							notice={notice}
+							returnLine={destinationFrom(asked) !== '/'}
+							onRetry={tryAgain}
+							retryDisabled={disabled}
+						/>
+					) : null}
+
+					<form noValidate aria-busy={submitting !== null} onSubmit={handleSubmit} className='space-y-4'>
 						<div className='space-y-1.5'>
-							<Label htmlFor='email' className='text-muted-foreground font-mono text-xs uppercase'>
-								Email Address
+							<Label htmlFor='email' className='text-body'>
+								Email
+							</Label>
+							<Input
+								ref={emailRef}
+								id='email'
+								name='email'
+								type='email'
+								required
+								value={email}
+								onChange={handleEmail}
+								placeholder='you@example.com'
+								autoComplete='email'
+								disabled={disabled}
+								aria-invalid={emailInvalid}
+								aria-describedby={emailInvalid ? 'email-message' : undefined}
+								className={FIELD_CLASSES}
+							/>
+							{emailInvalid ? <FieldMessage id='email-message'>{EMAIL_MESSAGE}</FieldMessage> : null}
+						</div>
+
+						<div className='space-y-1.5'>
+							<Label htmlFor='password' className='text-body'>
+								Password
 							</Label>
 							<div className='relative'>
 								<Input
-									id='email'
-									type='email'
-									value={email}
-									onChange={e => setEmail(e.target.value)}
-									placeholder='you@example.com'
-									autoComplete='email'
-									required
-									className='h-10 font-mono text-sm'
+									ref={passwordRef}
+									id='password'
+									name='password'
+									type={showPassword ? 'text' : 'password'}
+									value={password}
+									onChange={handlePassword}
+									autoComplete='current-password'
+									disabled={disabled}
+									aria-invalid={passwordInvalid}
+									aria-describedby={passwordInvalid ? 'password-message' : undefined}
+									className={classNames(FIELD_CLASSES, 'pr-12')}
 								/>
+								<Button
+									type='button'
+									variant='ghost'
+									size='icon'
+									aria-label={showPassword ? 'Hide password' : 'Show password'}
+									aria-pressed={showPassword}
+									disabled={disabled}
+									onClick={() => setShowPassword(shown => !shown)}
+									className='text-muted-foreground size-control-lg absolute top-0 right-0 rounded-md'>
+									{showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+								</Button>
 							</div>
+							{passwordInvalid ? (
+								<FieldMessage id='password-message'>{PASSWORD_MESSAGE}</FieldMessage>
+							) : null}
 						</div>
 
-						<div className='space-y-1.5'>
-							<div className='flex items-center justify-between'>
-								<Label htmlFor='pass' className='text-muted-foreground font-mono text-xs uppercase'>
-									Security Key / Password
-								</Label>
-							</div>
-							<Input
-								id='pass'
-								type='password'
-								value={password}
-								onChange={e => setPassword(e.target.value)}
-								placeholder='Your password'
-								autoComplete='current-password'
-								required
-								className='h-10 font-mono text-sm'
-							/>
+						<div className='space-y-2 pt-1.5'>
+							<Button
+								ref={submitRef}
+								type='submit'
+								variant='signal'
+								disabled={disabled}
+								aria-busy={submitting === 'password'}
+								className='h-control-lg w-full rounded-md shadow-none'>
+								{submitting === 'password' ? (
+									<>
+										<RefreshCw aria-hidden className='animate-spin motion-reduce:animate-none' />
+										Signing in…
+									</>
+								) : (
+									'Sign in'
+								)}
+							</Button>
+							{submitting ? (
+								<p role='status' className='text-muted-foreground text-small text-center'>
+									Checking your details.
+								</p>
+							) : null}
+						</div>
+
+						<div className='flex items-center gap-3'>
+							<span className='bg-border h-px flex-1' />
+							<span className='text-muted-foreground text-small'>or</span>
+							<span className='bg-border h-px flex-1' />
 						</div>
 
 						<Button
-							type='submit'
-							variant='signal'
-							className='h-10 w-full cursor-pointer text-sm font-semibold'
-							disabled={submitting || loading}>
-							{submitting ? (
-								<>
-									<RefreshCw className='size-4 animate-spin' />
-									<span>Verifying Credentials…</span>
-								</>
+							ref={googleRef}
+							type='button'
+							variant='outline'
+							disabled={disabled}
+							aria-busy={submitting === 'google'}
+							onClick={() => signInWithGoogle(googleRef.current)}
+							className='h-control-lg w-full rounded-md'>
+							{submitting === 'google' ? (
+								<RefreshCw aria-hidden className='animate-spin motion-reduce:animate-none' />
 							) : (
-								<span>Sign In with Credentials</span>
+								<Image src={googleMark} alt='' width={16} height={16} aria-hidden />
 							)}
+							Continue with Google
 						</Button>
 					</form>
 
-					<div className='relative flex items-center justify-center'>
-						<span className='border-border w-full border-t' />
-						<span className='bg-surface text-muted-foreground text-caption px-3 font-mono text-nowrap uppercase'>
-							Or fast access
-						</span>
-						<span className='border-border w-full border-t' />
-					</div>
-
-					<div className='space-y-2.5'>
-						<Button
-							type='button'
-							variant='outline'
-							onClick={handleGoogle}
-							disabled={submitting || loading}
-							className='h-10 w-full cursor-pointer font-mono text-xs'>
-							<Shield className='text-signal-ink size-3.5' />
-							<span>Sign In with Google</span>
-						</Button>
-					</div>
+					<p className='text-muted-foreground text-small text-center'>
+						Need access? Ask the site owner.
+					</p>
 				</div>
-
-				<div className='text-muted-foreground flex items-center justify-center gap-2 text-center font-mono text-xs'>
-					<ShieldCheck className='text-signal-ink size-4 shrink-0' />
-					<span>Protected by Firebase Authentication &amp; NestJS RBAC Guard</span>
-				</div>
-			</div>
+			</main>
 		</div>
 	)
 }

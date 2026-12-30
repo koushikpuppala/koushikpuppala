@@ -72,7 +72,7 @@ describe('AdminShell', () => {
 		auth.stage = 'session'
 		renderShell()
 
-		expect(screen.getByText('Checking your session')).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Checking your access' })).toBeInTheDocument()
 		expect(screen.queryByText('Studio page')).not.toBeInTheDocument()
 	})
 
@@ -226,6 +226,7 @@ describe('AdminShell', () => {
 			['Audit Logs', '/audit-logs'],
 			['API Telemetry', '/api-metrics'],
 			['Users & Permissions', '/users'],
+			['Access Rules', '/access-rules'],
 			['Site Metadata & SEO', '/settings'],
 		])('goes to %s', async (label, href) => {
 			renderShell()

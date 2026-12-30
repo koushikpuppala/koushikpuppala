@@ -1,6 +1,6 @@
 'use client'
 
-import type { CollectionItem, CollectionManagerProps } from 'types/components/admin'
+import type { CollectionItem, CollectionManagerProps, StatusLabels } from 'types/components/admin'
 import { useState, useMemo } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
@@ -9,9 +9,16 @@ import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
 
+const PUBLISH_LABELS: StatusLabels = {
+	on: 'Published',
+	off: 'Draft',
+	turnOn: 'Publish',
+	turnOff: 'Unpublish',
+}
+
 const itemLabel = (item: object): string => {
 	const record = item as Record<string, unknown>
-	const name = ['title', 'name', 'label', 'degree', 'platform', 'key'].find(
+	const name = ['title', 'name', 'label', 'degree', 'platform', 'key', 'value'].find(
 		key => typeof record[key] === 'string' && record[key],
 	)
 
@@ -33,6 +40,7 @@ export const CollectionManager = <T extends CollectionItem>({
 	onTogglePublish,
 	createLabel = 'Create New',
 	actionsExtra,
+	statusLabels = PUBLISH_LABELS,
 }: CollectionManagerProps<T>) => {
 	const [deleteItem, setDeleteItem] = useState<T | null>(null)
 	const [deleting, setDeleting] = useState(false)
@@ -45,8 +53,8 @@ export const CollectionManager = <T extends CollectionItem>({
 			type: 'select',
 			options: [
 				{ label: 'All Statuses', value: '' },
-				{ label: 'Published', value: 'PUBLISHED' },
-				{ label: 'Draft', value: 'DRAFT' },
+				{ label: statusLabels.on, value: 'PUBLISHED' },
+				{ label: statusLabels.off, value: 'DRAFT' },
 			],
 		},
 	]
@@ -85,8 +93,8 @@ export const CollectionManager = <T extends CollectionItem>({
 						{actionsExtra?.(item)}
 						{onTogglePublish && (
 							<IconButton
-								title={item.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
-								aria-label={`${item.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'} ${itemLabel(item)}`}
+								title={item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn}
+								aria-label={`${item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn} ${itemLabel(item)}`}
 								onClick={() => onTogglePublish(item)}>
 								{item.status === 'PUBLISHED' ? (
 									<Eye className='text-success' />
@@ -118,7 +126,7 @@ export const CollectionManager = <T extends CollectionItem>({
 		})
 
 		return cols
-	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete])
+	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete, statusLabels])
 
 	const handleDeleteConfirm = async () => {
 		if (!deleteItem || !onDelete) return

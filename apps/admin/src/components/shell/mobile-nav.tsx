@@ -15,7 +15,7 @@ export const MobileNav = ({ pathname, onClose, onSignOut }: MobileNavProps) => (
 			<div className='border-border flex shrink-0 items-center justify-between border-b pb-4'>
 				<div className='flex items-center gap-2'>
 					<LogoMark className='size-7 rounded-lg' />
-					<span className='font-display text-sm font-bold'>Content Studio</span>
+					<span className='font-display text-sm font-bold'>Folio Desk</span>
 				</div>
 				<button
 					type='button'
