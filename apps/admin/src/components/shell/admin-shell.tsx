@@ -23,12 +23,12 @@ export const AdminShell = ({ children }: ChildrenProps) => {
 
 	if (pathname === '/login')
 		// The login page renders its own main and aside, and an aside must not sit inside another landmark.
-		return <div className='bg-background text-foreground min-h-screen'>{children}</div>
+		return <div className='text-foreground min-h-screen'>{children}</div>
 
 	if (loading || !user) return <StudioBoot stage={stage} />
 
 	return (
-		<div className='bg-background text-foreground flex h-screen w-screen overflow-hidden'>
+		<div className='text-foreground flex h-screen w-screen overflow-hidden'>
 			<Sidebar pathname={pathname} />
 
 			{mobileOpen && (

@@ -110,3 +110,46 @@ describe('admin design tokens', () => {
 		expect(topLevel(':root')).toContain('--outline-border: var(--input);')
 	})
 })
+
+describe('glass theme tokens', () => {
+	it('gives both themes translucent surfaces, a raised pane and the orb colours', () => {
+		for (const theme of [topLevel(':root'), topLevel('.dark')]) {
+			for (const token of [
+				'--surface',
+				'--sidebar',
+				'--glass-raised',
+				'--glass-highlight',
+				'--orb-rose',
+				'--orb-violet',
+				'--orb-teal',
+			])
+				expect(theme).toContain(`${token}:`)
+
+			expect(theme).toMatch(/--surface: rgba\(/)
+		}
+	})
+
+	it('paints the orb canvas fixed to the viewport', () => {
+		const body = block('body')
+
+		expect(body).toContain('var(--orb-rose)')
+		expect(body).toContain('var(--orb-violet)')
+		expect(body).toContain('var(--orb-teal)')
+		expect(body).toContain('background-attachment: fixed;')
+	})
+
+	it('blurs every surface and sidebar fill except form controls', () => {
+		const rule = css.slice(css.indexOf("[class~='bg-surface']"))
+
+		expect(rule).toContain(':not(')
+		expect(rule).toContain('backdrop-filter: blur(var(--glass-blur))')
+	})
+
+	it('falls back to solid panes when the person asks for less transparency', () => {
+		const reduced = block('@media (prefers-reduced-transparency: reduce)')
+
+		expect(reduced).toContain('--surface: #ffffff;')
+		expect(reduced).toContain('--surface: #151821;')
+		expect(reduced).toContain('backdrop-filter: none;')
+	})
+})

@@ -114,8 +114,8 @@ export const LoginView = () => {
 		<div className='split:grid-cols-2 grid min-h-screen'>
 			<BrandPanel />
 
-			<main className='bg-surface dark:bg-background flex items-center justify-center px-gutter py-10'>
-				<div className='w-full max-w-sm space-y-6'>
+			<main className='flex items-center justify-center px-gutter py-10'>
+				<div className='border-border bg-surface shadow-overlay w-full max-w-md space-y-6 rounded-2xl border p-8'>
 					<div className='flex items-center gap-3.5'>
 						<LogoMark className='border-border size-12 rounded-lg border' />
 						<span className='text-foreground text-title font-semibold'>Folio Desk</span>

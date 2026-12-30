@@ -105,3 +105,122 @@
 @utility z-toast {
 	z-index: 60;
 }
+
+/* Glass theme: surfaces become translucent fills that blur the orb canvas behind them. The shared
+   token names stay, so every component that uses surface, sidebar or border follows without edits. */
+:root {
+	--background: #eceff6;
+	--foreground: #0e1013;
+	--muted-foreground: #565d67;
+	--input: #7a7f88;
+
+	--surface: rgba(255, 255, 255, 0.62);
+	--surface-strong: rgba(255, 255, 255, 0.8);
+	--accent: rgba(14, 16, 19, 0.06);
+	--secondary: rgba(14, 16, 19, 0.06);
+	--muted: rgba(14, 16, 19, 0.06);
+	--sidebar: rgba(255, 255, 255, 0.55);
+	--sidebar-accent: rgba(14, 16, 19, 0.06);
+
+	--border: rgba(14, 16, 19, 0.1);
+	--border-strong: rgba(14, 16, 19, 0.2);
+	--sidebar-border: rgba(14, 16, 19, 0.1);
+
+	--glass-blur: 24px;
+	--glass-blur-raised: 32px;
+	--glass-raised: rgba(255, 255, 255, 0.82);
+	--glass-highlight: rgba(255, 255, 255, 0.9);
+
+	--orb-rose: rgba(251, 113, 133, 0.38);
+	--orb-violet: rgba(167, 139, 250, 0.32);
+	--orb-teal: rgba(45, 212, 191, 0.28);
+}
+
+.dark {
+	--background: #0b0d14;
+	--foreground: #f4f5f8;
+	--muted-foreground: #a9aebd;
+
+	--surface: rgba(255, 255, 255, 0.06);
+	--surface-strong: rgba(255, 255, 255, 0.1);
+	--accent: rgba(255, 255, 255, 0.08);
+	--secondary: rgba(255, 255, 255, 0.07);
+	--muted: rgba(255, 255, 255, 0.07);
+	--sidebar: rgba(255, 255, 255, 0.05);
+	--sidebar-accent: rgba(255, 255, 255, 0.08);
+
+	--border: rgba(255, 255, 255, 0.12);
+	--border-strong: rgba(255, 255, 255, 0.22);
+	--sidebar-border: rgba(255, 255, 255, 0.12);
+
+	--signal: #fb7185;
+	--signal-ink: #fb7185;
+	--signal-solid: #fb7185;
+	--signal-foreground: #2a0a12;
+	--signal-soft: rgba(251, 113, 133, 0.16);
+	--ring: rgba(251, 113, 133, 0.7);
+	--sidebar-ring: rgba(251, 113, 133, 0.7);
+
+	--glass-raised: rgba(255, 255, 255, 0.1);
+	--glass-highlight: rgba(255, 255, 255, 0.18);
+
+	--orb-rose: rgba(251, 113, 133, 0.3);
+	--orb-violet: rgba(167, 139, 250, 0.24);
+	--orb-teal: rgba(45, 212, 191, 0.2);
+
+	--overlay-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* Fixed to the viewport so the orbs stay put while the main area scrolls. */
+body {
+	background-image:
+		radial-gradient(48rem 36rem at 0% 0%, var(--orb-rose), transparent 70%),
+		radial-gradient(44rem 40rem at 100% 28%, var(--orb-violet), transparent 70%),
+		radial-gradient(52rem 34rem at 40% 100%, var(--orb-teal), transparent 70%);
+	background-attachment: fixed;
+	background-repeat: no-repeat;
+}
+
+/* Form controls keep their own fill so text fields stay legible; everything else that paints a
+   surface or sidebar fill blurs what is behind it. */
+:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']):not(
+		input,
+		select,
+		textarea,
+		button
+	) {
+	backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+}
+
+/* A surface that also casts the overlay shadow is a menu, dialog or drawer: a brighter, blurrier pane. */
+:is([class~='bg-surface'], [class~='bg-sidebar'])[class~='shadow-overlay'] {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+@utility glass-raised {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+/* Solid panes for people who ask for less transparency, and for browsers without backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--surface: #ffffff;
+		--surface-strong: #f2f4f8;
+		--sidebar: #ffffff;
+		--glass-raised: #ffffff;
+	}
+
+	.dark {
+		--surface: #151821;
+		--surface-strong: #1c202b;
+		--sidebar: #11141b;
+		--glass-raised: #1c202b;
+	}
+
+	:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']) {
+		backdrop-filter: none;
+	}
+}
