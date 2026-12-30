@@ -1,5 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg'
-import { AuthProvider, Prisma, PrismaClient, UserRole } from '@repo/prisma'
+import { AuthProvider, Prisma, PrismaClient, UserRole, UserStatus } from '@repo/prisma'
 import { API_URL, AUTH_EMULATOR_HOST, DATABASE_URL, FIREBASE_PROJECT_ID } from '../env'
 
 export const prisma: PrismaClient = new PrismaClient({
@@ -31,6 +31,7 @@ export const createAccount = async (account: {
 	email: string
 	password: string
 	role: UserRole
+	status?: UserStatus
 }) => {
 	const response = await fetch(
 		`${EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=e2e`,
@@ -47,12 +48,42 @@ export const createAccount = async (account: {
 
 	if (!response.ok) throw new Error(`Emulator sign up failed: ${await response.text()}`)
 
-	const { idToken, localId } = (await response.json()) as { idToken: string; localId: string }
+	const { localId } = (await response.json()) as { localId: string }
+
+	// The API refuses unverified addresses, and only a token issued afterwards carries the claim.
+	const verified = await fetch(
+		`${EMULATOR}/identitytoolkit.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/accounts:update`,
+		{
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+			body: JSON.stringify({ localId, emailVerified: true }),
+		},
+	)
+
+	if (!verified.ok) throw new Error(`Emulator verification failed: ${await verified.text()}`)
+
+	const signedIn = await fetch(
+		`${EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=e2e`,
+		{
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				email: account.email,
+				password: account.password,
+				returnSecureToken: true,
+			}),
+		},
+	)
+
+	if (!signedIn.ok) throw new Error(`Emulator sign in failed: ${await signedIn.text()}`)
+
+	const { idToken } = (await signedIn.json()) as { idToken: string }
 
 	await prisma.user.create({
 		data: {
 			email: account.email,
 			role: account.role,
+			...(account.status && { status: account.status }),
 			firebaseUid: localId,
 			firstName: account.role,
 			displayName: `E2E ${account.role.toLowerCase()}`,
@@ -64,10 +95,28 @@ export const createAccount = async (account: {
 }
 
 export const apiAs = (token: string) => {
+	let sessionId: string | undefined
+
+	// Starts a session through the real login route the first time, as the studio does.
+	const authHeaders = async () => {
+		if (!sessionId) {
+			const login = await fetch(`${API_URL}/api/v1/auth/login`, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${token}` },
+			})
+
+			if (!login.ok) throw new Error(`POST /api/v1/auth/login failed (${login.status})`)
+
+			sessionId = ((await login.json()) as { result: { sessionId: string } }).result.sessionId
+		}
+
+		return { Authorization: `Bearer ${token}`, 'X-Session-Id': sessionId }
+	}
+
 	const call = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
 		const response = await fetch(`${API_URL}${path}`, {
 			method,
-			headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+			headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
 			body: body === undefined ? undefined : JSON.stringify(body),
 		})
 
@@ -85,4 +134,4 @@ export const apiAs = (token: string) => {
 	}
 }
 
-export { UserRole }
+export { UserRole, UserStatus }

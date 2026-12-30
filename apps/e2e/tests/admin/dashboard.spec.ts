@@ -14,7 +14,7 @@ for (const theme of THEMES) {
 
 		test('shows the strip, four cards and has no axe violations', async ({ page }) => {
 			await expect(page.getByRole('region', { name: 'Needs your attention' })).toBeVisible()
-			await expect(page.getByRole('heading', { name: 'System health' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'System infrastructure' })).toBeVisible()
 			await expect(page.getByText('Checking…')).toHaveCount(0)
 
 			const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()

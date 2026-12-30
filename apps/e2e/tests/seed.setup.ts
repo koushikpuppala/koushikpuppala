@@ -1,6 +1,6 @@
 import { test as setup } from '@playwright/test'
 import { CONTENT, USERS } from '../env'
-import { apiAs, createAccount, prisma, resetAll, UserRole } from '../fixtures/db'
+import { apiAs, createAccount, prisma, resetAll, UserRole, UserStatus } from '../fixtures/db'
 
 const project = (slug: string, title: string, extra: Record<string, unknown> = {}) => ({
 	slug,
@@ -20,6 +20,7 @@ setup('seed database and accounts', async () => {
 	const adminToken = await createAccount({ ...USERS.admin, role: UserRole.ADMIN })
 	await createAccount({ ...USERS.editor, role: UserRole.EDITOR })
 	await createAccount({ ...USERS.user, role: UserRole.USER })
+	await createAccount({ ...USERS.inactive, role: UserRole.EDITOR, status: UserStatus.INACTIVE })
 
 	const api = apiAs(adminToken)
 
