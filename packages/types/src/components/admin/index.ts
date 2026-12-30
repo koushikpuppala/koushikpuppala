@@ -14,6 +14,7 @@ import type {
 	HealthStatusData,
 	ListResult,
 } from '../../api/index'
+import type { DataTableDefaultSort } from '../ui/index'
 import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
 import type { UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
@@ -148,7 +149,10 @@ export type CollectionColumn<T> = {
 	render?: (item: T) => ReactNode
 	className?: string
 	sortable?: boolean
+	phone?: CollectionPhoneRole
 }
+
+export type CollectionPhoneRole = 'primary' | 'status' | 'secondary' | 'hidden'
 
 export type CollectionItem = { id: string; status?: string }
 
@@ -170,6 +174,7 @@ export type CollectionManagerProps<T extends CollectionItem> = {
 	createLabel?: string
 	actionsExtra?: (item: T) => ReactNode
 	statusLabels?: StatusLabels
+	defaultSort?: DataTableDefaultSort
 }
 
 export type ConfirmDialogProps = {
@@ -240,7 +245,7 @@ export type ExperienceFormDialogProps = FormDialogBaseProps & {
 	onSave: (exp: Partial<ExperienceRow>) => Promise<void>
 }
 
-export type ProjectEditorProps = { mode: 'create' | 'edit' }
+export type ProjectEditorProps = { mode: EditorMode }
 
 export type RecordRouteParams = { id: string }
 
@@ -276,6 +281,42 @@ export type EditorPageProps = {
 export type EditorNotFoundProps = { backHref: string; backLabel: string; subject: string }
 
 export type EditorFieldErrors = Partial<Record<string, string>>
+
+export type RecordEditorOptions<Form extends object, Payload extends object, Rec extends object> = {
+	mode: EditorMode
+	subject: string
+	listHref: string
+	fieldPrefix: string
+	empty: Form
+	toForm: (record: Rec) => Form
+	toPayload: (form: Form) => Payload
+	validate: (form: Form) => EditorFieldErrors
+	nameOf: (payload: Payload) => string
+	errorField?: (message: string) => string | null
+	get: (id: string) => Promise<FetchResult<Rec>>
+	save: (id: string | undefined, body: Partial<Payload>) => Promise<FetchResult<unknown>>
+}
+
+export type RecordEditorState<Form extends object> = {
+	id: string | undefined
+	form: Form
+	setForm: Dispatch<SetStateAction<Form>>
+	setField: <K extends keyof Form>(key: K, value: Form[K]) => void
+	loading: boolean
+	loadError: string | null
+	missing: boolean
+	reload: () => Promise<void>
+	saving: boolean
+	saveError: string | null
+	fieldErrors: EditorFieldErrors
+	dirty: boolean
+	guard: LeaveGuardState
+	submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+}
+
+export type EditorMode = 'create' | 'edit'
+
+export type RecordEditorProps = { mode: EditorMode }
 
 export type ServiceFormDialogProps = FormDialogBaseProps & {
 	service: Partial<ServiceRow> | null

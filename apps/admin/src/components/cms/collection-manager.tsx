@@ -1,6 +1,11 @@
 'use client'
 
-import type { CollectionItem, CollectionManagerProps, StatusLabels } from 'types/components/admin'
+import type {
+	CollectionColumn,
+	CollectionItem,
+	CollectionManagerProps,
+	StatusLabels,
+} from 'types/components/admin'
 import { useState, useMemo } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
@@ -44,6 +49,7 @@ export const CollectionManager = <T extends CollectionItem>({
 	createLabel = 'Create New',
 	actionsExtra,
 	statusLabels = PUBLISH_LABELS,
+	defaultSort,
 }: CollectionManagerProps<T>) => {
 	const [deleteItem, setDeleteItem] = useState<T | null>(null)
 	const [deleting, setDeleting] = useState(false)
@@ -109,26 +115,28 @@ export const CollectionManager = <T extends CollectionItem>({
 		</>
 	)
 
+	const cellOf = (col: CollectionColumn<T>, item: T) =>
+		col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] ?? '')
+
 	const renderCard = (item: T) => {
-		const [lead, ...rest] = columns
+		const roles = columns.some(col => col.phone)
+		const primary = roles ? columns.find(col => col.phone === 'primary') : columns[0]
+		const status = roles
+			? columns.find(col => col.phone === 'status')
+			: columns.find(col => col.key === 'status')
+		const secondary = roles
+			? columns.filter(col => col.phone === 'secondary')
+			: columns.slice(1).filter(col => col.key !== 'status')
 
 		return (
 			<div className='flex flex-col gap-3'>
-				{lead && (
-					<div className='min-w-0'>
-						{lead.render
-							? lead.render(item)
-							: String((item as Record<string, unknown>)[lead.key] ?? '')}
-					</div>
-				)}
-				{rest.map(col => (
-					<div key={col.key} className='flex flex-col gap-1'>
-						<span className='text-muted-foreground text-caption'>{col.header}</span>
-						<div className='text-sm'>
-							{col.render
-								? col.render(item)
-								: String((item as Record<string, unknown>)[col.key] ?? '')}
-						</div>
+				<div className='flex items-start justify-between gap-3'>
+					{primary && <div className='min-w-0'>{cellOf(primary, item)}</div>}
+					{status && <div className='shrink-0'>{cellOf(status, item)}</div>}
+				</div>
+				{secondary.map(col => (
+					<div key={col.key} className='text-muted-foreground min-w-0 text-sm'>
+						{cellOf(col, item)}
 					</div>
 				))}
 				<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
@@ -232,6 +240,7 @@ export const CollectionManager = <T extends CollectionItem>({
 				loading={loading}
 				totalCount={totalCount}
 				renderCard={renderCard}
+				defaultSort={defaultSort}
 				pageSize={10}
 				filters={statusFilterOptions}
 				disableDateRange
@@ -250,9 +259,9 @@ export const CollectionManager = <T extends CollectionItem>({
 			<ConfirmDialog
 				open={Boolean(deleteItem)}
 				onOpenChange={open => !open && setDeleteItem(null)}
-				title='Delete Record'
-				description={`Delete "${deleteItem ? itemLabel(deleteItem) : ''}"? It disappears from the site and admin, and the delete is recorded in the audit log.`}
-				confirmLabel='Delete Record'
+				title={`Delete "${deleteItem ? itemLabel(deleteItem) : ''}"?`}
+				description='It disappears from the site and admin, and the delete is recorded in the audit log.'
+				confirmLabel='Delete'
 				loading={deleting}
 				onConfirm={handleDeleteConfirm}
 			/>

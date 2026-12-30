@@ -35,7 +35,10 @@ type Case = {
 	pagePath?: string
 }
 
-const collectionPublish = (base: string) => (id: string) => ({ method: 'PATCH', path: `${base}/${id}/publish` })
+const collectionPublish = (base: string) => (id: string) => ({
+	method: 'PATCH',
+	path: `${base}/${id}/publish`,
+})
 
 const CASES: Case[] = [
 	{
@@ -76,6 +79,7 @@ const CASES: Case[] = [
 		label: 'Software Engineer',
 		createLabel: 'Add Experience',
 		saveLabel: 'Save Experience',
+		pagePath: '/content/experience',
 		published: false,
 		publishRequest: collectionPublish('/api/v1/experience'),
 		record: {
@@ -103,6 +107,7 @@ const CASES: Case[] = [
 		label: 'B.Tech',
 		createLabel: 'Add Education',
 		saveLabel: 'Save Education',
+		pagePath: '/content/education',
 		published: true,
 		publishRequest: collectionPublish('/api/v1/education'),
 		record: {
@@ -163,7 +168,11 @@ const CASES: Case[] = [
 
 let requests: Array<{ method: string; path: string; body: unknown }>
 
-const listen = (c: Case, list: () => Response = () => HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } })) => {
+const listen = (
+	c: Case,
+	list: () => Response = () =>
+		HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } }),
+) => {
 	requests = []
 	server.use(
 		http.get(`${API}${c.base}`, list),
@@ -190,7 +199,11 @@ describe.each(CASES)('$name collection', c => {
 
 	it('lists the records from the API', async () => {
 		listen(c)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		expect(await row()).toBeInTheDocument()
 	})
@@ -198,37 +211,56 @@ describe.each(CASES)('$name collection', c => {
 	if (c.pagePath) {
 		it('opens the full page editor for a record and for a new one', async () => {
 			listen(c)
-			render(<ToastProvider><c.View /></ToastProvider>)
+			render(
+				<ToastProvider>
+					<c.View />
+				</ToastProvider>,
+			)
 
 			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
 			expect(push).toHaveBeenLastCalledWith(`${c.pagePath}/${c.record.id}`)
 
-			await userEvent.click(screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement)
+			await userEvent.click(
+				screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement,
+			)
 			expect(push).toHaveBeenLastCalledWith(`${c.pagePath}/new`)
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 		})
 	}
 
-	it.skipIf(Boolean(c.pagePath))('saves an edited record through PATCH and closes the dialog', async () => {
-		listen(c)
-		render(<ToastProvider><c.View /></ToastProvider>)
+	it.skipIf(Boolean(c.pagePath))(
+		'saves an edited record through PATCH and closes the dialog',
+		async () => {
+			listen(c)
+			render(
+				<ToastProvider>
+					<c.View />
+				</ToastProvider>,
+			)
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
-		const dialog = await screen.findByRole('dialog')
-		await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
+			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+			const dialog = await screen.findByRole('dialog')
+			await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-		expect(requests).toContainEqual(
-			expect.objectContaining({ method: 'PATCH', path: `${c.base}/${c.record.id}` }),
-		)
-	})
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+			expect(requests).toContainEqual(
+				expect.objectContaining({ method: 'PATCH', path: `${c.base}/${c.record.id}` }),
+			)
+		},
+	)
 
 	it.skipIf(Boolean(c.pagePath))('opens a blank dialog for a new record', async () => {
 		listen(c)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		await row()
 
-		await userEvent.click(screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement)
+		await userEvent.click(
+			screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement,
+		)
 
 		expect(await screen.findByRole('dialog')).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: c.saveLabel })).toBeInTheDocument()
@@ -236,7 +268,11 @@ describe.each(CASES)('$name collection', c => {
 
 	it('publishes or hides a record from its row', async () => {
 		listen(c)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		const action = c.published ? 'Unpublish' : 'Publish'
 
 		await userEvent.click(within(await row()).getByRole('switch', { name: `${action} ${c.label}` }))
@@ -252,7 +288,11 @@ describe.each(CASES)('$name collection', c => {
 				HttpResponse.json({ message: 'Publish refused' }, { status: 409 }),
 			),
 		)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		const action = c.published ? 'Unpublish' : 'Publish'
 
 		await userEvent.click(within(await row()).getByRole('switch', { name: `${action} ${c.label}` }))
@@ -262,11 +302,15 @@ describe.each(CASES)('$name collection', c => {
 
 	it('deletes a record after confirmation', async () => {
 		listen(c)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		await userEvent.click(within(await row()).getByRole('button', { name: `Delete ${c.label}` }))
 		const confirm = await screen.findByRole('alertdialog')
-		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete Record' }))
+		await userEvent.click(within(confirm).getByRole('button', { name: /^Delete$/ }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(
@@ -282,7 +326,11 @@ describe.each(CASES)('$name collection', c => {
 				? HttpResponse.json({ message: 'Database unavailable' }, { status: 503 })
 				: HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } }),
 		)
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		expect(await screen.findByText(/Database unavailable/)).toBeInTheDocument()
 
@@ -303,7 +351,11 @@ describe.each(CASES)('$name collection', c => {
 		)
 		params.current = new URLSearchParams('status=PUBLISHED&search=abc&sort=status&order=desc')
 
-		render(<ToastProvider><c.View /></ToastProvider>)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		await waitFor(() => expect(query).toContain('search=abc'))
 		expect(query).toMatch(/isPublished=true|isVisible=true/)

@@ -38,6 +38,7 @@ export const ProjectsView = () => {
 	const columns: CollectionColumn<Project>[] = [
 		{
 			key: 'title',
+			phone: 'primary',
 			sortable: true,
 			header: 'Project Details',
 			render: p => (
@@ -67,6 +68,7 @@ export const ProjectsView = () => {
 		},
 		{
 			key: 'shortDescription',
+			phone: 'hidden',
 			header: 'Summary',
 			render: p => (
 				<p className='text-muted-foreground line-clamp-2 max-w-sm text-sm'>
@@ -76,6 +78,7 @@ export const ProjectsView = () => {
 		},
 		{
 			key: 'technologies',
+			phone: 'secondary',
 			header: 'Technologies',
 			render: p => (
 				<div className='flex max-w-xs flex-wrap gap-1'>
@@ -94,6 +97,7 @@ export const ProjectsView = () => {
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: p => (

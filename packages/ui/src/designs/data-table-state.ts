@@ -8,6 +8,7 @@ export const readInitialTableState = ({
 	prefix,
 	filters,
 	pageSize,
+	defaultSort,
 }: DataTableInitialStateOptions): DataTableInitialState => {
 	const param = (key: string) => searchParams.get(`${prefix}${key}`)
 	const hidden = `hide_${prefix}`
@@ -16,7 +17,11 @@ export const readInitialTableState = ({
 	const size = param('pageSize')
 
 	return {
-		sorting: sortBy ? [{ id: sortBy, desc: param('order') === 'desc' }] : [],
+		sorting: sortBy
+			? [{ id: sortBy, desc: param('order') === 'desc' }]
+			: defaultSort
+				? [defaultSort]
+				: [],
 		columnVisibility: Object.fromEntries(
 			Array.from(searchParams.keys())
 				.filter(key => key.startsWith(hidden))

@@ -96,6 +96,7 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			prefix,
 			filters,
 			pageSize: disablePagination ? totalCount : defaultPageSize,
+			defaultSort: props.defaultSort,
 		}),
 	)
 	const [sorting, setSorting] = useState(initial.sorting)

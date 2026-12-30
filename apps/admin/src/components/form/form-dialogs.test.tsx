@@ -1,8 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ExperienceFormDialog } from 'components/experience/experience-form-dialog'
-import { EducationFormDialog } from 'components/education/education-form-dialog'
 import { ServiceFormDialog } from 'components/services/service-form-dialog'
 import { SocialFormDialog } from 'components/socials/social-form-dialog'
 
@@ -25,103 +23,11 @@ const pick = async (label: string | RegExp, option: string | RegExp) => {
 	await userEvent.click(await screen.findByRole('option', { name: option }))
 }
 
-const pickDay = async (label: string | RegExp, day: number) => {
-	await userEvent.click(screen.getByRole('button', { name: label }))
-	const button = screen
-		.getAllByRole('button')
-		.find(b => b.classList.contains('rdrDay') && !b.classList.contains('rdrDayPassive') && b.textContent === String(day))
-	await userEvent.click(button as HTMLElement)
-}
-
 const save = (label: string) => userEvent.click(screen.getByRole('button', { name: label }))
 
-const setup = () => ({ onSave: vi.fn(async (_payload: unknown) => undefined), onOpenChange: vi.fn() })
-
-describe('ExperienceFormDialog', () => {
-	it('creates a past role with dates, lists and type', async () => {
-		const { onSave } = setup()
-		render(<ExperienceFormDialog open onOpenChange={vi.fn()} experience={null} onSave={onSave} />)
-
-		await type('Organization', 'Analytical Co')
-		await type('Role Title', 'Engineer')
-		await type('Location', 'Remote')
-		await pick(/employment type/i, /intern/i)
-		await pickDay(/start date/i, 3)
-		await pickDay(/end date/i, 20)
-		await type('Organization Website URL', 'https://analytical.example.com')
-		await userEvent.click(screen.getByLabelText('Feature on portfolio'))
-		await pick(/^status/i, /^PUBLISHED/)
-		await addItems('Add role responsibility bullet…', 'Built the API')
-		await addItems('Add measurable impact bullet…', 'Cut latency')
-		await addItems('Add technology (e.g. Next.js, PostgreSQL)…', 'NestJS')
-		await save('Save Experience')
-
-		await waitFor(() => expect(onSave).toHaveBeenCalled())
-		expect(onSave.mock.calls[0]?.[0]).toMatchObject({
-			organization: 'Analytical Co',
-			title: 'Engineer',
-			location: 'Remote',
-			employmentType: 'INTERN',
-			website: 'https://analytical.example.com',
-			isCurrent: false,
-			featured: true,
-			description: ['Built the API'],
-			achievements: ['Cut latency'],
-			technologies: ['NestJS'],
-			isPublished: true,
-			startDate: expect.stringMatching(/-03$/),
-			endDate: expect.stringMatching(/-20$/),
-		})
-	})
-
-	it('drops the end date for a current role', async () => {
-		const { onSave } = setup()
-		render(
-			<ExperienceFormDialog
-				open
-				onOpenChange={vi.fn()}
-				onSave={onSave}
-				experience={{ id: 'e1', title: 'Engineer', organization: 'Co', startDate: '2024-01-01', endDate: '2025-01-01', isCurrent: false } as never}
-			/>,
-		)
-
-		await userEvent.click(screen.getByLabelText('Currently working here'))
-		expect(screen.getByRole('button', { name: /end date/i })).toBeDisabled()
-		await save('Save Experience')
-
-		await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ isCurrent: true, endDate: null })))
-	})
-})
-
-describe('EducationFormDialog', () => {
-	it('creates a degree with dates and lists', async () => {
-		const { onSave } = setup()
-		render(<EducationFormDialog open onOpenChange={vi.fn()} education={null} onSave={onSave} />)
-
-		await type('University / Institution Name', 'University of London')
-		await type('Degree', 'B.Tech')
-		await type('Major / Field of Study', 'Computer Science')
-		await type('Location', 'London')
-		await type('Website URL', 'https://london.example.edu')
-		await pickDay(/start date/i, 2)
-		await pickDay(/graduation/i, 25)
-		await pick(/^status/i, /^PUBLISHED/)
-		await addItems('Add coursework bullet…', 'Algorithms')
-		await addItems('Add academic honor or leadership milestone…', 'Dean list')
-		await save('Save Education')
-
-		await waitFor(() => expect(onSave).toHaveBeenCalled())
-		expect(onSave.mock.calls[0]?.[0]).toMatchObject({
-			university: 'University of London',
-			degree: 'B.Tech',
-			fieldOfStudy: 'Computer Science',
-			location: 'London',
-			website: 'https://london.example.edu',
-			description: ['Algorithms'],
-			achievements: ['Dean list'],
-			isPublished: true,
-		})
-	})
+const setup = () => ({
+	onSave: vi.fn(async (_payload: unknown) => undefined),
+	onOpenChange: vi.fn(),
 })
 
 describe('ServiceFormDialog', () => {
@@ -137,7 +43,12 @@ describe('ServiceFormDialog', () => {
 
 		await waitFor(() =>
 			expect(onSave).toHaveBeenCalledWith(
-				expect.objectContaining({ title: 'Frontend', description: 'Interfaces.', features: ['React', 'Next.js'], isPublished: true }),
+				expect.objectContaining({
+					title: 'Frontend',
+					description: 'Interfaces.',
+					features: ['React', 'Next.js'],
+					isPublished: true,
+				}),
 			),
 		)
 	})

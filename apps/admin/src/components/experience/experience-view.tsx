@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
 	ExperienceRow as Experience,
@@ -12,7 +13,8 @@ import { toPublishState } from 'lib/publish-state'
 import { useCollectionView } from 'lib/use-collection-view'
 import { publishFilter } from 'lib/list-query'
 import { experienceActions } from 'actions/experience'
-import { ExperienceFormDialog } from 'components/experience/experience-form-dialog'
+
+const DEFAULT_SORT = { id: 'dates', desc: true }
 
 const LIST_OPTIONS: ListQueryOptions = {
 	sort: { role: 'title', dates: 'startDate', status: 'isPublished' },
@@ -20,7 +22,8 @@ const LIST_OPTIONS: ListQueryOptions = {
 }
 
 export const ExperienceView = () => {
-	const { manager, dialog } = useCollectionView({
+	const router = useRouter()
+	const { manager } = useCollectionView({
 		list: experienceActions.list,
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isPublished) }),
@@ -32,6 +35,7 @@ export const ExperienceView = () => {
 	const columns: CollectionColumn<Experience>[] = [
 		{
 			key: 'role',
+			phone: 'primary',
 			sortable: true,
 			header: 'Role & Organization',
 			render: exp => (
@@ -50,6 +54,7 @@ export const ExperienceView = () => {
 		},
 		{
 			key: 'dates',
+			phone: 'secondary',
 			sortable: true,
 			header: 'Duration',
 			render: exp => (
@@ -74,6 +79,7 @@ export const ExperienceView = () => {
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: exp => (
@@ -89,14 +95,10 @@ export const ExperienceView = () => {
 				title='Experience Timeline'
 				description='Manage professional career trajectory, engineering positions, and key technical achievements.'
 				columns={columns}
+				onCreate={() => router.push('/content/experience/new')}
+				onEdit={row => router.push(`/content/experience/${row.id}`)}
+				defaultSort={DEFAULT_SORT}
 				createLabel='Add Experience'
-			/>
-
-			<ExperienceFormDialog
-				open={dialog.open}
-				onOpenChange={dialog.onOpenChange}
-				experience={dialog.record}
-				onSave={dialog.onSave}
 			/>
 		</div>
 	)

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { DataTableDefaultSort } from './ui/index'
 
 export type ChildrenProps = { children: ReactNode }
 
@@ -34,6 +35,7 @@ export type DataTableOptions<TData> = {
 	manualSorting?: boolean
 	manualPagination?: boolean
 	renderCard?: (item: TData) => ReactNode
+	defaultSort?: DataTableDefaultSort
 } & DataTablePaginationProps
 
 export * from './ui/index'
