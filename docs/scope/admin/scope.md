@@ -97,12 +97,12 @@ Design all 17 admin routes in Stitch on the client palette before the page slice
   - [ ] Dark Projects list redo, light Home, dark Edit project (timed out; check the project for strays)
 
 ### 25. Admin pages and CRUD behavior · in-progress
-One set of rules for what each admin page shows and how create, edit, delete and publish work: dialogs for short forms and full pages for long ones, delete confirms by name, a leave guard on every editor, card rows on phones, and shared loading, empty and error states. Spec: [0001](../../specs/admin/0001-admin-pages-and-crud/index.md). Row 24's Stitch designs and rows 5, 6, 9, 10 and 12 to 16 follow its page table.
+One set of rules for what each admin page shows and how create, edit, delete and publish work: dialogs for short forms and full pages for long ones, delete confirms by name, a leave guard on every editor, card rows on phones, and shared loading, empty and error states. Spec: [0001](../../specs/admin/0001-admin-pages-and-crud/index.md). Row 24's Stitch designs and rows 5, 6, 9, 10 and 12 to 16 follow its page table. Code in `apps/admin/src/components/projects/`, `apps/admin/src/components/cms/editor-page.tsx`, `apps/admin/src/lib/use-leave-guard.ts` and `apps/admin/src/lib/toast.tsx`.
 **Done when:** all 17 acceptance criteria in the spec hold on every page in light and dark and at 390px, and the Projects page proves the shared pattern end to end.
 - [x] Design it (spec): `/architect ask questions for each page what to show and how to show`
 - [ ] Build it: `/develop admin pages and CRUD behavior`
-  - [ ] Shared pieces: leave guard, sticky save bar and full page editor layout, delete confirm by name, shimmer skeleton, phone card rows (AC-3, AC-6 to AC-9)
-  - [ ] Projects end to end as the tracer, then Experience, Education, Skills and Social (AC-1 to AC-5)
+  - [x] Shared pieces: leave guard, sticky save bar and full page editor layout, delete confirm by name, shimmer skeleton, phone card rows (AC-3, AC-6 to AC-9)
+  - [ ] Projects end to end as the tracer (done), then Experience, Education, Skills and Social (AC-1 to AC-5)
   - [ ] Editors: Home, About, Resume and Settings with the path picker and preview (AC-7, AC-16)
   - [ ] Media, Inquiries, Users and Access rules, Audit logs, API telemetry (AC-10 to AC-14)
   - [ ] Dashboard order, then the phone, states and accessibility sweep on every page (AC-8, AC-9, AC-15, AC-17)
