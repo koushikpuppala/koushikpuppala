@@ -3,7 +3,7 @@
 import type { MediaFile, MetadataRecord } from 'types/models'
 import type { MetadataForm, MetadataFormState, PathPreset } from 'types/components/admin'
 import { useCallback, useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react'
-import { PAGE_ROUTES } from 'types/api'
+import { PAGE_ROUTES } from 'constants/seo'
 import { toItems } from 'actions/collection'
 import { SITE_URL } from 'constants/site-url'
 import { mediaActions } from 'actions/media'

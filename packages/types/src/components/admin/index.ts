@@ -24,6 +24,7 @@ import type {
 	Education,
 	MetadataRecord,
 	Experience,
+	MediaAsset,
 	PickedMedia,
 	Project,
 	Service,
@@ -128,6 +129,7 @@ export type BadgeProps = HTMLAttributes<HTMLDivElement> & { variant?: BadgeVaria
 export type DialogProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	side?: boolean
 	children: ReactNode
 }
 
@@ -795,6 +797,7 @@ export type UploadButtonProps = {
 	onChange: (event: ChangeEvent<HTMLInputElement>) => void
 	label: string
 	size?: 'sm' | 'default'
+	multiple?: boolean
 }
 
 export type ServiceTileTone = 'ok' | 'warn' | 'down' | 'info'
@@ -848,3 +851,10 @@ export type DesignControlStep = { name: string; height: string; className: strin
 export type DesignSectionProps = { title: string; description: string; children: ReactNode }
 
 export type DesignRow = { id: string; name: string; status: string; count: number }
+
+export type MediaDetailPanelProps = {
+	media: MediaAsset | null
+	onClose: () => void
+	onSaved: (media: MediaAsset) => void
+	onDelete: (media: MediaAsset) => void
+}

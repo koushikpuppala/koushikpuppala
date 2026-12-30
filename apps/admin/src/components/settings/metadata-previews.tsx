@@ -1,5 +1,5 @@
 import type { MetadataPreviewsProps } from 'types/components/admin'
-import { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT } from 'types/api'
+import { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT } from 'constants/seo'
 import Image from 'next/image'
 import { SITE_URL } from 'constants/site-url'
 import { Eye, Image as ImageIcon, Share2 } from 'components/icons'

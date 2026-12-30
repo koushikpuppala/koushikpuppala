@@ -212,6 +212,10 @@ describe('admin lists, filters and single records (e2e)', () => {
 
 			const updated = await t.http().patch(`/api/v1/media/${a.id}`).set(auth).send({ altText: 'Hero', caption: 'Top' }).expect(200)
 			expect(updated.body.result).toMatchObject({ altText: 'Hero', caption: 'Top' })
+
+			const renamed = await t.http().patch(`/api/v1/media/${a.id}`).set(auth).send({ originalName: 'hero-banner.png' }).expect(200)
+			expect(renamed.body.result).toMatchObject({ originalName: 'hero-banner.png', altText: 'Hero' })
+			await t.http().patch(`/api/v1/media/${a.id}`).set(auth).send({ originalName: '' }).expect(400)
 		})
 
 		it('explains when storage cannot sign an upload', async () => {

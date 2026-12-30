@@ -1,4 +1,4 @@
-import type { PathPreset } from '../components/admin/index'
+import type { PathPreset } from 'types/components/admin'
 
 // The public routes of apps/client; Settings stores one Metadata row per route.
 export const PAGE_ROUTES: readonly PathPreset[] = [

@@ -1,7 +1,17 @@
 import { MediaType } from '@repo/prisma'
 import { SortablePaginationDto } from 'common/dto/pagination.dto'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsEnum, IsInt, IsOptional, IsString, Max, Min, IsIn } from 'class-validator'
+import {
+	IsEnum,
+	IsInt,
+	IsOptional,
+	IsString,
+	Max,
+	MaxLength,
+	Min,
+	MinLength,
+	IsIn,
+} from 'class-validator'
 
 export class RequestPresignedUploadDto {
 	@ApiProperty({ example: 'portfolio-hero.webp' })
@@ -77,6 +87,13 @@ export class CompleteMediaUploadDto {
 }
 
 export class UpdateMediaDto {
+	@ApiPropertyOptional({ example: 'portfolio-hero.webp', description: 'The name shown in the library' })
+	@IsString()
+	@MinLength(1)
+	@MaxLength(255)
+	@IsOptional()
+	originalName?: string
+
 	@ApiPropertyOptional({ example: 'Updated alt text for accessibility' })
 	@IsString()
 	@IsOptional()
