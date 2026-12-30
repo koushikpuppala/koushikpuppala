@@ -143,52 +143,49 @@ describe('MessagesView', () => {
 		)
 	})
 
-	it('marks an unread message as read when it is opened, and saves triage notes', async () => {
+	it('opens a message without marking it read, then changes the status from the panel', async () => {
 		render(<MessagesView />)
 
 		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Grace Hopper' }))
 
-		const dialog = await screen.findByRole('dialog')
+		const dialog = await screen.findByRole('dialog', { name: 'Inquiry' })
 		expect(within(dialog).getByText('Can we talk about compilers?')).toBeInTheDocument()
 		expect(within(dialog).getByRole('link', { name: /reply/i })).toHaveAttribute(
 			'href',
 			expect.stringContaining('mailto:grace@example.test?subject=Re%3A%20Compiler%20project'),
 		)
-		await waitFor(() =>
-			expect(requests).toContainEqual(expect.objectContaining({ method: 'PATCH', body: { status: 'READ' } })),
+		expect(requests.some(r => r.method === 'PATCH')).toBe(false)
+		expect(within(dialog).getAllByRole('button').map(b => b.textContent)).toEqual(
+			expect.arrayContaining(['Mark as read', 'Resolve', 'Archive', 'Spam', 'Delete']),
 		)
 
-		await userEvent.type(within(dialog).getByLabelText('Internal Triage Notes'), 'Reply this week')
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Triage Status' }))
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Resolve' }))
 
 		await waitFor(() =>
-			expect(requests).toContainEqual(
-				expect.objectContaining({
-					method: 'PATCH',
-					body: { internalNotes: 'Reply this week', status: 'READ', priority: 'HIGH' },
-				}),
-			),
+			expect(requests).toContainEqual(expect.objectContaining({ method: 'PATCH', body: { status: 'RESOLVED' } })),
 		)
+		expect(await within(dialog).findByRole('button', { name: 'Reopen' })).toBeInTheDocument()
+		expect(within(dialog).queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument()
 	})
 
-	it('shows the error when saving triage fails', async () => {
+	it('shows the error when changing the status fails', async () => {
 		render(<MessagesView />)
 		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }))
 		server.use(http.patch(`${API}/api/v1/contacts/:id`, () => HttpResponse.json({ message: 'Locked' }, { status: 423 })))
 
-		const dialog = await screen.findByRole('dialog')
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Triage Status' }))
+		const dialog = await screen.findByRole('dialog', { name: 'Inquiry' })
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }))
 
 		expect(await within(dialog).findByText(/Locked/)).toBeInTheDocument()
 	})
 
-	it('deletes a message from the dialog after confirmation', async () => {
+	it('deletes a message from the panel after a confirm that names the sender', async () => {
 		render(<MessagesView />)
 		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }))
 
-		await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /delete inquiry/i }))
-		const confirm = await screen.findByRole('alertdialog')
-		await userEvent.click(within(confirm).getAllByRole('button').at(-1) as HTMLElement)
+		await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }))
+		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Alan Turing"?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/v1/contacts/c2' })),

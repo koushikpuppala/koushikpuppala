@@ -16,7 +16,7 @@ import type {
 } from '../../api/index'
 import type { DataTableDefaultSort } from '../ui/index'
 import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
-import type { UserRole, UserStatus } from '../../enums/index'
+import type { ContactStatus, UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
 import type {
 	AboutStat,
@@ -779,6 +779,8 @@ export type CountCardProps = {
 	valueClassName?: string
 	indicator?: boolean
 }
+
+export type MessageAction = { label: string; next: ContactStatus }
 
 export type MessageDialogProps = {
 	message: ContactMessage | null
