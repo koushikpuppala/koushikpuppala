@@ -134,6 +134,8 @@ export const MediaView = () => {
 
 	return (
 		<div
+			role='region'
+			aria-label='Media library'
 			className='relative space-y-6'
 			onDragOver={e => {
 				e.preventDefault()

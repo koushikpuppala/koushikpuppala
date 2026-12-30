@@ -22,6 +22,8 @@ export type MediaFile = {
 	createdAt?: string
 }
 
+export type MediaUpdate = { originalName?: string; altText?: string }
+
 export type MediaAsset = MediaFile & { url: string }
 
 export type PickedMedia = { id: string; url: string; fileName: string; altText?: string }
