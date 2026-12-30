@@ -1,6 +1,14 @@
 import type { Type } from '@nestjs/common'
 import type { DecodedIdToken } from 'firebase-admin/auth'
-import type { AuditAction, AuditLog, MediaType, Prisma } from '@repo/prisma'
+import type {
+	AclRule,
+	AclRuleAction,
+	AclRuleType,
+	AuditAction,
+	AuditLog,
+	MediaType,
+	Prisma,
+} from '@repo/prisma'
 
 export type RequestContextData = {
 	userId?: string
@@ -26,6 +34,8 @@ export type ApiEndpointOptions = {
 	description?: string
 	type?: Type<unknown>
 	auth?: boolean
+	// Documents the X-Session-Id header; on by default for every route that needs a signed in user.
+	sessionHeader?: boolean
 	endpoint?: string
 	isArray?: boolean
 	notFound?: boolean
@@ -169,6 +179,16 @@ export type SessionContext = {
 	userAgent?: string
 }
 
+export type Serializable = {
+	toJSON?: () => unknown
+}
+
+// What Redis keeps for one session id: whose it is and whether it has been ended.
+export type SessionCacheEntry = {
+	firebaseUid: string
+	revoked: boolean
+}
+
 export type UnwrappedBody = {
 	result?: unknown
 	message: string
@@ -180,4 +200,31 @@ export type DescribedError = {
 	status: number
 	rawMessage: unknown
 	clientMessage: string
+}
+
+export type AclDecision = 'allow' | 'block'
+
+export type AclRequest = { ip: string; userAgent: string; path: string }
+
+export type AclRuleInput = Pick<
+	AclRule,
+	'type' | 'value' | 'action' | 'pathPattern' | 'priority' | 'exceptIps'
+>
+
+export type AclStoredRule = AclRuleInput & { id: string }
+
+export type AclRuleDraft = AclRuleInput & { enabled: boolean }
+
+export type AclRuleChange = {
+	id?: string
+	next: (AclStoredRule & { enabled: boolean }) | null
+}
+
+export type AclCompiledRule = {
+	id: string
+	type: AclRuleType
+	action: AclRuleAction
+	priority: number
+	appliesTo: (path: string) => boolean
+	matches: (request: AclRequest) => boolean
 }

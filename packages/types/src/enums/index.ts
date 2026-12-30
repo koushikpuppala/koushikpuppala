@@ -1,4 +1,6 @@
 export type {
+	AclRuleAction,
+	AclRuleType,
 	AuditAction,
 	AuthProvider,
 	ContactPriority,

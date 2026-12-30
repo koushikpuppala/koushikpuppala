@@ -1,4 +1,11 @@
-import type { EmploymentType, MetadataType, ProjectStatus, SocialPlatform } from '../enums/index'
+import type {
+	AclRuleAction,
+	AclRuleType,
+	EmploymentType,
+	MetadataType,
+	ProjectStatus,
+	SocialPlatform,
+} from '../enums/index'
 
 export type MediaFile = {
 	id: string
@@ -297,3 +304,17 @@ export type Project = PublishedProject
 export type Service = PublishedService
 export type ResumeRecord = PublishedResume
 export type Social = PublishedSocial
+
+export type AclRule = {
+	id: string
+	type: AclRuleType
+	value: string
+	action: AclRuleAction
+	pathPattern: string | null
+	priority: number
+	exceptIps: string[]
+	enabled: boolean
+	note: string | null
+	createdAt?: string
+	updatedAt?: string
+}

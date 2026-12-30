@@ -1,0 +1,31 @@
+model AclRule {
+  id String @id @default(uuid()) @db.Uuid
+
+  type  AclRuleType
+  value String
+
+  action AclRuleAction
+
+  pathPattern String?  @map("path_pattern")
+  priority    Int      @default(0)
+  exceptIps   String[] @default([]) @map("except_ips")
+  enabled     Boolean  @default(true)
+  note        String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([enabled], map: "acl_rule_enabled_index")
+  @@map("acl_rules")
+}
+
+enum AclRuleType {
+  IP         @map("ip")
+  CIDR       @map("cidr")
+  USER_AGENT @map("user_agent")
+}
+
+enum AclRuleAction {
+  ALLOW @map("allow")
+  BLOCK @map("block")
+}

@@ -14,11 +14,12 @@ import type {
 	HealthStatusData,
 	ListResult,
 } from '../../api/index'
-import type { AuthStage, SessionUser } from '../../auth/index'
+import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
 import type { UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
 import type {
 	AboutStat,
+	AclRule,
 	Education,
 	MetadataRecord,
 	Experience,
@@ -37,6 +38,7 @@ export type ExperienceRow = WithPublishState<Experience>
 export type EducationRow = WithPublishState<Education>
 export type ServiceRow = WithPublishState<Service>
 export type SocialRow = WithPublishState<Social>
+export type AclRuleRow = WithPublishState<AclRule>
 
 export type ProjectRow = Omit<Project, 'status'> & {
 	status?: PublishState
@@ -107,6 +109,16 @@ export type BootStepProps = { state: StepState; label: string }
 
 export type StudioBootProps = { stage: AuthStage }
 
+export type AuthNoticeBannerProps = {
+	notice: AuthNotice
+	// Shown under an ended notice only when the person was on a page other than the dashboard.
+	returnLine: boolean
+	onRetry: () => void
+	retryDisabled: boolean
+}
+
+export type FieldMessageProps = { id: string; children: ReactNode }
+
 export type BadgeVariant =
 	'default' | 'secondary' | 'outline' | 'success' | 'warning' | 'destructive' | 'signal'
 
@@ -140,6 +152,8 @@ export type CollectionColumn<T> = {
 
 export type CollectionItem = { id: string; status?: string }
 
+export type StatusLabels = { on: string; off: string; turnOn: string; turnOff: string }
+
 export type CollectionManagerProps<T extends CollectionItem> = {
 	title: string
 	description?: string
@@ -155,6 +169,7 @@ export type CollectionManagerProps<T extends CollectionItem> = {
 	onTogglePublish?: (item: T) => void | Promise<void>
 	createLabel?: string
 	actionsExtra?: (item: T) => ReactNode
+	statusLabels?: StatusLabels
 }
 
 export type ConfirmDialogProps = {
@@ -238,6 +253,11 @@ export type ServiceFormDialogProps = FormDialogBaseProps & {
 export type SocialFormDialogProps = FormDialogBaseProps & {
 	social: Partial<SocialRow> | null
 	onSave: (soc: Partial<SocialRow>) => Promise<void>
+}
+
+export type AclRuleFormDialogProps = FormDialogBaseProps & {
+	rule: Partial<AclRuleRow> | null
+	onSave: (rule: Partial<AclRuleRow>) => Promise<void>
 }
 
 export type UserCreateDialogProps = FormDialogBaseProps & {
