@@ -39,6 +39,34 @@ export const loadProjects = async (signal: AbortSignal): Promise<FetchResult<Pro
 	return { data: { total, published: publishedTotal }, error: null }
 }
 
+const DRAFT_PATHS = [
+	'/api/v1/projects',
+	'/api/v1/experience',
+	'/api/v1/education',
+	'/api/v1/services',
+	'/api/v1/socials',
+]
+
+export const loadDrafts = async (signal: AbortSignal): Promise<FetchResult<number>> => {
+	const results = await Promise.all(
+		DRAFT_PATHS.map(path => dashboardActions.drafts<ListResult<unknown>>(path, signal)),
+	)
+	const failed = results.find(res => !res.data)
+
+	if (failed) return fail(failed)
+
+	let total = 0
+
+	for (const res of results) {
+		const count = res.data ? pageTotal(res.data) : null
+
+		if (count === null) return fail(res)
+		total += count
+	}
+
+	return { data: total, error: null }
+}
+
 export const loadContacts = async (signal: AbortSignal): Promise<FetchResult<ContactSummary>> => {
 	const res = await dashboardActions.recentContacts<ContactListResult<RecentContact>>(signal)
 

@@ -623,6 +623,7 @@ export type DashboardBlocks = {
 	projects: DashboardBlock<ProjectTotals>
 	contacts: DashboardBlock<ContactSummary>
 	media: DashboardBlock<number>
+	drafts: DashboardBlock<number>
 	audits: DashboardBlock<AuditSummary>
 	health: DashboardBlock<HealthSnapshot>
 }
@@ -635,7 +636,7 @@ export type AttentionItem = {
 	tone: 'signal' | 'destructive'
 }
 
-export type AttentionSource = 'contacts' | 'projects'
+export type AttentionSource = 'contacts' | 'drafts'
 
 export type AttentionState = {
 	items: AttentionItem[]

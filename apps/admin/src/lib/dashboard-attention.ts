@@ -9,9 +9,9 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 
 export const buildAttention = ({
 	contacts,
-	projects,
+	drafts: draftBlock,
 	health,
-}: Pick<DashboardBlocks, 'contacts' | 'projects' | 'health'>): AttentionState => {
+}: Pick<DashboardBlocks, 'contacts' | 'drafts' | 'health'>): AttentionState => {
 	const items: AttentionItem[] = []
 
 	const unread = contacts.data?.unread ?? 0
@@ -25,13 +25,13 @@ export const buildAttention = ({
 			tone: 'signal',
 		})
 
-	const unpublished = projects.data ? Math.max(0, projects.data.total - projects.data.published) : 0
+	const drafts = draftBlock.data ?? 0
 
-	if (unpublished > 0)
+	if (drafts > 0)
 		items.push({
-			id: 'unpublished',
-			label: plural(unpublished, 'unpublished project', 'unpublished projects'),
-			count: unpublished,
+			id: 'drafts',
+			label: plural(drafts, 'unpublished draft', 'unpublished drafts'),
+			count: drafts,
 			href: '/content/projects',
 			tone: 'signal',
 		})
@@ -62,11 +62,11 @@ export const buildAttention = ({
 			tone: 'destructive',
 		})
 
-	const sources = [contacts, projects, health]
+	const sources = [contacts, draftBlock, health]
 	const unavailable: AttentionSource[] = []
 
 	if (contacts.status === 'error') unavailable.push('contacts')
-	if (projects.status === 'error') unavailable.push('projects')
+	if (draftBlock.status === 'error') unavailable.push('drafts')
 
 	return {
 		items,

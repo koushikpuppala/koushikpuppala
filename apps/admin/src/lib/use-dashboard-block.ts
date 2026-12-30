@@ -7,6 +7,7 @@ import { useLatestRequest } from 'lib/use-server-list'
 import {
 	loadAudits,
 	loadContacts,
+	loadDrafts,
 	loadHealth,
 	loadMedia,
 	loadProjects,
@@ -34,7 +35,7 @@ export const useDashboardBlock = <T>(
 
 		// A failed reload keeps the last data so the attention strip can keep its stale items.
 		setState(prev =>
-			res.data
+			res.data !== null
 				? { status: 'ready', data: res.data, error: null, refreshing: false }
 				: { status: 'error', data: prev.data, error: res.error, refreshing: false },
 		)
@@ -51,6 +52,7 @@ export const useDashboardBlocks = (): DashboardBlocks => ({
 	projects: useDashboardBlock(loadProjects),
 	contacts: useDashboardBlock(loadContacts),
 	media: useDashboardBlock(loadMedia),
+	drafts: useDashboardBlock(loadDrafts),
 	audits: useDashboardBlock(loadAudits),
 	health: useDashboardBlock(loadHealth),
 })

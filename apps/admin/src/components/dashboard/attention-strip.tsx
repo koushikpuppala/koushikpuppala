@@ -8,7 +8,7 @@ const DOT: Record<AttentionItem['tone'], string> = {
 	destructive: 'bg-destructive',
 }
 
-const SOURCE_LABEL = { contacts: 'Messages', projects: 'Projects' } as const
+const SOURCE_LABEL = { contacts: 'Messages', drafts: 'Drafts' } as const
 
 export const AttentionStrip = ({ state }: AttentionStripProps) => (
 	<section
