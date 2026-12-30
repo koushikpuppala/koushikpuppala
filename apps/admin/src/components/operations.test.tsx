@@ -483,7 +483,7 @@ describe('DashboardView', () => {
 		expect(screen.getByText('41')).toBeInTheDocument()
 		expect(screen.getByRole('link', { name: /Grace/ })).toHaveAttribute('href', '/messages?id=c1')
 		expect(screen.getByText('PostgreSQL')).toBeInTheDocument()
-		expect(screen.getByRole('heading', { name: 'Welcome back, Ada' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
 	})
 
 	it('lists what needs attention and links each item to where it is fixed', async () => {

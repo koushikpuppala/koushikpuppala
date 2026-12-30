@@ -109,7 +109,7 @@
 /* Glass theme: surfaces become translucent fills that blur the orb canvas behind them. The shared
    token names stay, so every component that uses surface, sidebar or border follows without edits. */
 :root {
-	--background: #eceff6;
+	--background: #eef0f3;
 	--foreground: #0e1013;
 	--muted-foreground: #565d67;
 	--input: #7a7f88;
@@ -131,13 +131,14 @@
 	--glass-raised: rgba(255, 255, 255, 0.82);
 	--glass-highlight: rgba(255, 255, 255, 0.9);
 
-	--orb-rose: rgba(251, 113, 133, 0.38);
-	--orb-violet: rgba(167, 139, 250, 0.32);
-	--orb-teal: rgba(45, 212, 191, 0.28);
+	--light-warm: rgba(251, 113, 133, 0.2);
+	--light-lift: rgba(255, 255, 255, 0.7);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
 }
 
 .dark {
-	--background: #0b0d14;
+	--background: #0e0f12;
 	--foreground: #f4f5f8;
 	--muted-foreground: #a9aebd;
 
@@ -164,21 +165,34 @@
 	--glass-raised: rgba(255, 255, 255, 0.1);
 	--glass-highlight: rgba(255, 255, 255, 0.18);
 
-	--orb-rose: rgba(251, 113, 133, 0.3);
-	--orb-violet: rgba(167, 139, 250, 0.24);
-	--orb-teal: rgba(45, 212, 191, 0.2);
+	--light-warm: rgba(251, 113, 133, 0.15);
+	--light-lift: rgba(255, 255, 255, 0.05);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
 
 	--overlay-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
 }
 
-/* Fixed to the viewport so the orbs stay put while the main area scrolls. */
+/* One warm light from the top left and a faint lift at the bottom edge, fixed to the viewport so
+   the glass has something to blur while the main area scrolls. */
 body {
 	background-image:
-		radial-gradient(48rem 36rem at 0% 0%, var(--orb-rose), transparent 70%),
-		radial-gradient(44rem 40rem at 100% 28%, var(--orb-violet), transparent 70%),
-		radial-gradient(52rem 34rem at 40% 100%, var(--orb-teal), transparent 70%);
+		radial-gradient(60rem 42rem at 6% -8%, var(--light-warm), transparent 70%),
+		radial-gradient(70rem 26rem at 55% 118%, var(--light-lift), transparent 70%);
 	background-attachment: fixed;
 	background-repeat: no-repeat;
+}
+
+/* The studio reads in sentence case: capitals and wide tracking on labels are neutralised here
+   instead of in every component. */
+.uppercase {
+	text-transform: none;
+}
+
+.tracking-wide,
+.tracking-wider,
+.tracking-widest {
+	letter-spacing: normal;
 }
 
 /* Form controls keep their own fill so text fields stay legible; everything else that paints a

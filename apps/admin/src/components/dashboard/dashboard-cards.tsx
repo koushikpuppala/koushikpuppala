@@ -1,57 +1,47 @@
 import type { DashboardCardsProps } from 'types/components/admin'
-import { Badge } from 'components/ui/badge'
-import { StatCard } from 'components/dashboard/stat-card'
-import { Activity, FolderKanban, Image as ImageIcon, Inbox } from 'components/icons'
-
-const ICON = 'text-signal-ink size-4'
+import { LedgerRow } from 'components/dashboard/ledger-row'
 
 export const DashboardCards = ({ blocks }: DashboardCardsProps) => {
 	const { projects, contacts, media, audits } = blocks
+	const unread = contacts.data?.unread ?? 0
 
 	return (
-		<div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
-			<StatCard
-				label='Projects'
-				icon={<FolderKanban aria-hidden className={ICON} />}
-				status={projects.status}
-				value={projects.data?.total ?? null}
-				badge={<Badge variant='success'>{projects.data?.published ?? 0} published</Badge>}
-				href='/content/projects'
-				linkLabel='Manage projects'
-			/>
-			<StatCard
-				label='Messages'
-				icon={<Inbox aria-hidden className={ICON} />}
-				status={contacts.status}
-				value={contacts.data?.total ?? null}
-				badge={
-					contacts.data && contacts.data.unread > 0 ? (
-						<Badge variant='signal'>{contacts.data.unread} unread</Badge>
-					) : (
-						<Badge variant='secondary'>All read</Badge>
-					)
-				}
-				href='/messages'
-				linkLabel='Open inbox'
-			/>
-			<StatCard
-				label='Media'
-				icon={<ImageIcon aria-hidden className={ICON} />}
-				status={media.status}
-				value={media.data}
-				badge={<Badge variant='outline'>AWS S3</Badge>}
-				href='/media'
-				linkLabel='Media library'
-			/>
-			<StatCard
-				label='Changes logged'
-				icon={<Activity aria-hidden className={ICON} />}
-				status={audits.status}
-				value={audits.data?.total ?? null}
-				badge={<Badge variant='secondary'>Audited</Badge>}
-				href='/audit-logs'
-				linkLabel='View activity logs'
-			/>
-		</div>
+		<section aria-label='Studio at a glance' className='border-border bg-surface rounded-lg border px-6 py-2'>
+			<ul className='divide-border divide-y'>
+				<LedgerRow
+					label='Projects'
+					status={projects.status}
+					value={projects.data?.total ?? null}
+					detail={`${projects.data?.published ?? 0} published`}
+					href='/content/projects'
+					linkLabel='Manage projects'
+				/>
+				<LedgerRow
+					label='Messages'
+					status={contacts.status}
+					value={contacts.data?.total ?? null}
+					detail={unread > 0 ? `${unread} unread` : 'All read'}
+					emphasis={unread > 0}
+					href='/messages'
+					linkLabel='Open inbox'
+				/>
+				<LedgerRow
+					label='Media'
+					status={media.status}
+					value={media.data}
+					detail='files'
+					href='/media'
+					linkLabel='Media library'
+				/>
+				<LedgerRow
+					label='Changes'
+					status={audits.status}
+					value={audits.data?.total ?? null}
+					detail='logged'
+					href='/audit-logs'
+					linkLabel='View activity logs'
+				/>
+			</ul>
+		</section>
 	)
 }

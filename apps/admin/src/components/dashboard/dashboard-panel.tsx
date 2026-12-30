@@ -22,7 +22,7 @@ export const DashboardPanel = ({
 			aria-busy={refreshing}
 			className='border-border bg-surface rounded-lg border p-6'>
 			<header className='border-border flex items-center justify-between gap-3 border-b pb-4'>
-				<div className='text-signal-ink flex items-center gap-2'>
+				<div className='text-muted-foreground flex items-center gap-2'>
 					{icon}
 					<h2 id={titleId} className='text-subheading text-foreground'>
 						{title}

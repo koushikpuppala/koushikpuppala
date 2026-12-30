@@ -119,9 +119,8 @@ describe('glass theme tokens', () => {
 				'--sidebar',
 				'--glass-raised',
 				'--glass-highlight',
-				'--orb-rose',
-				'--orb-violet',
-				'--orb-teal',
+				'--light-warm',
+				'--light-lift',
 			])
 				expect(theme).toContain(`${token}:`)
 
@@ -129,13 +128,18 @@ describe('glass theme tokens', () => {
 		}
 	})
 
-	it('paints the orb canvas fixed to the viewport', () => {
+	it('paints one warm light fixed to the viewport and no glow', () => {
 		const body = block('body')
 
-		expect(body).toContain('var(--orb-rose)')
-		expect(body).toContain('var(--orb-violet)')
-		expect(body).toContain('var(--orb-teal)')
+		expect(body).toContain('var(--light-warm)')
 		expect(body).toContain('background-attachment: fixed;')
+		expect(topLevel(':root')).toContain('--shadow-signal: 0 0 #0000;')
+		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
+	})
+
+	it('reads in sentence case without wide tracking', () => {
+		expect(block('.uppercase')).toContain('text-transform: none;')
+		expect(css).toContain('letter-spacing: normal;')
 	})
 
 	it('blurs every surface and sidebar fill except form controls', () => {

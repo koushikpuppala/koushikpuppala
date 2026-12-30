@@ -545,11 +545,8 @@ export type AttentionState = {
 }
 
 export type DashboardHeaderProps = {
-	displayName: string
-	email: string
 	refreshing: boolean
 	onRefresh: () => void
-	children?: ReactNode
 }
 
 export type DashboardPanelProps = {
@@ -565,12 +562,12 @@ export type DashboardPanelProps = {
 	children: ReactNode
 }
 
-export type StatCardProps = {
+export type LedgerRowProps = {
 	label: string
-	icon: ReactNode
 	status: DashboardBlockState<unknown>['status']
 	value: number | null
-	badge?: ReactNode
+	detail?: string
+	emphasis?: boolean
 	href: string
 	linkLabel: string
 }
