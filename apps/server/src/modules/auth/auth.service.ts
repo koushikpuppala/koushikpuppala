@@ -1,9 +1,9 @@
-import type { AuthenticatedUser } from 'types/auth'
+import type { AuthenticatedUser, LoginResult } from 'types/auth'
 import type { RequestMeta, SessionContext } from 'types/server'
 
-import { Injectable } from '@nestjs/common'
 import { UserAccountService } from 'modules/user'
 import { SessionService } from './session.service'
+import { Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common'
 
 @Injectable()
 export class AuthService {
@@ -16,18 +16,27 @@ export class AuthService {
 		user: AuthenticatedUser,
 		meta: RequestMeta,
 		session: SessionContext,
-	): Promise<AuthenticatedUser> {
+	): Promise<LoginResult> {
+		const { token, decodedToken } = session
+
+		// FirebaseAuthGuard always sets both before login runs.
+		if (!token || !decodedToken)
+			throw new UnauthorizedException('Invalid or expired authentication token')
+
+		this.sessions.assertRecentSignIn(decodedToken)
+
 		const account = await this.accounts.syncFirebaseUser(user, meta)
 
-		if (session.token && session.decodedToken && account.id)
-			await this.sessions.createOrUpdateSession(
-				account.id,
-				session.token,
-				session.decodedToken,
-				session.ip,
-				session.userAgent,
-			)
+		if (!account.id) throw new InternalServerErrorException('The account has no id.')
 
-		return account
+		const created = await this.sessions.createSession(
+			account.id,
+			token,
+			decodedToken,
+			session.ip,
+			session.userAgent,
+		)
+
+		return { ...account, sessionId: created.id }
 	}
 }

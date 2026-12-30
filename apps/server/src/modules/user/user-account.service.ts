@@ -3,7 +3,7 @@ import type { AuthenticatedUser } from 'types/auth'
 import type { CodedError, RequestMeta } from 'types/server'
 
 import { DatabaseService } from 'database'
-import { Injectable } from '@nestjs/common'
+import { Injectable, UnauthorizedException } from '@nestjs/common'
 import { AuditAction, UserRole, UserStatus } from '@repo/prisma'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { LoggerService, requestFields } from 'common/logger/logger.service'
@@ -32,6 +32,9 @@ export class UserAccountService {
 	async syncFirebaseUser(user: AuthenticatedUser, meta?: RequestMeta): Promise<AuthenticatedUser> {
 		const existing = await this.findByFirebaseUid(user.firebaseUid, meta)
 
+		// POST /auth/login skips the guard's status check, so refuse here, before anything is written.
+		if (existing) this.assertActive(existing)
+
 		const dbUser = existing
 			? await this.updateFromFirebase(existing, user, meta)
 			: await this.createFromFirebase(user, meta)
@@ -46,6 +49,12 @@ export class UserAccountService {
 		})
 
 		return toAuthenticatedUser(dbUser)
+	}
+
+	// Same status and sentence as FirebaseAuthGuard, so the admin shows one message for both.
+	private assertActive(user: User): void {
+		if (user.status !== UserStatus.ACTIVE)
+			throw new UnauthorizedException('Your account is inactive.')
 	}
 
 	private async createFromFirebase(user: AuthenticatedUser, meta?: RequestMeta): Promise<User> {
@@ -87,6 +96,8 @@ export class UserAccountService {
 			const existing = await this.findByFirebaseUid(user.firebaseUid, meta)
 
 			if (!existing) throw error
+
+			this.assertActive(existing)
 
 			return this.updateFromFirebase(existing, user, meta)
 		}

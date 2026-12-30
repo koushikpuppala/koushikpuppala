@@ -291,12 +291,10 @@ describe('admin lists, filters and single records (e2e)', () => {
 		})
 
 		it('lists sessions, revokes one, ignores a second revoke and 404s for an unknown one', async () => {
-			await t.http().post('/api/v1/auth/login').set(auth).expect(201)
 			const sessions = (await get('/api/v1/auth/sessions').expect(200)).body.result
 			expect(sessions.length).toBeGreaterThan(0)
 
 			const { auth: other } = await createUser(t.prisma, UserRole.EDITOR)
-			await t.http().post('/api/v1/auth/login').set(other).expect(201)
 			const theirs = (await get('/api/v1/auth/sessions').expect(200)).body.result.find(
 				(s: { user: { email: string } }) => s.user.email.startsWith('editor'),
 			)
@@ -308,8 +306,6 @@ describe('admin lists, filters and single records (e2e)', () => {
 		})
 
 		it('signs out by revoking the current session', async () => {
-			await t.http().post('/api/v1/auth/login').set(auth).expect(201)
-
 			await t.http().post('/api/v1/auth/logout').set(auth).expect(204)
 
 			await t.http().get('/api/v1/auth/me').set(auth).expect(401)

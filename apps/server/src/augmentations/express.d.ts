@@ -8,6 +8,7 @@ declare global {
 	namespace Express {
 		interface Request {
 			token?: string
+			sessionId?: string
 			requestId: string
 			startTime: number
 			context: RequestContext

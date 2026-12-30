@@ -163,9 +163,24 @@ export class UserAdminService {
 				this.firebase.updateUser(user.firebaseUid, firebaseUpdate),
 			)
 
+		// Switching an account off, or setting a new password, ends every device it is signed in on.
+		const endsEveryDevice =
+			Boolean(dto.password) || (dto.status !== undefined && dto.status !== UserStatus.ACTIVE)
+
+		if (endsEveryDevice)
+			await this.firebaseCall('Failed to end the sessions in Firebase', () =>
+				this.firebase.revokeRefreshTokens(user.firebaseUid),
+			)
+
 		const updatedUser = await withPrismaRetry(() =>
 			this.prisma.user.update({ where: { id }, data }),
 		)
+
+		if (endsEveryDevice)
+			await this.prisma.session.updateMany({
+				where: { userId: id, revoked: false },
+				data: { revoked: true, revokedAt: new Date(), revokedBy: actorId ?? null },
+			})
 
 		await this.auditLog.log({
 			action: AuditAction.UPDATE,

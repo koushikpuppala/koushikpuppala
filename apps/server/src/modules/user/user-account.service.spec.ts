@@ -4,6 +4,7 @@ import type { DatabaseService } from 'database'
 import type { LoggerService } from 'common/logger/logger.service'
 import type { AuditLogService } from 'modules/audit-log/audit-log.service'
 
+import { UnauthorizedException } from '@nestjs/common'
 import { UserRole, UserStatus } from '@repo/prisma'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { UserAccountService } from './user-account.service'
@@ -109,6 +110,33 @@ describe('UserAccountService.syncFirebaseUser', () => {
 				photoUrl: 'https://photos.example/ada.png',
 			}),
 		})
+	})
+
+	it.each([UserStatus.INACTIVE, UserStatus.SUSPENDED])(
+		'refuses a %s account at sign in and writes nothing',
+		async status => {
+			prisma.user.findUnique.mockResolvedValueOnce({ ...stored, status })
+
+			await expect(service.syncFirebaseUser(firebaseUser)).rejects.toThrow(
+				new UnauthorizedException('Your account is inactive.'),
+			)
+
+			expect(prisma.user.update).not.toHaveBeenCalled()
+			expect(prisma.user.create).not.toHaveBeenCalled()
+			expect(audit.log).not.toHaveBeenCalled()
+		},
+	)
+
+	it('refuses an account that became inactive while a parallel first request created it', async () => {
+		prisma.user.create.mockRejectedValueOnce(uniqueViolation)
+		prisma.user.findUnique
+			.mockResolvedValueOnce(null)
+			.mockResolvedValueOnce({ ...stored, status: UserStatus.SUSPENDED })
+
+		await expect(service.syncFirebaseUser(firebaseUser)).rejects.toBeInstanceOf(UnauthorizedException)
+
+		expect(prisma.user.update).not.toHaveBeenCalled()
+		expect(audit.log).not.toHaveBeenCalled()
 	})
 
 	it('leaves the stored name and photo alone when Firebase has none', async () => {

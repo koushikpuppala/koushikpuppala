@@ -6,28 +6,7 @@ import { Injectable } from '@nestjs/common'
 import { existsSync, mkdirSync } from 'node:fs'
 import { Configuration } from 'config/configuration'
 import { createLogger, format, transports } from 'winston'
-
-// Credential-like keys are masked before anything reaches the log files or Sentry.
-const SENSITIVE_KEY = /authorization|password|passwd|secret|token|cookie|private.?key|credential/i
-
-export const redact = (value: unknown, depth = 0, seen = new WeakSet<object>()): unknown => {
-	if (value === null || typeof value !== 'object') return value
-
-	if (depth > 6 || seen.has(value)) return '[Truncated]'
-
-	seen.add(value)
-
-	if (Array.isArray(value)) return value.map(item => redact(item, depth + 1, seen))
-
-	if (value instanceof Date || Buffer.isBuffer(value)) return value
-
-	const result: Record<string, unknown> = {}
-
-	for (const [key, entry] of Object.entries(value))
-		result[key] = SENSITIVE_KEY.test(key) ? '[Redacted]' : redact(entry, depth + 1, seen)
-
-	return result
-}
+import { redact, redactString } from 'common/logger/redact'
 
 const toError = (error: unknown): Error =>
 	error instanceof Error ? error : new Error(String(error))
@@ -106,24 +85,29 @@ export class LoggerService {
 			if (meta) scope.setExtras(this.safe(meta))
 
 			if (error) captureException(error)
-			else captureMessage(message)
+			else captureMessage(redactString(message))
 		})
 	}
 
 	info(message: string, context: string, meta?: Record<string, unknown>) {
-		this.logger.info({ message, context, ...this.safe(meta) })
+		this.logger.info({ message: redactString(message), context, ...this.safe(meta) })
 	}
 
 	debug(message: string, context: string, meta?: Record<string, unknown>) {
-		this.logger.debug({ message, context, ...this.safe(meta) })
+		this.logger.debug({ message: redactString(message), context, ...this.safe(meta) })
 	}
 
 	warn(message: string, context: string, meta?: Record<string, unknown>) {
-		this.logger.warn({ message, context, ...this.safe(meta) })
+		this.logger.warn({ message: redactString(message), context, ...this.safe(meta) })
 	}
 
 	error(message: string, context: string, error?: Error, meta?: Record<string, unknown>) {
-		this.logger.error({ message, context, error: error?.stack, ...this.safe(meta) })
+		this.logger.error({
+			message: redactString(message),
+			context,
+			error: error?.stack && redactString(error.stack),
+			...this.safe(meta),
+		})
 
 		this.captureSentry('error', message, context, meta, error)
 	}

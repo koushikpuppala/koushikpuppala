@@ -22,6 +22,9 @@ export const TEST_ENV = {
 	NEXT_PUBLIC_FIREBASE_PROJECT_ID: 'demo-koushikpuppala',
 	FIREBASE_CLIENT_EMAIL: 'test@demo-koushikpuppala.iam.gserviceaccount.com',
 	TRUST_PROXY: 'loopback',
+	ACL_REFRESH_SECONDS: '60',
+	// Every helper sign in is a login from one address; throttle.e2e-spec.ts sets the real limit.
+	THROTTLE_LOGIN_LIMIT: '1000',
 	REVALIDATE_URL: 'http://revalidate.test',
 	REVALIDATE_SECRET: 'test-revalidate-secret',
 	RECAPTCHA_SECRET_KEY: '',

@@ -48,3 +48,11 @@ export class AuthenticatedUserResponse {
 	@ApiProperty({ example: true, description: 'Whether the email has been verified' })
 	emailVerified!: boolean
 }
+
+export class LoginResponse extends AuthenticatedUserResponse {
+	@ApiProperty({
+		example: '123e4567-e89b-12d3-a456-426614174000',
+		description: 'Id of the session this sign in created; send it as X-Session-Id',
+	})
+	sessionId!: string
+}

@@ -1,10 +1,12 @@
 import type { ApiEndpointOptions } from 'types/server'
 
 import { applyDecorators, type Type } from '@nestjs/common'
+import { SESSION_ID_HEADER } from 'modules/auth/session.constants'
 import {
 	ApiBadRequestResponse,
 	ApiBearerAuth,
 	ApiExtraModels,
+	ApiHeader,
 	ApiForbiddenResponse,
 	ApiInternalServerErrorResponse,
 	ApiNotFoundResponse,
@@ -59,6 +61,7 @@ export const ApiEndpoint = ({
 	summary,
 	description,
 	auth = true,
+	sessionHeader = auth,
 	isArray = false,
 	notFound = false,
 	badRequest = true,
@@ -80,6 +83,15 @@ export const ApiEndpoint = ({
 	return applyDecorators(
 		...(type ? [ApiExtraModels(type)] : []),
 		...(auth ? [ApiBearerAuth()] : []),
+		...(sessionHeader
+			? [
+					ApiHeader({
+						name: SESSION_ID_HEADER,
+						required: true,
+						description: 'The sessionId returned by POST /auth/login.',
+					}),
+				]
+			: []),
 		ApiOperation({ summary, description }),
 		ApiOkResponse({
 			description: 'Request successful.',

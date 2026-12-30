@@ -3,6 +3,8 @@ import { Meta } from 'common/decorators/meta.decorator'
 import type { AuthenticatedUser } from 'types/auth'
 
 import { UserRole } from '@repo/prisma'
+import { Throttle } from '@nestjs/throttler'
+import { perMinute, THROTTLE_TTL_MS } from 'common/utils/throttle'
 import { UserAdminService } from './user-admin.service'
 import { QueryUserDto } from './dto/query-user.dto'
 import { Roles } from 'common/decorators/roles.decorator'
@@ -31,6 +33,7 @@ export class UserController {
 	constructor(private readonly users: UserAdminService) {}
 
 	@Post()
+	@Throttle({ default: { limit: perMinute('THROTTLE_USER_LIMIT', 10), ttl: THROTTLE_TTL_MS } })
 	@ApiOperation({ summary: 'Create a new user (Admin / Super Admin)' })
 	@ApiResponse({ status: 201, type: UserResponseDto })
 	async create(
@@ -56,6 +59,7 @@ export class UserController {
 	}
 
 	@Patch(':id')
+	@Throttle({ default: { limit: perMinute('THROTTLE_USER_LIMIT', 10), ttl: THROTTLE_TTL_MS } })
 	@ApiOperation({ summary: 'Update a user (Admin / Super Admin)' })
 	@ApiResponse({ status: 200, type: UserResponseDto })
 	async update(
