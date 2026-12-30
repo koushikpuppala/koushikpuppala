@@ -21,6 +21,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5 | Table & list patterns | Foundation | planned |
 | 6 | Form, dialog & unsaved changes guard | Foundation | planned |
 | 24 | Stitch designs for every page | Foundation | planned |
+| 25 | Admin pages and CRUD behavior | Foundation | in-progress |
 | 7 | Projects screen (tracer) | Slice 1 | planned |
 | 8 | Dashboard | Slice 2 | in-progress |
 | 9 | Other content collections | Slice 3 | planned |
@@ -90,6 +91,19 @@ Unify how forms and dialogs look and behave, and warn before leaving a form with
 Design all 17 admin routes in Stitch on the client palette before the page slices build them, so every later row builds from a design you have already looked at. Reuse the "Folio Desk Admin - Client Palette" project and its dark and light design systems. The dashboard, sign in and light Projects screens exist already; the dark Projects screen needs a redo (full sidebar, one line top bar, unclipped filter).
 **Done when:** each route (dashboard, login, home, about, projects, experience, education, skills, resume, social channels, media, inquiries and messages, users and permissions, audit logs, API telemetry, access rules, site metadata and SEO) has a dark and a light desktop screen, a 390px phone screen, its create or edit dialog (or the editor layout for the single page routes), and an empty and an error state, all using the real navigation names and the client colors.
 - [ ] Design it in Stitch: all routes, one group at a time (content pages, then operations, then settings), checking each screenshot before the next group
+
+### 25. Admin pages and CRUD behavior · in-progress
+One set of rules for what each admin page shows and how create, edit, delete and publish work: dialogs for short forms and full pages for long ones, delete confirms by name, a leave guard on every editor, card rows on phones, and shared loading, empty and error states. Spec: [0001](../../specs/admin/0001-admin-pages-and-crud/index.md). Row 24's Stitch designs and rows 5, 6, 9, 10 and 12 to 16 follow its page table.
+**Done when:** all 17 acceptance criteria in the spec hold on every page in light and dark and at 390px, and the Projects page proves the shared pattern end to end.
+- [x] Design it (spec): `/architect ask questions for each page what to show and how to show`
+- [ ] Build it: `/develop admin pages and CRUD behavior`
+  - [ ] Shared pieces: leave guard, sticky save bar and full page editor layout, delete confirm by name, shimmer skeleton, phone card rows (AC-3, AC-6 to AC-9)
+  - [ ] Projects end to end as the tracer, then Experience, Education, Skills and Social (AC-1 to AC-5)
+  - [ ] Editors: Home, About, Resume and Settings with the path picker and preview (AC-7, AC-16)
+  - [ ] Media, Inquiries, Users and Access rules, Audit logs, API telemetry (AC-10 to AC-14)
+  - [ ] Dashboard order, then the phone, states and accessibility sweep on every page (AC-8, AC-9, AC-15, AC-17)
+- [ ] Verify it: `/check verify admin pages and CRUD behavior`
+- [ ] Test it: `/test admin pages and CRUD behavior`
 
 ## Slice 1: Projects screen (tracer)
 
