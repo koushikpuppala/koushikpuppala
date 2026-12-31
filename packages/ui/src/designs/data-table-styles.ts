@@ -20,8 +20,10 @@ export const PAGE_SIZES = [10, 25, 50, 100].map(size => ({
 
 export const ICON = 'text-foreground/80 shrink-0'
 
+// A sticky cell has to be opaque or the columns scrolling under it show through. Layering each tint over
+// the background gives the same colour as the translucent row around it, without stacking a second glass pane.
 export const STICKY_ACTIONS =
-	'bg-surface sticky right-0 z-10 group-even/row:bg-[color-mix(in_oklab,var(--surface-strong)_40%,var(--surface))] group-hover/row:bg-[color-mix(in_oklab,var(--signal)_5%,var(--surface))]'
+	'sticky right-0 z-10 bg-background bg-[linear-gradient(var(--surface),var(--surface))] group-even/row:bg-[linear-gradient(color-mix(in_oklab,var(--surface-strong)_40%,transparent),color-mix(in_oklab,var(--surface-strong)_40%,transparent)),linear-gradient(var(--surface),var(--surface))] group-hover/row:bg-[linear-gradient(color-mix(in_oklab,var(--signal)_5%,transparent),color-mix(in_oklab,var(--signal)_5%,transparent)),linear-gradient(var(--surface),var(--surface))]'
 
 export const SEARCH_ICON =
 	'text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2'
