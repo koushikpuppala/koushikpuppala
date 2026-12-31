@@ -23,16 +23,16 @@ export const UserEditDialog = ({ user, guard, onClose, onUpdated }: UserEditDial
 		empty: EMPTY,
 		normalize: ({ role, status }) => ({ role, status }),
 		toPayload: values => values,
-		onSave: async ({ role = 'EDITOR', status = 'ACTIVE' }) => {
+		onSave: async changes => {
 			if (!user) return
 
-			const res = await usersActions.update<UserRecord>(user.id, { role, status })
+			const res = await usersActions.update<UserRecord>(user.id, changes)
 
 			if (res.error) throw new Error(res.error)
 			if (!res.data) throw new Error('The user could not be updated.')
 
 			notify('success', `Updated ${user.name || user.email}.`)
-			onUpdated(user.id, role, status)
+			onUpdated(user.id, changes.role ?? user.role, changes.status ?? user.status)
 		},
 		onOpenChange: open => !open && onClose(),
 	})

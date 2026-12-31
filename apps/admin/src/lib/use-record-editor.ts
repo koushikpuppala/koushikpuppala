@@ -10,14 +10,7 @@ import { useEffect, useMemo, useState, type SubmitEvent } from 'react'
 import { useParams } from 'next/navigation'
 import { useLeaveGuard } from 'lib/use-leave-guard'
 import { useToast } from 'lib/toast'
-
-// Only the fields that differ go to the API, so a switch flipped after the form loaded is not overwritten.
-const changedFields = <P extends object>(next: P, base: P): Partial<P> =>
-	Object.fromEntries(
-		Object.entries(next).filter(
-			([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof P]),
-		),
-	) as Partial<P>
+import { changedFields } from 'lib/changed-fields'
 
 export const useRecordEditor = <Form extends object, Payload extends object, Rec extends object>({
 	mode,
