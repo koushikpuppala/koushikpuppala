@@ -83,7 +83,10 @@ for (const theme of THEMES)
 
 		test.beforeEach(async ({ page }) => {
 			await signIn(page)
-			await page.addInitScript(value => localStorage.setItem('kp.admin.theme', value), theme)
+			await page.addInitScript(value => {
+				localStorage.setItem('kp.admin.theme', value)
+				localStorage.setItem('kp.admin.glass', 'off')
+			}, theme)
 			await page.goto('/design')
 			await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible()
 			await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark)/)

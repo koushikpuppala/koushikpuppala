@@ -140,7 +140,7 @@ export const LoginView = () => {
 						aria-busy={submitting !== null}
 						onSubmit={handleSubmit}
 						className='space-y-4'>
-						<div className='space-y-3'>
+						<div className='space-y-4'>
 							<Label htmlFor='email' className='text-small'>
 								Email
 							</Label>
@@ -164,7 +164,7 @@ export const LoginView = () => {
 							) : null}
 						</div>
 
-						<div className='space-y-3'>
+						<div className='space-y-4'>
 							<Label htmlFor='password' className='text-small'>
 								Password
 							</Label>
@@ -176,6 +176,7 @@ export const LoginView = () => {
 									type={showPassword ? 'text' : 'password'}
 									value={password}
 									onChange={handlePassword}
+									placeholder='Enter your password'
 									autoComplete='current-password'
 									disabled={disabled}
 									aria-invalid={passwordInvalid}

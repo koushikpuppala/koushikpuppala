@@ -8,14 +8,14 @@ const ThemeContext = createContext<ThemeContextValue>({
 	theme: 'dark',
 	toggleTheme: () => {},
 	setTheme: () => {},
-	glass: false,
+	glass: true,
 	toggleGlass: () => {},
 	setGlass: () => {},
 })
 
 export const ThemeProvider = ({ children }: ChildrenProps) => {
 	const [theme, setThemeState] = useState<Theme>('dark')
-	const [glass, setGlassState] = useState(false)
+	const [glass, setGlassState] = useState(true)
 
 	useEffect(() => {
 		const stored = localStorage.getItem('kp.admin.theme') as Theme | null
@@ -26,7 +26,7 @@ export const ThemeProvider = ({ children }: ChildrenProps) => {
 			document.documentElement.classList.add('dark')
 		}
 
-		const on = localStorage.getItem('kp.admin.glass') === 'on'
+		const on = localStorage.getItem('kp.admin.glass') !== 'off'
 		setGlassState(on)
 		document.documentElement.classList.toggle('glass', on)
 	}, [])

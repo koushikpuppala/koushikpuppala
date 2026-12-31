@@ -170,10 +170,12 @@ textarea,
 	background-color: var(--field-bg);
 }
 
-/* Header cells get more room than the 40px body rows so the title row reads as a header. */
+/* Header cells get more room than the 40px body rows so the title row reads as a header. Their corners are
+   square because the table frame already clips them, and a rounder corner leaves a gap against it. */
 [data-slot='table-head'] {
 	height: 3rem;
 	padding-block: 0.875rem;
+	border-radius: 0;
 }
 
 /* Table frames and their mobile row cards take the same corner as the fields. */

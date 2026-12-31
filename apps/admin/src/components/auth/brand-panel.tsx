@@ -20,20 +20,29 @@ export const BrandPanel = () => {
 
 			<div className='bg-border h-px w-full' />
 
-			<div className='space-y-1 px-10 py-8 xl:px-14'>
-				<p className='text-foreground text-title font-semibold'>Folio Desk</p>
-				<p className='text-foreground text-subheading font-medium'>
-					Your portfolio, managed in one place.
-				</p>
-				<p className='text-muted-foreground text-body'>
-					Edit pages, manage media and read messages for koushikpuppala.com.
-				</p>
+			<div className='space-y-6 px-10 py-10 xl:px-14'>
+				<div className='space-y-3'>
+					<span aria-hidden className='bg-signal block h-1 w-10 rounded-full' />
+					<p className='text-foreground text-headline font-semibold'>Folio Desk</p>
+					<p className='text-foreground text-subheading font-medium'>
+						Your portfolio, managed in one place.
+					</p>
+					<p className='text-muted-foreground text-body max-w-md leading-relaxed'>
+						Edit pages, manage media and read messages for koushikpuppala.com.
+					</p>
+				</div>
 
-				<ul className='flex flex-wrap items-center gap-x-6 gap-y-3 pt-5'>
+				<ul className='flex flex-wrap gap-3'>
 					{POINTS.map(({ label, Icon }) => (
-						<li key={label} className='flex items-center gap-2'>
-							<Icon aria-hidden className='text-signal-ink size-4 shrink-0' />
-							<span className='text-foreground text-body font-medium'>{label}</span>
+						<li
+							key={label}
+							className='border-border bg-surface flex items-center gap-3 rounded-md border px-3 py-2.5'>
+							<span className='bg-signal/10 grid size-8 shrink-0 place-items-center rounded-md'>
+								<Icon aria-hidden className='text-signal-ink size-4' />
+							</span>
+							<span className='text-foreground text-body font-medium whitespace-nowrap'>
+								{label}
+							</span>
 						</li>
 					))}
 				</ul>
