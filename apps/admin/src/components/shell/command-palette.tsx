@@ -29,6 +29,7 @@ import {
 import { Dialog, DialogContent } from 'components/ui/dialog'
 import { useAuth } from 'lib/auth'
 import { useTheme } from 'lib/theme'
+import { guardedNavigate } from 'lib/use-leave-guard'
 import { classNames } from 'utils/classNames'
 import { SITE_URL } from 'constants/site-url'
 
@@ -51,7 +52,7 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 	const commands = useMemo<CommandItem[]>(() => {
 		const navigate = (href: string) => {
 			onOpenChange(false)
-			router.push(href)
+			guardedNavigate(() => router.push(href))
 		}
 
 		return [

@@ -210,6 +210,19 @@ export const CollectionSkeleton = ({ label, columns = 4 }: ListSkeletonProps) =>
 	)
 }
 
+export const EditorSkeleton = ({ label }: ListSkeletonProps) => {
+	return (
+		<Page label={label}>
+			<div className='mx-auto w-full max-w-4xl space-y-6'>
+				<PageHeaderSkeleton actions={0} />
+				<div className={classNames(CARD, 'p-6 sm:p-8')}>
+					<FormFieldsSkeleton rows={[2, 3, 1, 'tall', 'tall', 2]} />
+				</div>
+			</div>
+		</Page>
+	)
+}
+
 export const MediaGridSkeleton = () => {
 	return (
 		<div

@@ -5,7 +5,14 @@ import { useRef } from 'react'
 import { Button } from 'ui/button'
 import { RefreshCw, Upload } from 'components/icons'
 
-export const UploadButton = ({ accept, uploading, onChange, label, size }: UploadButtonProps) => {
+export const UploadButton = ({
+	accept,
+	uploading,
+	onChange,
+	label,
+	size,
+	multiple,
+}: UploadButtonProps) => {
 	const input = useRef<HTMLInputElement>(null)
 	const icon = size === 'sm' ? 'size-3.5' : 'size-4'
 
@@ -15,6 +22,7 @@ export const UploadButton = ({ accept, uploading, onChange, label, size }: Uploa
 				ref={input}
 				type='file'
 				accept={accept}
+				multiple={multiple}
 				className='hidden'
 				tabIndex={-1}
 				aria-hidden='true'

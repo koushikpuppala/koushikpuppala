@@ -45,6 +45,7 @@ export const AccessRulesView = () => {
 	const columns: CollectionColumn<AclRuleRow>[] = [
 		{
 			key: 'value',
+			phone: 'primary',
 			sortable: true,
 			header: 'Rule',
 			render: rule => (
@@ -56,6 +57,7 @@ export const AccessRulesView = () => {
 		},
 		{
 			key: 'action',
+			phone: 'secondary',
 			sortable: true,
 			header: 'Action',
 			render: rule => (
@@ -64,18 +66,21 @@ export const AccessRulesView = () => {
 		},
 		{
 			key: 'type',
+			phone: 'secondary',
 			sortable: true,
 			header: 'Match',
 			render: rule => <span className='text-xs'>{TYPE_LABELS[rule.type]}</span>,
 		},
 		{
 			key: 'priority',
+			phone: 'hidden',
 			sortable: true,
 			header: 'Priority',
 			render: rule => <span className='font-mono text-xs'>{rule.priority}</span>,
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: rule => (

@@ -14,8 +14,9 @@ import type {
 	HealthStatusData,
 	ListResult,
 } from '../../api/index'
+import type { DataTableDefaultSort } from '../ui/index'
 import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
-import type { UserRole, UserStatus } from '../../enums/index'
+import type { ContactStatus, UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
 import type {
 	AboutStat,
@@ -23,6 +24,7 @@ import type {
 	Education,
 	MetadataRecord,
 	Experience,
+	MediaAsset,
 	PickedMedia,
 	Project,
 	Service,
@@ -127,6 +129,7 @@ export type BadgeProps = HTMLAttributes<HTMLDivElement> & { variant?: BadgeVaria
 export type DialogProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
+	side?: boolean
 	children: ReactNode
 }
 
@@ -148,7 +151,10 @@ export type CollectionColumn<T> = {
 	render?: (item: T) => ReactNode
 	className?: string
 	sortable?: boolean
+	phone?: CollectionPhoneRole
 }
+
+export type CollectionPhoneRole = 'primary' | 'status' | 'secondary' | 'hidden'
 
 export type CollectionItem = { id: string; status?: string }
 
@@ -170,6 +176,7 @@ export type CollectionManagerProps<T extends CollectionItem> = {
 	createLabel?: string
 	actionsExtra?: (item: T) => ReactNode
 	statusLabels?: StatusLabels
+	defaultSort?: DataTableDefaultSort
 }
 
 export type ConfirmDialogProps = {
@@ -202,6 +209,8 @@ export type SingletonEditorProps = {
 	onRetry?: () => void
 	onSave: () => void | Promise<void>
 	onDiscard?: () => void
+	updatedAt?: Date | string | null
+	notice?: string | null
 	isPublished?: boolean
 	onTogglePublish?: () => void | Promise<void>
 	publishing?: boolean
@@ -213,12 +222,6 @@ export type PublishButtonProps = {
 	isPublished: boolean
 	publishing: boolean
 	isDirty: boolean
-	disabled: boolean
-	onClick: () => void | Promise<void>
-}
-
-export type SaveButtonProps = {
-	saving: boolean
 	disabled: boolean
 	onClick: () => void | Promise<void>
 }
@@ -240,10 +243,80 @@ export type ExperienceFormDialogProps = FormDialogBaseProps & {
 	onSave: (exp: Partial<ExperienceRow>) => Promise<void>
 }
 
-export type ProjectFormDialogProps = FormDialogBaseProps & {
-	project: Partial<ProjectRow> | null
-	onSave: (p: Partial<Project>) => Promise<void>
+export type ProjectEditorProps = { mode: EditorMode }
+
+export type RecordRouteParams = { id: string }
+
+export type LeaveInterceptor = (action: () => void) => void
+
+export type LeaveGuardState = {
+	confirmOpen: boolean
+	stay: () => void
+	leave: () => void
+	goBack: (fallbackHref: string) => void
+	finish: (href: string) => void
 }
+
+export type ToastKind = 'success' | 'error'
+
+export type ToastItem = { id: number; kind: ToastKind; message: string }
+
+export type ToastContextValue = { notify: (kind: ToastKind, message: string) => void }
+
+export type EditorPageProps = {
+	title: string
+	description: string
+	backHref: string
+	backLabel: string
+	dirty: boolean
+	canSave: boolean
+	saving: boolean
+	error?: string | null
+	submitLabel: string
+	guard: LeaveGuardState
+	onSubmit: (event: SubmitEvent<HTMLFormElement>) => void | Promise<void>
+	children: ReactNode
+}
+
+export type EditorNotFoundProps = { backHref: string; backLabel: string; subject: string }
+
+export type EditorFieldErrors = Partial<Record<string, string>>
+
+export type RecordEditorOptions<Form extends object, Payload extends object, Rec extends object> = {
+	mode: EditorMode
+	subject: string
+	listHref: string
+	fieldPrefix: string
+	empty: Form
+	toForm: (record: Rec) => Form
+	toPayload: (form: Form) => Payload
+	validate: (form: Form) => EditorFieldErrors
+	nameOf: (payload: Payload) => string
+	errorField?: (message: string) => string | null
+	get: (id: string) => Promise<FetchResult<Rec>>
+	save: (id: string | undefined, body: Partial<Payload>) => Promise<FetchResult<unknown>>
+}
+
+export type RecordEditorState<Form extends object> = {
+	id: string | undefined
+	form: Form
+	setForm: Dispatch<SetStateAction<Form>>
+	setField: <K extends keyof Form>(key: K, value: Form[K]) => void
+	loading: boolean
+	loadError: string | null
+	missing: boolean
+	reload: () => Promise<void>
+	saving: boolean
+	saveError: string | null
+	fieldErrors: EditorFieldErrors
+	dirty: boolean
+	guard: LeaveGuardState
+	submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+}
+
+export type EditorMode = 'create' | 'edit'
+
+export type RecordEditorProps = { mode: EditorMode }
 
 export type ServiceFormDialogProps = FormDialogBaseProps & {
 	service: Partial<ServiceRow> | null
@@ -264,8 +337,13 @@ export type UserCreateDialogProps = FormDialogBaseProps & {
 	onCreated: (user: UserRecord) => void
 }
 
+export type TelemetryProblem = { id: string; title: string; detail: string }
+
+export type UserGuard = { self: boolean; lastAdmin: boolean; reason: string | null }
+
 export type UserEditDialogProps = {
 	user: UserRecord | null
+	guard: UserGuard
 	onClose: () => void
 	onUpdated: (id: string, role: UserRole, status: UserStatus) => void
 }
@@ -343,7 +421,7 @@ export type SingletonSkeletonProps = { layout: SingletonLayout; label: string }
 
 export type ListSkeletonProps = { label: string; columns?: number }
 
-export type FormDialogOptions<T, P = Partial<T>> = {
+export type FormDialogOptions<T, P extends object = Partial<T>> = {
 	open: boolean
 	record: Partial<T> | null
 	empty: Partial<T>
@@ -351,6 +429,8 @@ export type FormDialogOptions<T, P = Partial<T>> = {
 	toPayload: (form: Partial<T>) => P
 	onSave: (payload: P) => Promise<void>
 	onOpenChange: (open: boolean) => void
+	fieldPrefix?: string
+	validate?: (form: Partial<T>) => EditorFieldErrors
 }
 
 export type FormDialogState<T> = {
@@ -359,7 +439,9 @@ export type FormDialogState<T> = {
 	setField: <K extends keyof T>(key: K, value: T[K]) => void
 	saving: boolean
 	saveError: string | null
-	submit: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+	fieldErrors: EditorFieldErrors
+	dirty: boolean
+	submit: (event?: SubmitEvent<HTMLFormElement>) => Promise<void>
 }
 
 export type FormDialogProps = {
@@ -369,6 +451,7 @@ export type FormDialogProps = {
 	description: string
 	error: string | null
 	saving: boolean
+	dirty?: boolean
 	submitLabel: string
 	onSubmit: (event: SubmitEvent<HTMLFormElement>) => void
 	className?: string
@@ -419,7 +502,11 @@ export type MediaFieldProps = {
 	variant?: 'compact' | 'large'
 }
 
-export type SingletonRecord = { id?: string; isPublished?: boolean | null }
+export type SingletonRecord = {
+	id?: string
+	isPublished?: boolean | null
+	updatedAt?: Date | string | null
+}
 
 export type SingletonActions<R> = {
 	get: () => Promise<FetchResult<R>>
@@ -449,6 +536,7 @@ export type SingletonEditorState<T> = {
 	error: string | null
 	setError: (error: string | null) => void
 	isDirty: boolean
+	updatedAt: Date | string | null
 	notice: string | null
 	setNotice: (notice: string | null) => void
 	reload: () => Promise<void>
@@ -458,6 +546,20 @@ export type SingletonEditorState<T> = {
 }
 
 export type NoticeProps = { message: string | null }
+
+export type EditorPanelProps = {
+	title?: string
+	className?: string
+	children: ReactNode
+}
+
+export type SaveBarProps = {
+	updatedAt?: Date | string | null
+	saving: boolean
+	disabled?: boolean
+	onDiscard: () => void
+	onSave: () => void | Promise<void>
+}
 
 export type AboutStatsFieldProps = {
 	stats: AboutStat[]
@@ -523,6 +625,7 @@ export type DashboardBlocks = {
 	projects: DashboardBlock<ProjectTotals>
 	contacts: DashboardBlock<ContactSummary>
 	media: DashboardBlock<number>
+	drafts: DashboardBlock<number>
 	audits: DashboardBlock<AuditSummary>
 	health: DashboardBlock<HealthSnapshot>
 }
@@ -535,7 +638,7 @@ export type AttentionItem = {
 	tone: 'signal' | 'destructive'
 }
 
-export type AttentionSource = 'contacts' | 'projects'
+export type AttentionSource = 'contacts' | 'drafts'
 
 export type AttentionState = {
 	items: AttentionItem[]
@@ -545,11 +648,8 @@ export type AttentionState = {
 }
 
 export type DashboardHeaderProps = {
-	displayName: string
-	email: string
 	refreshing: boolean
 	onRefresh: () => void
-	children?: ReactNode
 }
 
 export type DashboardPanelProps = {
@@ -565,12 +665,12 @@ export type DashboardPanelProps = {
 	children: ReactNode
 }
 
-export type StatCardProps = {
+export type LedgerRowProps = {
 	label: string
-	icon: ReactNode
 	status: DashboardBlockState<unknown>['status']
 	value: number | null
-	badge?: ReactNode
+	detail?: string
+	emphasis?: boolean
 	href: string
 	linkLabel: string
 }
@@ -606,20 +706,31 @@ export type MetadataForm = {
 
 export type PathPreset = { key: string; label: string }
 
+export type SeoFallback = { title: string; description: string }
+
 export type MetadataFormState = {
 	form: MetadataForm
 	setField: <K extends keyof MetadataForm>(key: K, value: MetadataForm[K]) => void
-	routeRecords: MetadataRecord[]
-	populate: (record: MetadataRecord) => void
-	selectPath: (key: string) => void
+	routes: PathPreset[]
+	savedKeys: string[]
+	requestPath: (key: string) => void
+	pendingPath: string | null
+	confirmPath: () => void
+	cancelPath: () => void
+	dirty: boolean
+	updatedAt: string | null
+	fallback: SeoFallback
+	ogFromLibrary: boolean
+	pickImage: (url: string) => void
 	loading: boolean
 	loadedOnce: boolean
 	fetchError: string | null
 	saving: boolean
-	saved: boolean
 	saveError: string
-	save: (event: SubmitEvent<HTMLFormElement>) => Promise<void>
+	save: (event?: SubmitEvent<HTMLFormElement>) => Promise<void>
+	discard: () => void
 	reload: () => void
+	guard: LeaveGuardState
 }
 
 export type MetadataFieldsProps = {
@@ -627,16 +738,21 @@ export type MetadataFieldsProps = {
 	setField: MetadataFormState['setField']
 }
 
-export type PathnamePickerProps = MetadataFieldsProps & {
-	routeRecords: MetadataRecord[]
+export type PathnamePickerProps = {
+	form: MetadataForm
+	routes: PathPreset[]
+	savedKeys: string[]
 	onSelect: (key: string) => void
 }
 
-export type OpenGraphCardProps = MetadataFieldsProps & { onPick: () => void }
+export type OpenGraphCardProps = MetadataFieldsProps & {
+	onPick: () => void
+	fromLibrary: boolean
+}
+
+export type MetadataPreviewsProps = { form: MetadataForm; fallback: SeoFallback }
 
 export type SettingsHeaderProps = {
-	saved: boolean
-	saving: boolean
 	refreshing: boolean
 	onRefresh: () => void
 }
@@ -645,13 +761,14 @@ export type MetadataTableProps = {
 	items: MetadataRecord[]
 	loading: boolean
 	total: number
-	onLoad: (record: MetadataRecord) => void
+	onLoad: (key: string) => void
 }
 
 export type SwitchProps = {
 	checked: boolean
 	onChange: (checked: boolean) => void
 	label: string
+	disabled?: boolean
 }
 
 export type PageHeaderProps = {
@@ -672,6 +789,8 @@ export type CountCardProps = {
 	indicator?: boolean
 }
 
+export type MessageAction = { label: string; next: ContactStatus }
+
 export type MessageDialogProps = {
 	message: ContactMessage | null
 	onClose: () => void
@@ -689,6 +808,7 @@ export type UploadButtonProps = {
 	onChange: (event: ChangeEvent<HTMLInputElement>) => void
 	label: string
 	size?: 'sm' | 'default'
+	multiple?: boolean
 }
 
 export type ServiceTileTone = 'ok' | 'warn' | 'down' | 'info'
@@ -742,3 +862,10 @@ export type DesignControlStep = { name: string; height: string; className: strin
 export type DesignSectionProps = { title: string; description: string; children: ReactNode }
 
 export type DesignRow = { id: string; name: string; status: string; count: number }
+
+export type MediaDetailPanelProps = {
+	media: MediaAsset | null
+	onClose: () => void
+	onSaved: (media: MediaAsset) => void
+	onDelete: (media: MediaAsset) => void
+}

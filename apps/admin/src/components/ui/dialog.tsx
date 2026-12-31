@@ -10,7 +10,7 @@ const DialogIds = createContext<DialogIdsValue | null>(null)
 const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
+export const Dialog = ({ open, onOpenChange, side = false, children }: DialogProps) => {
 	const baseId = useId()
 	const containerRef = useRef<HTMLDivElement>(null)
 
@@ -70,7 +70,11 @@ export const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
 	return (
 		<DialogIds.Provider
 			value={{ titleId: `${baseId}-title`, descriptionId: `${baseId}-description` }}>
-			<div className='fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6'>
+			<div
+				className={classNames(
+					'fixed inset-0 z-50 flex',
+					side ? 'justify-end' : 'items-center justify-center p-4 sm:p-6',
+				)}>
 				<div
 					className='bg-background/80 animate-in fade-in fixed inset-0 backdrop-blur-sm transition-opacity duration-150'
 					onClick={() => onOpenChange(false)}
@@ -78,7 +82,10 @@ export const Dialog = ({ open, onOpenChange, children }: DialogProps) => {
 				/>
 				<div
 					ref={containerRef}
-					className='animate-in fade-in-50 zoom-in-95 relative z-50 flex w-full justify-center duration-150'>
+					className={classNames(
+						'animate-in fade-in-50 relative z-50 flex w-full duration-150',
+						side ? 'justify-end' : 'zoom-in-95 justify-center',
+					)}>
 					{children}
 				</div>
 			</div>

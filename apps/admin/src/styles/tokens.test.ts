@@ -110,3 +110,56 @@ describe('admin design tokens', () => {
 		expect(topLevel(':root')).toContain('--outline-border: var(--input);')
 	})
 })
+
+describe('glass theme tokens', () => {
+	it('gives both themes translucent surfaces, a raised pane and the light colours', () => {
+		for (const theme of [topLevel(':root'), topLevel('.dark')]) {
+			for (const token of [
+				'--surface',
+				'--sidebar',
+				'--glass-raised',
+				'--glass-highlight',
+				'--light-warm',
+				'--light-lift',
+			])
+				expect(theme).toContain(`${token}:`)
+
+			expect(theme).toMatch(/--surface: rgba\(/)
+		}
+	})
+
+	it('leaves the palette to the client theme', () => {
+		for (const token of ['--background', '--foreground', '--signal', '--border', '--ring'])
+			for (const theme of [topLevel(':root'), topLevel('.dark')])
+				expect(theme).not.toContain(`${token}:`)
+	})
+
+	it('paints one warm light fixed to the viewport and no glow', () => {
+		const body = block('body')
+
+		expect(body).toContain('var(--light-warm)')
+		expect(body).toContain('background-attachment: fixed;')
+		expect(topLevel(':root')).toContain('--shadow-signal: 0 0 #0000;')
+		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
+	})
+
+	it('reads in sentence case without wide tracking', () => {
+		expect(block('.uppercase')).toContain('text-transform: none;')
+		expect(css).toContain('letter-spacing: normal;')
+	})
+
+	it('blurs every surface and sidebar fill except form controls', () => {
+		const rule = css.slice(css.indexOf("[class~='bg-surface']"))
+
+		expect(rule).toContain(':not(')
+		expect(rule).toContain('backdrop-filter: blur(var(--glass-blur))')
+	})
+
+	it('falls back to solid panes when the person asks for less transparency', () => {
+		const reduced = block('@media (prefers-reduced-transparency: reduce)')
+
+		expect(reduced).toContain('--surface: #ffffff;')
+		expect(reduced).toContain('--surface: #111317;')
+		expect(reduced).toContain('backdrop-filter: none;')
+	})
+})

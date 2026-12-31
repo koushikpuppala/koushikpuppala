@@ -8,7 +8,7 @@ import { DTO_FIELDS } from 'types/api'
 import { pickFields } from 'lib/utils'
 import { asList } from 'lib/form-values'
 import { homeActions } from 'actions/home'
-import { Notice } from 'components/cms/notice'
+import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { MediaField } from 'components/form/media-field'
 import { SingletonFormSkeleton } from 'components/skeletons'
@@ -78,13 +78,13 @@ export const HomeView = () => {
 			onRetry={editor.reload}
 			onSave={editor.save}
 			onDiscard={editor.discard}
+			updatedAt={editor.updatedAt}
+			notice={editor.notice}
 			isPublished={Boolean(content.isPublished)}
 			canPublish={Boolean(content.id)}
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
-			<Notice message={editor.notice} />
-
-			<div className='space-y-6'>
+			<EditorPanel title='Hero'>
 				<div className='grid gap-6 sm:grid-cols-3'>
 					<Field
 						variant='editor'
@@ -110,20 +110,17 @@ export const HomeView = () => {
 					</Field>
 				</div>
 
-				<div className='border-border border-t pt-2'>
-					<StringListField
-						label='Role Subtitles / Rotating Badges'
-						items={content.subtitles}
-						onChange={items => change('subtitles', items)}
-						placeholder='Add a new role subtitle…'
-					/>
-				</div>
+				<StringListField
+					label='Role Subtitles / Rotating Badges'
+					items={content.subtitles}
+					onChange={items => change('subtitles', items)}
+					placeholder='Add a new role subtitle…'
+				/>
 
 				<Field
 					variant='editor'
 					id='home-content'
-					label='Hero Main Bio / Systems Philosophy Content'
-					className='border-border border-t pt-2'>
+					label='Hero Main Bio / Systems Philosophy Content'>
 					<Textarea
 						id='home-content'
 						value={content.content}
@@ -132,18 +129,10 @@ export const HomeView = () => {
 						placeholder='Architecting resilient distributed platforms…'
 					/>
 				</Field>
+			</EditorPanel>
 
-				<div className='border-border border-t pt-2'>
-					<StringListField
-						variant='chips'
-						label='Featured Stack Badges'
-						items={content.featuredSkills}
-						onChange={items => change('featuredSkills', items)}
-						placeholder='Add featured skill (e.g. Next.js 16)…'
-					/>
-				</div>
-
-				<div className='border-border border-t pt-2'>
+			<div className='space-y-6'>
+				<EditorPanel title='Hero visual'>
 					<MediaField
 						variant='large'
 						label='Hero Profile Visual'
@@ -153,54 +142,56 @@ export const HomeView = () => {
 						hint='Square aspect ratio (PNG / WebP)'
 						onPick={() => setPickingImage(true)}
 					/>
-				</div>
+				</EditorPanel>
 
-				<div className='border-border grid gap-6 border-t pt-2 sm:grid-cols-2'>
-					<div className='space-y-3'>
-						<span className='text-foreground block font-mono text-xs font-semibold uppercase'>
-							Primary CTA Button
-						</span>
-						<Field id='home-cta-label' label='Label'>
-							<Input
-								id='home-cta-label'
-								value={content.ctaLabel}
-								onChange={e => change('ctaLabel', e.target.value)}
-								placeholder='Explore Selected Work'
-							/>
-						</Field>
-						<Field id='home-cta-url' label='Target URL / Route'>
-							<Input
-								id='home-cta-url'
-								value={content.ctaUrl}
-								onChange={e => change('ctaUrl', e.target.value)}
-								placeholder='#projects'
-							/>
-						</Field>
-					</div>
-
-					<div className='space-y-3'>
-						<span className='text-foreground block font-mono text-xs font-semibold uppercase'>
-							Secondary CTA Button
-						</span>
-						<Field id='home-secondary-cta-label' label='Label'>
-							<Input
-								id='home-secondary-cta-label'
-								value={content.secondaryCtaLabel ?? ''}
-								onChange={e => change('secondaryCtaLabel', e.target.value)}
-								placeholder='Get In Touch'
-							/>
-						</Field>
-						<Field id='home-secondary-cta-url' label='Target URL / Route'>
-							<Input
-								id='home-secondary-cta-url'
-								value={content.secondaryCtaUrl ?? ''}
-								onChange={e => change('secondaryCtaUrl', e.target.value)}
-								placeholder='#contact'
-							/>
-						</Field>
-					</div>
-				</div>
+				<EditorPanel title='Featured stack'>
+					<StringListField
+						variant='chips'
+						label='Featured Stack Badges'
+						items={content.featuredSkills}
+						onChange={items => change('featuredSkills', items)}
+						placeholder='Add featured skill (e.g. Next.js 16)…'
+					/>
+				</EditorPanel>
 			</div>
+
+			<EditorPanel title='Primary call to action'>
+				<Field id='home-cta-label' label='Label'>
+					<Input
+						id='home-cta-label'
+						value={content.ctaLabel}
+						onChange={e => change('ctaLabel', e.target.value)}
+						placeholder='Explore Selected Work'
+					/>
+				</Field>
+				<Field id='home-cta-url' label='Target URL / Route'>
+					<Input
+						id='home-cta-url'
+						value={content.ctaUrl}
+						onChange={e => change('ctaUrl', e.target.value)}
+						placeholder='#projects'
+					/>
+				</Field>
+			</EditorPanel>
+
+			<EditorPanel title='Secondary call to action'>
+				<Field id='home-secondary-cta-label' label='Label'>
+					<Input
+						id='home-secondary-cta-label'
+						value={content.secondaryCtaLabel ?? ''}
+						onChange={e => change('secondaryCtaLabel', e.target.value)}
+						placeholder='Get In Touch'
+					/>
+				</Field>
+				<Field id='home-secondary-cta-url' label='Target URL / Route'>
+					<Input
+						id='home-secondary-cta-url'
+						value={content.secondaryCtaUrl ?? ''}
+						onChange={e => change('secondaryCtaUrl', e.target.value)}
+						placeholder='#contact'
+					/>
+				</Field>
+			</EditorPanel>
 
 			<MediaPickerModal
 				open={pickingImage}

@@ -4,6 +4,7 @@ import type { AuthNotice } from 'types/auth'
 import { AuthProvider, useAuth } from 'lib/auth'
 import { clearSessionId, readSessionId, writeSessionId } from 'lib/session-cookie'
 import { act, renderHook, waitFor } from '@testing-library/react'
+import { useLeaveGuard } from 'lib/use-leave-guard'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.fn()
@@ -370,6 +371,26 @@ describe('AuthProvider', () => {
 			await act(() => result.current.logout())
 
 			expect(readSessionId()).toBeNull()
+		})
+
+		it('waits for the person to confirm when a form has unsaved changes', async () => {
+			adminFetch.mockResolvedValue(serverUser('ADMIN'))
+			const { result } = renderHook(useAuth, { wrapper })
+			await act(() => authListener({ uid: 'f1' }))
+			const guard = renderHook(() => useLeaveGuard(true))
+
+			adminFetch.mockClear()
+			adminFetch.mockResolvedValue({ data: null, error: null, statusCode: 204 })
+			await act(() => result.current.logout())
+
+			expect(guard.result.current.confirmOpen).toBe(true)
+			expect(adminFetch).not.toHaveBeenCalledWith('/api/v1/auth/logout', expect.anything())
+
+			act(() => guard.result.current.leave())
+
+			await waitFor(() =>
+				expect(adminFetch).toHaveBeenCalledWith('/api/v1/auth/logout', { method: 'POST' }),
+			)
 		})
 
 		it('asks again once when another tab signed in while the check was on its way', async () => {

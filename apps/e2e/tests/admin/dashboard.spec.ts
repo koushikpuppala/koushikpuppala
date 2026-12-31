@@ -12,12 +12,16 @@ for (const theme of THEMES) {
 			await page.goto('/')
 		})
 
-		test('shows the strip, four cards and has no axe violations', async ({ page }) => {
+		test('shows the attention list, the ledger and has no axe violations', async ({ page }) => {
 			await expect(page.getByRole('region', { name: 'Needs your attention' })).toBeVisible()
 			await expect(page.getByRole('heading', { name: 'System infrastructure' })).toBeVisible()
 			await expect(page.getByText('Checking…')).toHaveCount(0)
+			await expect(page.getByRole('link', { name: /unpublished drafts?$/ })).toBeVisible()
+			await expect(page.getByText('Drafts unavailable')).toHaveCount(0)
 
-			const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze()
+			const results = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
+				.analyze()
 
 			expect(results.violations).toEqual([])
 		})

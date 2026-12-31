@@ -2,8 +2,13 @@
 
 import type { SelectOption } from 'types/components'
 import type { ProjectStatus } from 'types/enums'
-import type { Project as ProjectRecord } from 'types/models'
-import type { ProjectFormDialogProps, ProjectRow as Project } from 'types/components/admin'
+import type { PickedMedia, Project as ProjectRecord } from 'types/models'
+import type {
+	EditorFieldErrors,
+	ProjectEditorProps,
+	RecordEditorState,
+	ProjectRow as Project,
+} from 'types/components/admin'
 import { useState } from 'react'
 import { Input } from 'ui/input'
 import { Label } from 'ui/label'
@@ -11,8 +16,12 @@ import { Select } from 'ui/select'
 import { Textarea } from 'ui/textarea'
 import { asList } from 'lib/form-values'
 import { Field } from 'components/form/field'
-import { useFormDialog } from 'lib/use-form-dialog'
-import { FormDialog } from 'components/form/form-dialog'
+import { toPublishState } from 'lib/publish-state'
+import { useRecordEditor } from 'lib/use-record-editor'
+import { projectsActions } from 'actions/projects'
+import { EditorNotFound, EditorPage } from 'components/cms/editor-page'
+import { EditorSkeleton } from 'components/skeletons'
+import { ErrorBanner } from 'components/ui/error-banner'
 import { CheckboxField } from 'components/form/checkbox-field'
 import { MediaField } from 'components/form/media-field'
 import { MediaPickerModal } from 'components/cms/media-picker-modal'
@@ -32,6 +41,20 @@ const toSlug = (value: string) =>
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/(^-|-$)/g, '')
+
+const text = (value?: string | null) => value ?? ''
+
+const nextSlug = (mode: ProjectEditorProps['mode'], prev: Partial<Project>, title: string) =>
+	mode === 'create' && (!prev.slug || prev.slug === toSlug(text(prev.title)))
+		? toSlug(title)
+		: prev.slug
+
+const pickedImage = ({ id, fileName, url }: PickedMedia) => ({ id, fileName, url })
+
+const describedBy = (id: string, error?: string) => (error ? `${id}-error` : undefined)
+
+const headingFor = (id: string | undefined, title?: string) =>
+	id ? text(title) || 'Edit project' : 'New project'
 
 const EMPTY: Partial<Project> = {
 	title: '',
@@ -54,120 +77,144 @@ const EMPTY: Partial<Project> = {
 const normalize = (project: Partial<Project>): Partial<Project> => ({
 	...project,
 	subtitle: project.subtitle || '',
-	category: project.category || 'Full Stack',
-	projectType: project.projectType || 'Web Application',
+	category: project.category || '',
+	projectType: project.projectType || '',
 	descriptions: asList(project.descriptions),
 	tags: asList(project.tags),
 	technologies: asList(project.technologies),
 	github: project.github || '',
 })
 
-const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => {
-	const descriptions = asList(form.descriptions)
+const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => ({
+	title: form.title || '',
+	slug: form.slug || toSlug(form.title || ''),
+	subtitle: form.subtitle || '',
+	category: form.category || '',
+	projectType: form.projectType || '',
+	shortDescription: form.shortDescription || '',
+	descriptions: asList(form.descriptions),
+	caseStudy: form.caseStudy || null,
+	tags: asList(form.tags),
+	technologies: asList(form.technologies),
+	github: form.github || null,
+	liveUrl: form.liveUrl || null,
+	thumbnailId: form.thumbnailId,
+	heroImageId: form.heroImageId,
+	status: form.lifecycle ?? 'COMPLETED',
+	featured: Boolean(form.featured),
+	isPublished: form.status === 'PUBLISHED',
+})
 
-	return {
-		title: form.title || '',
-		slug: form.slug || toSlug(form.title || ''),
-		subtitle: form.subtitle || form.title || '',
-		category: form.category || 'Full Stack',
-		projectType: form.projectType || 'Web Application',
-		shortDescription: form.shortDescription || '',
-		descriptions: descriptions.length
-			? descriptions
-			: [form.shortDescription || form.title || 'Project showcase.'],
-		caseStudy: form.caseStudy || null,
-		tags: asList(form.tags),
-		technologies: asList(form.technologies),
-		github: form.github || null,
-		liveUrl: form.liveUrl || null,
-		thumbnailId: form.thumbnailId,
-		heroImageId: form.heroImageId,
-		status: form.lifecycle ?? 'COMPLETED',
-		featured: Boolean(form.featured),
-		isPublished: form.status === 'PUBLISHED',
-	}
-}
+const LIST_HREF = '/content/projects'
 
-export const ProjectFormDialog = ({
-	open,
-	onOpenChange,
-	project,
-	onSave,
-}: ProjectFormDialogProps) => {
-	const [pickingCover, setPickingCover] = useState(false)
-	const [pickingHero, setPickingHero] = useState(false)
-	const { form, setForm, setField, saving, saveError, submit } = useFormDialog({
-		open,
-		record: project,
-		empty: EMPTY,
-		normalize,
-		toPayload,
-		onSave,
-		onOpenChange,
+const toRecordForm = (project: ProjectRecord): Partial<Project> =>
+	normalize({
+		...project,
+		lifecycle: project.status,
+		status: toPublishState(project.isPublished),
 	})
 
-	const changeTitle = (title: string) =>
-		setForm(prev => ({
-			...prev,
-			title,
-			slug: !prev.slug || prev.slug === toSlug(prev.title || '') ? toSlug(title) : prev.slug,
-		}))
+const validate = (form: Partial<Project>): EditorFieldErrors => {
+	const errors: EditorFieldErrors = {}
+
+	if (!form.title?.trim()) errors.title = 'Enter a title.'
+	if (!(form.slug || toSlug(form.title || ''))) errors.slug = 'Enter a slug.'
+
+	return errors
+}
+
+const editorStateView = (editor: RecordEditorState<Partial<Project>>) => {
+	if (editor.loading) return <EditorSkeleton label='project' />
+
+	if (editor.missing)
+		return <EditorNotFound backHref={LIST_HREF} backLabel='Back to projects' subject='project' />
+
+	if (editor.loadError)
+		return (
+			<div className='mx-auto w-full max-w-4xl'>
+				<ErrorBanner message={editor.loadError} onRetry={editor.reload} />
+			</div>
+		)
+
+	return null
+}
+
+export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
+	const editor = useRecordEditor<Partial<Project>, Partial<ProjectRecord>, ProjectRecord>({
+		mode,
+		subject: 'project',
+		listHref: LIST_HREF,
+		fieldPrefix: 'projects',
+		empty: EMPTY,
+		toForm: toRecordForm,
+		toPayload,
+		validate,
+		nameOf: payload => payload.title || 'project',
+		errorField: message => (/slug/i.test(message) ? 'slug' : null),
+		get: projectsActions.get,
+		save: projectsActions.save,
+	})
+	const { id, form, setForm, setField, fieldErrors, guard, dirty, saving } = editor
+	const [pickingCover, setPickingCover] = useState(false)
+	const [pickingHero, setPickingHero] = useState(false)
+
+	// The slug is the public URL, so an existing project keeps it when the title changes.
+	const changeTitle = (title: string) => {
+		setForm(prev => ({ ...prev, title, slug: nextSlug(mode, prev, title) }))
+		setField('title', title)
+	}
+
+	const stateView = editorStateView(editor)
+
+	if (stateView) return stateView
 
 	return (
-		<FormDialog
-			open={open}
-			onOpenChange={onOpenChange}
-			title={project?.id ? 'Edit Project' : 'Create New Project'}
-			description='Configure project metadata, technologies, and deployment links.'
-			error={saveError}
+		<EditorPage
+			title={headingFor(id, form.title)}
+			description='Title, summary, stack, links and the images the public site shows.'
+			backHref={LIST_HREF}
+			backLabel='Projects'
+			dirty={dirty}
+			canSave={mode === 'create' || dirty}
 			saving={saving}
-			submitLabel='Save Project'
-			onSubmit={submit}
-			className='max-h-[88vh] max-w-2xl'
-			aside={
-				<>
-					<MediaPickerModal
-						open={pickingCover}
-						onOpenChange={setPickingCover}
-						title='Select Project Cover'
-						onSelect={media =>
-							setForm(prev => ({
-								...prev,
-								thumbnailId: media.id,
-								thumbnail: { id: media.id, fileName: media.fileName, url: media.url },
-							}))
-						}
-					/>
-					<MediaPickerModal
-						open={pickingHero}
-						onOpenChange={setPickingHero}
-						title='Select Project Hero'
-						onSelect={media =>
-							setForm(prev => ({
-								...prev,
-								heroImageId: media.id,
-								heroImage: { id: media.id, fileName: media.fileName, url: media.url },
-							}))
-						}
-					/>
-				</>
-			}>
+			error={editor.saveError}
+			submitLabel={id ? 'Save changes' : 'Create project'}
+			guard={guard}
+			onSubmit={editor.submit}>
+			<MediaPickerModal
+				open={pickingCover}
+				onOpenChange={setPickingCover}
+				title='Select Project Cover'
+				onSelect={media =>
+					setForm(prev => ({ ...prev, thumbnailId: media.id, thumbnail: pickedImage(media) }))
+				}
+			/>
+			<MediaPickerModal
+				open={pickingHero}
+				onOpenChange={setPickingHero}
+				title='Select Project Hero'
+				onSelect={media =>
+					setForm(prev => ({ ...prev, heroImageId: media.id, heroImage: pickedImage(media) }))
+				}
+			/>
 			<div className='grid gap-4 sm:grid-cols-2'>
-				<Field id='projects-title' label='Title' required>
+				<Field id='projects-title' label='Title' required error={fieldErrors.title}>
 					<Input
 						id='projects-title'
-						value={form.title || ''}
+						value={text(form.title)}
 						onChange={e => changeTitle(e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.title)}
+						aria-describedby={describedBy('projects-title', fieldErrors.title)}
 						placeholder='e.g. ExpenseWise'
 					/>
 				</Field>
-				<Field id='projects-slug' label='Slug' required>
+				<Field id='projects-slug' label='Slug' required error={fieldErrors.slug}>
 					<Input
 						id='projects-slug'
-						value={form.slug || ''}
+						value={text(form.slug)}
 						onChange={e => setField('slug', e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.slug)}
+						aria-describedby={describedBy('projects-slug', fieldErrors.slug)}
 						placeholder='expensewise'
 					/>
 				</Field>
@@ -177,7 +224,7 @@ export const ProjectFormDialog = ({
 				<Field id='projects-subtitle' label='Subtitle'>
 					<Input
 						id='projects-subtitle'
-						value={form.subtitle || ''}
+						value={text(form.subtitle)}
 						onChange={e => setField('subtitle', e.target.value)}
 						placeholder='AI-Powered Financial Intelligence'
 					/>
@@ -185,7 +232,7 @@ export const ProjectFormDialog = ({
 				<Field id='projects-category' label='Category'>
 					<Input
 						id='projects-category'
-						value={form.category || ''}
+						value={text(form.category)}
 						onChange={e => setField('category', e.target.value)}
 						placeholder='FULL STACK & AI'
 					/>
@@ -193,7 +240,7 @@ export const ProjectFormDialog = ({
 				<Field id='projects-project-type' label='Project Type'>
 					<Input
 						id='projects-project-type'
-						value={form.projectType || ''}
+						value={text(form.projectType)}
 						onChange={e => setField('projectType', e.target.value)}
 						placeholder='Financial Platform'
 					/>
@@ -203,7 +250,7 @@ export const ProjectFormDialog = ({
 			<Field id='projects-short-summary' label='Short Summary'>
 				<Input
 					id='projects-short-summary'
-					value={form.shortDescription || ''}
+					value={text(form.shortDescription)}
 					onChange={e => setField('shortDescription', e.target.value)}
 					placeholder='One sentence high-level summary…'
 				/>
@@ -219,7 +266,7 @@ export const ProjectFormDialog = ({
 			<Field id='projects-case-study-narrative' label='Case Study Narrative'>
 				<Textarea
 					id='projects-case-study-narrative'
-					value={form.caseStudy || ''}
+					value={text(form.caseStudy)}
 					onChange={e => setField('caseStudy', e.target.value)}
 					rows={4}
 					placeholder='Architectural overview, key engineering decisions, throughput metrics…'
@@ -247,7 +294,7 @@ export const ProjectFormDialog = ({
 				<Field id='projects-github-repository' label='GitHub Repository'>
 					<Input
 						id='projects-github-repository'
-						value={form.github || ''}
+						value={text(form.github)}
 						onChange={e => setField('github', e.target.value)}
 						placeholder='https://github.com/…'
 					/>
@@ -255,7 +302,7 @@ export const ProjectFormDialog = ({
 				<Field id='projects-live-production-url' label='Live Production URL'>
 					<Input
 						id='projects-live-production-url'
-						value={form.liveUrl || ''}
+						value={text(form.liveUrl)}
 						onChange={e => setField('liveUrl', e.target.value)}
 						placeholder='https://…'
 					/>
@@ -311,6 +358,6 @@ export const ProjectFormDialog = ({
 					/>
 				</div>
 			</div>
-		</FormDialog>
+		</EditorPage>
 	)
 }

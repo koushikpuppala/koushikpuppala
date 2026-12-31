@@ -16,7 +16,7 @@ export const TopBar = ({ pathname, menuOpen, onOpenMenu, onOpenPalette }: TopBar
 	const crumbs = breadcrumbsFor(pathname)
 
 	return (
-		<header className='border-border bg-background/90 z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 backdrop-blur-md sm:px-6'>
+		<header className='border-border bg-surface z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6'>
 			<div className='flex min-w-0 items-center gap-3'>
 				<button
 					type='button'

@@ -8,7 +8,7 @@ import { DTO_FIELDS } from 'types/api'
 import { pickFields } from 'lib/utils'
 import { asList } from 'lib/form-values'
 import { aboutActions } from 'actions/about'
-import { Notice } from 'components/cms/notice'
+import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { AboutStatsField } from 'components/about/about-stats-field'
 import { MediaField } from 'components/form/media-field'
@@ -94,13 +94,13 @@ export const AboutView = () => {
 			onRetry={editor.reload}
 			onSave={editor.save}
 			onDiscard={editor.discard}
+			updatedAt={editor.updatedAt}
+			notice={editor.notice}
 			isPublished={Boolean(content.isPublished)}
 			canPublish={Boolean(content.id)}
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
-			<Notice message={editor.notice} />
-
-			<div className='space-y-6'>
+			<EditorPanel title='Heading and narrative'>
 				<div className='grid gap-6 sm:grid-cols-2'>
 					<Field variant='editor' id='about-heading-title' label='Heading Title' required>
 						<Input
@@ -139,8 +139,32 @@ export const AboutView = () => {
 						rows={6}
 					/>
 				</Field>
+			</EditorPanel>
 
-				<div className='border-border grid gap-4 border-t pt-2 sm:grid-cols-2 lg:grid-cols-4'>
+			<div className='space-y-6'>
+				<EditorPanel title='Portrait'>
+					<MediaField
+						variant='large'
+						label='Portrait / Visual'
+						url={content.profileImageUrl}
+						alt='About Profile'
+						buttonLabel='Choose from S3 Media'
+						onPick={() => setPickingImage(true)}
+					/>
+				</EditorPanel>
+
+				<EditorPanel title='How I work'>
+					<StringListField
+						label='How I work (the "How I work" list on the About page)'
+						items={content.highlights}
+						onChange={items => change('highlights', items)}
+						placeholder='Add a way you work…'
+					/>
+				</EditorPanel>
+			</div>
+
+			<EditorPanel title='Details'>
+				<div className='grid gap-4 sm:grid-cols-2'>
 					{TEXT_FIELDS.map(([key, id, label]) => {
 						const field = text(key)
 
@@ -151,48 +175,34 @@ export const AboutView = () => {
 						)
 					})}
 				</div>
+			</EditorPanel>
 
-				<div className='border-border grid gap-6 border-t pt-2 sm:grid-cols-2'>
-					<Field variant='editor' id='about-cta-label' label='CTA Label'>
-						<Input
-							id='about-cta-label'
-							value={content.ctaLabel ?? ''}
-							onChange={e => change('ctaLabel', e.target.value)}
-						/>
-					</Field>
-					<Field variant='editor' id='about-cta-url' label='CTA URL'>
-						<Input
-							id='about-cta-url'
-							value={content.ctaUrl ?? ''}
-							onChange={e => change('ctaUrl', e.target.value)}
-						/>
-					</Field>
-				</div>
+			<div className='space-y-6'>
+				<EditorPanel title='Call to action'>
+					<div className='grid gap-6 sm:grid-cols-2'>
+						<Field variant='editor' id='about-cta-label' label='CTA Label'>
+							<Input
+								id='about-cta-label'
+								value={content.ctaLabel ?? ''}
+								onChange={e => change('ctaLabel', e.target.value)}
+							/>
+						</Field>
+						<Field variant='editor' id='about-cta-url' label='CTA URL'>
+							<Input
+								id='about-cta-url'
+								value={content.ctaUrl ?? ''}
+								onChange={e => change('ctaUrl', e.target.value)}
+							/>
+						</Field>
+					</div>
+				</EditorPanel>
 
-				<div className='border-border border-t pt-2'>
-					<StringListField
-						label='How I work (the "How I work" list on the About page)'
-						items={content.highlights}
-						onChange={items => change('highlights', items)}
-						placeholder='Add a way you work…'
+				<EditorPanel title='Stats'>
+					<AboutStatsField
+						stats={Array.isArray(content.stats) ? (content.stats as AboutStat[]) : []}
+						onChange={stats => change('stats', stats)}
 					/>
-				</div>
-
-				<AboutStatsField
-					stats={Array.isArray(content.stats) ? (content.stats as AboutStat[]) : []}
-					onChange={stats => change('stats', stats)}
-				/>
-
-				<div className='border-border border-t pt-2'>
-					<MediaField
-						variant='large'
-						label='Portrait / Visual'
-						url={content.profileImageUrl}
-						alt='About Profile'
-						buttonLabel='Choose from S3 Media'
-						onPick={() => setPickingImage(true)}
-					/>
-				</div>
+				</EditorPanel>
 			</div>
 
 			<MediaPickerModal

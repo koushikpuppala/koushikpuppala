@@ -29,11 +29,14 @@ test('an admin adds, sees and removes an access rule', async ({ page }) => {
 		.analyze()
 	expect(results.violations).toEqual([])
 
-	await row.getByRole('button', { name: `Disable ${BLOCKED_ADDRESS}` }).click()
+	await row.getByRole('switch', { name: `Disable ${BLOCKED_ADDRESS}` }).click()
 	await expect(row).toContainText('Disabled')
 
 	await row.getByRole('button', { name: `Delete ${BLOCKED_ADDRESS}` }).click()
-	await page.getByRole('alertdialog').getByRole('button', { name: 'Delete Record' }).click()
+	await page
+		.getByRole('alertdialog')
+		.getByRole('button', { name: /^Delete$/ })
+		.click()
 	await expect(row).toHaveCount(0)
 })
 

@@ -1,6 +1,10 @@
 'use client'
 
-import type { ServiceFormDialogProps, ServiceRow as Service } from 'types/components/admin'
+import type {
+	EditorFieldErrors,
+	ServiceFormDialogProps,
+	ServiceRow as Service,
+} from 'types/components/admin'
 import { Input } from 'ui/input'
 import { Textarea } from 'ui/textarea'
 import { asList } from 'lib/form-values'
@@ -24,13 +28,22 @@ const toPayload = (form: Partial<Service>): Partial<Service> => ({
 	isPublished: form.status === 'PUBLISHED',
 })
 
+const validate = (form: Partial<Service>): EditorFieldErrors => {
+	const errors: EditorFieldErrors = {}
+
+	if (!form.title?.trim()) errors.title = 'Enter a service title.'
+	if (!form.description?.trim()) errors.description = 'Enter a description.'
+
+	return errors
+}
+
 export const ServiceFormDialog = ({
 	open,
 	onOpenChange,
 	service,
 	onSave,
 }: ServiceFormDialogProps) => {
-	const { form, setField, saving, saveError, submit } = useFormDialog({
+	const { form, setField, saving, saveError, fieldErrors, dirty, submit } = useFormDialog({
 		open,
 		record: service,
 		empty: EMPTY,
@@ -38,6 +51,8 @@ export const ServiceFormDialog = ({
 		toPayload,
 		onSave,
 		onOpenChange,
+		fieldPrefix: 'services',
+		validate,
 	})
 
 	return (
@@ -48,26 +63,31 @@ export const ServiceFormDialog = ({
 			description='Define service title, description, features, and visibility.'
 			error={saveError}
 			saving={saving}
+			dirty={dirty}
 			submitLabel='Save Service'
 			onSubmit={submit}
 			className='max-w-md'>
-			<Field id='services-service-title' label='Service Title' required>
+			<Field id='services-title' label='Service Title' required error={fieldErrors.title}>
 				<Input
-					id='services-service-title'
+					id='services-title'
+					required
+					aria-invalid={Boolean(fieldErrors.title)}
+					aria-describedby={fieldErrors.title ? 'services-title-error' : undefined}
 					value={form.title || ''}
 					onChange={e => setField('title', e.target.value)}
-					required
 					placeholder='e.g. Full-Stack Web Development'
 				/>
 			</Field>
 
-			<Field id='services-description' label='Description' required>
+			<Field id='services-description' label='Description' required error={fieldErrors.description}>
 				<Textarea
 					id='services-description'
+					required
+					aria-invalid={Boolean(fieldErrors.description)}
+					aria-describedby={fieldErrors.description ? 'services-description-error' : undefined}
 					value={form.description || ''}
 					onChange={e => setField('description', e.target.value)}
 					rows={3}
-					required
 					placeholder='Scope of work, deliverables, and engineering practices…'
 				/>
 			</Field>

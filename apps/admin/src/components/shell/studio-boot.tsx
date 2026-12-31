@@ -43,7 +43,7 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 	const openingState: StepState = stage === 'ready' ? 'active' : 'waiting'
 
 	return (
-		<div className='bg-background text-foreground relative flex h-screen w-screen overflow-hidden'>
+		<div className='text-foreground relative flex h-screen w-screen overflow-hidden'>
 			<aside
 				className='border-border bg-sidebar hidden h-full w-64 shrink-0 flex-col border-r lg:flex'
 				aria-hidden>

@@ -71,7 +71,7 @@ describe('AboutView', () => {
 		await userEvent.paste('Ship small')
 		await userEvent.keyboard('{Enter}')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
 		expect(await screen.findByText(/saved/i)).toBeInTheDocument()
 		expect(requests[0]).toMatchObject({
@@ -125,7 +125,7 @@ describe('AboutView', () => {
 		const heading = await screen.findByLabelText(/heading title/i)
 
 		await userEvent.clear(heading)
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
 		expect(await screen.findByText(/API Error:/)).toBeInTheDocument()
 		expect(requests).toHaveLength(0)
@@ -140,7 +140,7 @@ describe('AboutView', () => {
 		)
 		const { unmount } = render(<AboutView />)
 		await userEvent.type(await screen.findByLabelText(/lead statement/i), '!')
-		await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 		expect(await screen.findByText('Bio too long')).toBeInTheDocument()
 		unmount()
 

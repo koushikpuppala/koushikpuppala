@@ -5,6 +5,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google'
 import 'styles/globals.css'
 import { ThemeProvider } from 'lib/theme'
 import { AuthProvider } from 'lib/auth'
+import { ToastProvider } from 'lib/toast'
 import { AdminShell } from 'components/shell/admin-shell'
 import { classNames } from 'utils/classNames'
 import { KeyboardFocus } from 'ui/keyboard-focus'
@@ -62,7 +63,9 @@ const RootLayout = async ({ children }: Readonly<ChildrenProps>) => {
 				<KeyboardFocus />
 				<ThemeProvider>
 					<AuthProvider>
-						<AdminShell>{children}</AdminShell>
+						<ToastProvider>
+							<AdminShell>{children}</AdminShell>
+						</ToastProvider>
 					</AuthProvider>
 				</ThemeProvider>
 			</body>

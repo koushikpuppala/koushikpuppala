@@ -35,6 +35,7 @@ import {
 } from '@tanstack/react-table'
 import { DataTableBody } from './data-table-body'
 import { useTableUrlSync } from './use-table-url-sync'
+import { usePhone } from './use-phone'
 import { DataTableToolbar } from './data-table-toolbar'
 import { DataTableHeadCell } from './data-table-head-cell'
 import { DataTablePagination } from './data-table-pagination'
@@ -70,6 +71,7 @@ const dataTableFeatures: DataTableFeatures = tableFeatures({
 
 export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) => {
 	const searchParams = useSearchParams()
+	const phone = usePhone()
 
 	const { columns, data, filters, totalCount, emptyState } = props
 	const {
@@ -94,6 +96,7 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			prefix,
 			filters,
 			pageSize: disablePagination ? totalCount : defaultPageSize,
+			defaultSort: props.defaultSort,
 		}),
 	)
 	const [sorting, setSorting] = useState(initial.sorting)
@@ -243,41 +246,51 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 				{loading ? 'Loading rows…' : ''}
 			</p>
 
-			<div className='border-border bg-surface overflow-hidden rounded-lg border'>
-				<Table aria-busy={loading}>
-					<TableHeader>
-						{table.getHeaderGroups().map(headerGroup => (
-							<TableRow
-								key={headerGroup.id}
-								className='cursor-default border-b-0 hover:bg-transparent'>
-								{headerGroup.headers
-									.filter(header => header.column.getIsVisible())
-									.map(header => (
-										<DataTableHeadCell
-											key={header.id}
-											label={columnLabel(header.column.columnDef.header, header.id)}
-											sortable={header.column.getCanSort() && !disableSorting}
-											sorted={header.column.getIsSorted()}
-											onSort={header.column.getToggleSortingHandler()}
-											sticky={header.column.id === 'actions'}>
-											{header.isPlaceholder
-												? null
-												: flexRender(header.column.columnDef.header, header.getContext())}
-										</DataTableHeadCell>
-									))}
-							</TableRow>
-						))}
-					</TableHeader>
-					<DataTableBody
-						loading={loading}
-						skeletonRows={pagination.pageSize || 5}
-						columnIds={visibleColumnIds}
-						rows={rows}
-						emptyState={emptyState}
-						hasActiveFilters={hasActiveFilters}
-					/>
-				</Table>
-			</div>
+			{phone && props.renderCard && !loading && table.getRowModel().rows.length > 0 ? (
+				<ul className='flex flex-col gap-3'>
+					{table.getRowModel().rows.map(row => (
+						<li key={row.id} className='border-border bg-surface rounded-lg border p-4'>
+							{props.renderCard?.(row.original)}
+						</li>
+					))}
+				</ul>
+			) : (
+				<div className='border-border bg-surface overflow-hidden rounded-lg border'>
+					<Table aria-busy={loading}>
+						<TableHeader>
+							{table.getHeaderGroups().map(headerGroup => (
+								<TableRow
+									key={headerGroup.id}
+									className='cursor-default border-b-0 hover:bg-transparent'>
+									{headerGroup.headers
+										.filter(header => header.column.getIsVisible())
+										.map(header => (
+											<DataTableHeadCell
+												key={header.id}
+												label={columnLabel(header.column.columnDef.header, header.id)}
+												sortable={header.column.getCanSort() && !disableSorting}
+												sorted={header.column.getIsSorted()}
+												onSort={header.column.getToggleSortingHandler()}
+												sticky={header.column.id === 'actions'}>
+												{header.isPlaceholder
+													? null
+													: flexRender(header.column.columnDef.header, header.getContext())}
+											</DataTableHeadCell>
+										))}
+								</TableRow>
+							))}
+						</TableHeader>
+						<DataTableBody
+							loading={loading}
+							skeletonRows={pagination.pageSize || 5}
+							columnIds={visibleColumnIds}
+							rows={rows}
+							emptyState={emptyState}
+							hasActiveFilters={hasActiveFilters}
+						/>
+					</Table>
+				</div>
+			)}
 
 			{!disablePagination && (
 				<DataTablePagination

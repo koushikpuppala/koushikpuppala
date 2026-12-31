@@ -1,6 +1,6 @@
 import type { DataTableFilters, SelectOption } from 'types/components'
 import type { ContactPriority, ContactStatus } from 'types/enums'
-import type { BadgeStyle } from 'types/components/admin'
+import type { BadgeStyle, MessageAction } from 'types/components/admin'
 
 export const STATUS_STYLES: Record<ContactStatus, BadgeStyle> = {
 	UNREAD: { variant: 'signal', label: 'Unread' },
@@ -44,3 +44,24 @@ export const MESSAGE_FILTERS: DataTableFilters[] = [
 		],
 	},
 ]
+
+export const MESSAGE_ACTIONS: Record<ContactStatus, MessageAction[]> = {
+	UNREAD: [
+		{ label: 'Mark as read', next: 'READ' },
+		{ label: 'Resolve', next: 'RESOLVED' },
+		{ label: 'Archive', next: 'ARCHIVED' },
+		{ label: 'Spam', next: 'SPAM' },
+	],
+	READ: [
+		{ label: 'Mark as unread', next: 'UNREAD' },
+		{ label: 'Resolve', next: 'RESOLVED' },
+		{ label: 'Archive', next: 'ARCHIVED' },
+		{ label: 'Spam', next: 'SPAM' },
+	],
+	RESOLVED: [
+		{ label: 'Reopen', next: 'READ' },
+		{ label: 'Archive', next: 'ARCHIVED' },
+	],
+	ARCHIVED: [{ label: 'Restore', next: 'READ' }],
+	SPAM: [{ label: 'Not spam', next: 'READ' }],
+}

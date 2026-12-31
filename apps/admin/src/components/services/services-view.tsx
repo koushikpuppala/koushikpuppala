@@ -32,6 +32,7 @@ export const ServicesView = () => {
 	const columns: CollectionColumn<Service>[] = [
 		{
 			key: 'title',
+			phone: 'primary',
 			sortable: true,
 			header: 'Service / Offering',
 			render: svc => (
@@ -48,6 +49,7 @@ export const ServicesView = () => {
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: svc => (

@@ -2,17 +2,28 @@
 
 import type { SelectOption } from 'types/components'
 import type { EmploymentType } from 'types/enums'
-import type { ExperienceFormDialogProps, ExperienceRow as Experience } from 'types/components/admin'
+import type { Experience as ExperienceRecord } from 'types/models'
+import type {
+	EditorFieldErrors,
+	ExperienceRow as Experience,
+	RecordEditorProps,
+} from 'types/components/admin'
 import { Input } from 'ui/input'
 import { Select } from 'ui/select'
 import { DatePicker } from 'ui/date-picker'
 import { Field } from 'components/form/field'
-import { useFormDialog } from 'lib/use-form-dialog'
+import { toPublishState } from 'lib/publish-state'
 import { asList, dateValue } from 'lib/form-values'
-import { FormDialog } from 'components/form/form-dialog'
+import { useRecordEditor } from 'lib/use-record-editor'
+import { experienceActions } from 'actions/experience'
+import { EditorNotFound, EditorPage } from 'components/cms/editor-page'
+import { EditorSkeleton } from 'components/skeletons'
+import { ErrorBanner } from 'components/ui/error-banner'
 import { CheckboxField } from 'components/form/checkbox-field'
 import { StringListField } from 'components/form/string-list-field'
 import { PublishStateSelect } from 'components/form/publish-state-select'
+
+const LIST_HREF = '/content/experience'
 
 const EMPLOYMENT_TYPES: SelectOption<EmploymentType>[] = [
 	{ label: 'Full time', value: 'FULL_TIME' },
@@ -38,21 +49,21 @@ const EMPTY: Partial<Experience> = {
 	status: 'DRAFT',
 }
 
-const normalize = (experience: Partial<Experience>): Partial<Experience> => ({
-	...experience,
-	description: asList(experience.description),
-	achievements: asList(experience.achievements),
-	technologies: asList(experience.technologies),
-	employmentType: experience.employmentType || 'FULL_TIME',
+const toForm = (record: ExperienceRecord): Partial<Experience> => ({
+	...record,
+	description: asList(record.description),
+	achievements: asList(record.achievements),
+	technologies: asList(record.technologies),
+	employmentType: record.employmentType || 'FULL_TIME',
+	status: toPublishState(record.isPublished),
 })
 
-const toPayload = (form: Partial<Experience>): Partial<Experience> => ({
-	...form,
+const toPayload = (form: Partial<Experience>): Partial<ExperienceRecord> => ({
 	title: form.title || '',
 	organization: form.organization || '',
 	location: form.location || '',
 	employmentType: form.employmentType || 'FULL_TIME',
-	startDate: form.startDate || new Date().toISOString(),
+	startDate: form.startDate || '',
 	endDate: form.isCurrent ? null : form.endDate || null,
 	isCurrent: Boolean(form.isCurrent),
 	featured: Boolean(form.featured),
@@ -63,48 +74,90 @@ const toPayload = (form: Partial<Experience>): Partial<Experience> => ({
 	isPublished: form.status === 'PUBLISHED',
 })
 
-export const ExperienceFormDialog = ({
-	open,
-	onOpenChange,
-	experience,
-	onSave,
-}: ExperienceFormDialogProps) => {
-	const { form, setForm, setField, saving, saveError, submit } = useFormDialog({
-		open,
-		record: experience,
+const validate = (form: Partial<Experience>): EditorFieldErrors => {
+	const errors: EditorFieldErrors = {}
+
+	if (!form.title?.trim()) errors.title = 'Enter the role title.'
+	if (!form.organization?.trim()) errors.organization = 'Enter the organization.'
+	if (!form.startDate) errors.startDate = 'Choose a start date.'
+	else if (form.endDate && !form.isCurrent && dateValue(form.endDate) < dateValue(form.startDate))
+		errors.endDate = 'The end date cannot be before the start date.'
+
+	return errors
+}
+
+export const ExperienceEditor = ({ mode }: RecordEditorProps) => {
+	const editor = useRecordEditor<Partial<Experience>, Partial<ExperienceRecord>, ExperienceRecord>({
+		mode,
+		subject: 'experience entry',
+		listHref: LIST_HREF,
+		fieldPrefix: 'experience',
 		empty: EMPTY,
-		normalize,
+		toForm,
 		toPayload,
-		onSave,
-		onOpenChange,
+		validate,
+		nameOf: payload => payload.title || 'experience',
+		errorField: message => (/end date/i.test(message) ? 'endDate' : null),
+		get: experienceActions.get,
+		save: experienceActions.save,
 	})
+	const { id, form, setForm, setField, fieldErrors } = editor
+
+	if (editor.loading) return <EditorSkeleton label='experience' />
+
+	if (editor.missing)
+		return (
+			<EditorNotFound
+				backHref={LIST_HREF}
+				backLabel='Back to experience'
+				subject='experience entry'
+			/>
+		)
+
+	if (editor.loadError)
+		return (
+			<div className='mx-auto w-full max-w-4xl'>
+				<ErrorBanner message={editor.loadError} onRetry={editor.reload} />
+			</div>
+		)
 
 	return (
-		<FormDialog
-			open={open}
-			onOpenChange={onOpenChange}
-			title={experience?.id ? 'Edit Experience Record' : 'Add Experience Entry'}
-			description='Add career milestones, roles, technologies, and achievements.'
-			error={saveError}
-			saving={saving}
-			submitLabel='Save Experience'
-			onSubmit={submit}>
+		<EditorPage
+			title={id ? form.title || 'Edit experience' : 'New experience'}
+			description='Career milestones, roles, technologies and achievements.'
+			backHref={LIST_HREF}
+			backLabel='Experience'
+			dirty={editor.dirty}
+			canSave={mode === 'create' || editor.dirty}
+			saving={editor.saving}
+			error={editor.saveError}
+			submitLabel={id ? 'Save changes' : 'Create experience'}
+			guard={editor.guard}
+			onSubmit={editor.submit}>
 			<div className='grid gap-4 sm:grid-cols-2'>
-				<Field id='experience-organization' label='Organization' required>
+				<Field
+					id='experience-organization'
+					label='Organization'
+					required
+					error={fieldErrors.organization}>
 					<Input
 						id='experience-organization'
 						value={form.organization || ''}
 						onChange={e => setField('organization', e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.organization)}
+						aria-describedby={
+							fieldErrors.organization ? 'experience-organization-error' : undefined
+						}
 						placeholder='e.g. Upraised'
 					/>
 				</Field>
-				<Field id='experience-role-title' label='Role Title' required>
+				<Field id='experience-title' label='Role Title' required error={fieldErrors.title}>
 					<Input
-						id='experience-role-title'
+						id='experience-title'
 						value={form.title || ''}
 						onChange={e => setField('title', e.target.value)}
-						required
+						aria-invalid={Boolean(fieldErrors.title)}
+						aria-describedby={fieldErrors.title ? 'experience-title-error' : undefined}
 						placeholder='e.g. Software Engineer'
 					/>
 				</Field>
@@ -119,9 +172,9 @@ export const ExperienceFormDialog = ({
 						placeholder='Bengaluru, Karnataka, India'
 					/>
 				</Field>
-				<Field id='experience-employment-type' label='Employment Type'>
+				<Field id='experience-employmentType' label='Employment Type'>
 					<Select
-						id='experience-employment-type'
+						id='experience-employmentType'
 						value={form.employmentType || 'FULL_TIME'}
 						onChange={value => setField('employmentType', value)}
 						options={EMPLOYMENT_TYPES}
@@ -130,17 +183,16 @@ export const ExperienceFormDialog = ({
 			</div>
 
 			<div className='grid gap-4 sm:grid-cols-2'>
-				<Field id='experience-start-date' label='Start Date' required>
+				<Field id='experience-startDate' label='Start Date' required error={fieldErrors.startDate}>
 					<DatePicker
-						id='experience-start-date'
+						id='experience-startDate'
 						value={dateValue(form.startDate)}
 						onChange={value => setField('startDate', value)}
-						required
 					/>
 				</Field>
-				<Field id='experience-end-date' label='End Date'>
+				<Field id='experience-endDate' label='End Date' error={fieldErrors.endDate}>
 					<DatePicker
-						id='experience-end-date'
+						id='experience-endDate'
 						value={dateValue(form.endDate)}
 						min={dateValue(form.startDate) || undefined}
 						disabled={Boolean(form.isCurrent)}
@@ -149,16 +201,16 @@ export const ExperienceFormDialog = ({
 				</Field>
 			</div>
 
-			<Field id='experience-website-url' label='Organization Website URL'>
+			<Field id='experience-website' label='Organization Website URL'>
 				<Input
-					id='experience-website-url'
+					id='experience-website'
 					value={form.website || ''}
 					onChange={e => setField('website', e.target.value)}
 					placeholder='https://upraised.co'
 				/>
 			</Field>
 
-			<div className='flex items-center justify-between pt-1'>
+			<div className='flex flex-wrap items-center justify-between gap-3 pt-1'>
 				<CheckboxField
 					label='Currently working here'
 					checked={form.isCurrent}
@@ -206,6 +258,6 @@ export const ExperienceFormDialog = ({
 				onChange={items => setField('technologies', items)}
 				placeholder='Add technology (e.g. Next.js, PostgreSQL)…'
 			/>
-		</FormDialog>
+		</EditorPage>
 	)
 }

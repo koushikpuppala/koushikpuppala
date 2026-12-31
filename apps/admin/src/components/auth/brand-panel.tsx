@@ -11,7 +11,7 @@ export const BrandPanel = () => {
 	return (
 		<aside
 			aria-label='About Folio Desk'
-			className='border-border bg-surface-strong dark:bg-surface split:flex hidden min-h-screen flex-col border-r'>
+			className='border-border split:flex hidden min-h-screen flex-col border-r'>
 			<div className='flex flex-1 items-center justify-center px-6 py-10'>
 				<div className='w-11/12 max-w-xl'>
 					<LoginIllustration />

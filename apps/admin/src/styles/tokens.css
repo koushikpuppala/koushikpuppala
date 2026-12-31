@@ -9,10 +9,47 @@
 	--input: #878c95;
 	--outline-border: var(--input);
 	--field-bg: var(--surface);
+
+	/* Raw values live in :root so the dark theme can swap them; @theme inline lets the utilities follow. */
+	--overlay-shadow: 0 12px 32px -12px rgba(14, 16, 19, 0.25);
+	--gutter-raw: 1rem;
+	--duration-fast-raw: 120ms;
+	--duration-base-raw: 180ms;
+
+	/* Glass theme: the palette is the client's (packages/ui/style.css), so background, text, borders,
+	   input borders and the signal red are not set here. Only the surface fills become translucent
+	   versions of the client's own surface colors, so they blur the canvas behind them. */
+	--surface: rgba(255, 255, 255, 0.7);
+	--surface-strong: rgba(255, 255, 255, 0.85);
+	--sidebar: rgba(255, 255, 255, 0.6);
+
+	--glass-blur: 24px;
+	--glass-blur-raised: 32px;
+	--glass-raised: rgba(255, 255, 255, 0.88);
+	--glass-highlight: rgba(255, 255, 255, 0.9);
+
+	--light-warm: rgba(225, 29, 72, 0.1);
+	--light-lift: rgba(255, 255, 255, 0.7);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
 }
 
 .dark {
 	--input: #62666e;
+
+	--surface: rgba(17, 19, 23, 0.65);
+	--surface-strong: rgba(22, 25, 30, 0.8);
+	--sidebar: rgba(13, 14, 18, 0.6);
+
+	--glass-raised: rgba(22, 25, 30, 0.86);
+	--glass-highlight: rgba(255, 255, 255, 0.1);
+
+	--light-warm: rgba(255, 51, 102, 0.12);
+	--light-lift: rgba(255, 255, 255, 0.04);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
+
+	--overlay-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
 }
 
 /* In the base layer (after the shared rule) so a leading utility on a heading still wins. */
@@ -50,18 +87,6 @@
 /* Where the sign in page shows its brand panel: two equal columns, never a squeezed form. */
 @theme {
 	--breakpoint-split: 60rem;
-}
-
-/* Raw values live in :root so the dark theme can swap them; @theme inline lets the utilities follow. */
-:root {
-	--overlay-shadow: 0 12px 32px -12px rgba(14, 16, 19, 0.25);
-	--gutter-raw: 1rem;
-	--duration-fast-raw: 120ms;
-	--duration-base-raw: 180ms;
-}
-
-.dark {
-	--overlay-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7);
 }
 
 @media (min-width: 768px) {
@@ -104,4 +129,70 @@
 
 @utility z-toast {
 	z-index: 60;
+}
+
+/* One warm light from the top left and a faint lift at the bottom edge, fixed to the viewport so
+   the glass has something to blur while the main area scrolls. */
+body {
+	background-image:
+		radial-gradient(60rem 42rem at 6% -8%, var(--light-warm), transparent 70%),
+		radial-gradient(70rem 26rem at 55% 118%, var(--light-lift), transparent 70%);
+	background-attachment: fixed;
+	background-repeat: no-repeat;
+}
+
+/* The studio reads in sentence case: capitals and wide tracking on labels are neutralised here
+   instead of in every component. */
+.uppercase {
+	text-transform: none;
+}
+
+.tracking-wide,
+.tracking-wider,
+.tracking-widest {
+	letter-spacing: normal;
+}
+
+/* Form controls keep their own fill so text fields stay legible; everything else that paints a
+   surface or sidebar fill blurs what is behind it. */
+:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']):not(
+	input,
+	select,
+	textarea,
+	button
+) {
+	backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+}
+
+/* A surface that also casts the overlay shadow is a menu, dialog or drawer: a brighter, blurrier pane. */
+:is([class~='bg-surface'], [class~='bg-sidebar'])[class~='shadow-overlay'] {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+@utility glass-raised {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+/* Solid panes for people who ask for less transparency, and for browsers without backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--surface: #ffffff;
+		--surface-strong: #eff1f4;
+		--sidebar: #ffffff;
+		--glass-raised: #ffffff;
+	}
+
+	.dark {
+		--surface: #111317;
+		--surface-strong: #16191e;
+		--sidebar: #0d0e12;
+		--glass-raised: #16191e;
+	}
+
+	:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']) {
+		backdrop-filter: none;
+	}
 }

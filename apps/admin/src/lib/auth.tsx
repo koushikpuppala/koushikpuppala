@@ -22,6 +22,7 @@ import { adminFetch } from 'lib/api-client'
 import { getFirebaseAuth } from 'lib/firebase'
 import { destinationFrom } from 'lib/destination'
 import { useSessionWatch } from 'lib/use-session-watch'
+import { guardedNavigate } from 'lib/use-leave-guard'
 import { clearSessionId, readSessionId, writeSessionId } from 'lib/session-cookie'
 import {
 	describeAuthFailure,
@@ -240,7 +241,7 @@ export const AuthProvider = ({ children }: ChildrenProps) => {
 		return checkSession.current()
 	}
 
-	const logout = async () => {
+	const performLogout = async () => {
 		setNotice(null)
 
 		// Revoke the session on the server first, while the ID token is still available to send.
@@ -250,6 +251,17 @@ export const AuthProvider = ({ children }: ChildrenProps) => {
 		hold(null)
 		setStage('signed-out')
 		router.push('/login')
+	}
+
+	// A person signing out asks first when a form has unsaved changes; the 401 sign outs above do not.
+	const logout = async () => {
+		let signingOut: Promise<void> | undefined
+
+		guardedNavigate(() => {
+			signingOut = performLogout()
+		})
+
+		await signingOut
 	}
 
 	return (

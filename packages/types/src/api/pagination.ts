@@ -24,6 +24,7 @@ export type ContactListCounts = {
 
 export type UserListCounts = {
 	adminCount: number
+	activeAdminCount: number
 	editorCount: number
 	activeCount: number
 }

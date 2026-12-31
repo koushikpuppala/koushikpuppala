@@ -2,20 +2,16 @@ import type { MetadataFieldsProps } from 'types/components/admin'
 import { Input } from 'ui/input'
 import { Select } from 'ui/select'
 import { Textarea } from 'ui/textarea'
-import { Globe } from 'components/icons'
+import { SEO_DESCRIPTION_LIMIT, SEO_TITLE_LIMIT } from 'constants/seo'
+import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { ROBOTS_OPTIONS } from 'components/settings/settings-presets'
 
 const HINT = 'text-muted-foreground text-caption'
 
 export const SearchMetadataCard = ({ form, setField }: MetadataFieldsProps) => (
-	<div className='border-border bg-surface space-y-5 rounded-2xl border p-6'>
-		<h2 className='text-foreground flex items-center gap-2 text-base font-semibold tracking-tight'>
-			<Globe className='text-signal-ink size-4' />
-			Search Engine Metadata
-		</h2>
-
-		<Field id='settings-title' label='Global Title Template' required>
+	<EditorPanel title='Search metadata'>
+		<Field id='settings-title' label='Title' required>
 			<Input
 				id='settings-title'
 				required
@@ -24,11 +20,11 @@ export const SearchMetadataCard = ({ form, setField }: MetadataFieldsProps) => (
 				onChange={e => setField('title', e.target.value)}
 			/>
 			<p className={HINT}>
-				Optimal length: 50–60 characters. Current length: {form.title.length} chars.
+				Search results cut the title at {SEO_TITLE_LIMIT} characters. Now {form.title.length}.
 			</p>
 		</Field>
 
-		<Field id='settings-description' label='Global Meta Description' required>
+		<Field id='settings-description' label='Description' required>
 			<Textarea
 				id='settings-description'
 				required
@@ -38,12 +34,13 @@ export const SearchMetadataCard = ({ form, setField }: MetadataFieldsProps) => (
 				onChange={e => setField('description', e.target.value)}
 			/>
 			<p className={HINT}>
-				Optimal length: 140–160 characters. Current length: {form.description.length} chars.
+				Search results cut the description at {SEO_DESCRIPTION_LIMIT} characters. Now{' '}
+				{form.description.length}.
 			</p>
 		</Field>
 
 		<div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-			<Field id='settings-canonical' label='Canonical Base URL' required>
+			<Field id='settings-canonical' label='Canonical URL' required>
 				<Input
 					id='settings-canonical'
 					required
@@ -52,7 +49,7 @@ export const SearchMetadataCard = ({ form, setField }: MetadataFieldsProps) => (
 					onChange={e => setField('canonicalUrl', e.target.value)}
 				/>
 			</Field>
-			<Field id='settings-robots' label='Robots Directives'>
+			<Field id='settings-robots' label='Robots'>
 				<Select
 					id='settings-robots'
 					aria-label='Robots directives'
@@ -63,5 +60,5 @@ export const SearchMetadataCard = ({ form, setField }: MetadataFieldsProps) => (
 				/>
 			</Field>
 		</div>
-	</div>
+	</EditorPanel>
 )

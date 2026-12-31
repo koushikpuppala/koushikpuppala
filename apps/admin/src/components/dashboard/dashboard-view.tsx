@@ -1,6 +1,5 @@
 'use client'
 
-import { useAuth } from 'lib/auth'
 import { buildAttention } from 'lib/dashboard-attention'
 import { useDashboardBlocks } from 'lib/use-dashboard-block'
 import { ErrorBanner } from 'components/ui/error-banner'
@@ -12,7 +11,6 @@ import { RecentInquiries } from 'components/dashboard/recent-inquiries'
 import { RecentMutations } from 'components/dashboard/recent-mutations'
 
 export const DashboardView = () => {
-	const { user } = useAuth()
 	const blocks = useDashboardBlocks()
 	const all = Object.values(blocks)
 
@@ -23,13 +21,7 @@ export const DashboardView = () => {
 
 	return (
 		<div className='space-y-6'>
-			<DashboardHeader
-				displayName={user?.displayName ?? ''}
-				email={user?.email ?? ''}
-				refreshing={all.some(block => block.refreshing)}
-				onRefresh={refreshAll}>
-				<AttentionStrip state={buildAttention(blocks)} />
-			</DashboardHeader>
+			<DashboardHeader refreshing={all.some(block => block.refreshing)} onRefresh={refreshAll} />
 
 			{everythingFailed && (
 				<ErrorBanner
@@ -37,6 +29,8 @@ export const DashboardView = () => {
 					onRetry={refreshAll}
 				/>
 			)}
+
+			<AttentionStrip state={buildAttention(blocks)} />
 
 			<DashboardCards blocks={blocks} />
 
