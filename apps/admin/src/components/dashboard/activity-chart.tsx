@@ -16,6 +16,7 @@ export const ActivityChart = ({ block }: ActivityChartProps) => {
 
 	return (
 		<DashboardPanel
+			fill
 			title='Activity'
 			icon={<Activity aria-hidden className='size-4' />}
 			action={
@@ -43,13 +44,13 @@ export const ActivityChart = ({ block }: ActivityChartProps) => {
 				</p>
 			) : (
 				<>
-					<div role='img' aria-label={summary} className='h-32'>
-						<ol className='grid h-full grid-cols-14 items-end gap-1 sm:gap-2'>
+					<div role='img' aria-label={summary} className='flex min-h-32 flex-1'>
+						<ol className='grid w-full grid-cols-14 gap-1 sm:gap-2'>
 							{days.map(day => (
 								<li
 									key={day.date}
 									title={`${day.label}: ${day.changes === null ? '' : `${day.changes} changes, `}${day.messages} messages`}
-									className='flex h-full flex-col justify-end gap-1.5'>
+									className='flex flex-col justify-end gap-1.5'>
 									<div className='flex flex-1 items-end justify-center gap-1'>
 										{day.changes === null ? null : (
 											<span

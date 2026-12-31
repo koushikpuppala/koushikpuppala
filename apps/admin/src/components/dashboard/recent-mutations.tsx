@@ -14,6 +14,7 @@ const ACTION_VARIANT: Record<string, BadgeVariant> = {
 
 export const RecentMutations = ({ block }: RecentMutationsProps) => (
 	<DashboardPanel
+		fill
 		title='Recent changes'
 		icon={<Activity aria-hidden className='size-4' />}
 		action={
@@ -29,21 +30,21 @@ export const RecentMutations = ({ block }: RecentMutationsProps) => (
 		onRetry={block.reload}
 		skeleton={<SkeletonText lines={5} />}>
 		{block.data?.recent.length ? (
-			<ul className='divide-border -my-2 divide-y'>
+			<ul className='divide-border -my-1 flex flex-1 flex-col divide-y'>
 				{block.data.recent.map(audit => (
-					<li key={audit.id}>
+					<li key={audit.id} className='flex flex-1'>
 						<Link
 							href='/audit-logs'
-							className='min-h-row hover:bg-accent focus-ring:outline-2 focus-ring:outline-offset-2 focus-ring:outline-signal-ink grid grid-cols-[auto_1fr_auto] items-center gap-3 rounded-md px-2 py-2.5'>
+							className='hover:bg-accent focus-ring:outline-2 focus-ring:outline-offset-2 focus-ring:outline-signal-ink min-h-row flex w-full items-center gap-3 rounded-md px-2 py-1.5'>
 							<Badge
 								variant={ACTION_VARIANT[audit.action] ?? 'secondary'}
-								className='w-20 justify-center'>
+								className='w-20 shrink-0 justify-center'>
 								{audit.action}
 							</Badge>
-							<div className='min-w-0'>
-								<p className='text-body text-foreground truncate font-medium'>{audit.entity}</p>
-								<p className='text-caption text-muted-foreground truncate'>by {audit.actor}</p>
-							</div>
+							<span className='text-body min-w-0 flex-1 truncate'>
+								<span className='text-foreground font-medium'>{audit.entity}</span>
+								<span className='text-muted-foreground'> by {audit.actor}</span>
+							</span>
 							<span className='text-caption text-muted-foreground shrink-0 tabular-nums'>
 								{formatRelativeTime(audit.createdAt)}
 							</span>

@@ -37,13 +37,13 @@ export const DashboardView = () => {
 
 			<KpiTiles blocks={blocks} />
 
-			<div className='grid items-start gap-5 lg:grid-cols-12'>
-				<div className='space-y-5 lg:col-span-8'>
+			<div className='grid gap-5 lg:grid-cols-12'>
+				<div className='flex flex-col gap-5 lg:col-span-8'>
 					<InboxPanel inbox={blocks.inbox} contacts={blocks.contacts} />
 					<FinishList block={blocks.finish} />
 					<RecentMutations block={blocks.audits} />
 				</div>
-				<div className='space-y-5 lg:col-span-4'>
+				<div className='flex flex-col gap-5 lg:col-span-4'>
 					<HealthPanel block={blocks.health} traffic={blocks.traffic} />
 					<FreshnessPanel block={blocks.freshness} />
 					<ActivityChart block={blocks.activity} />

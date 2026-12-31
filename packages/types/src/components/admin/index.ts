@@ -787,6 +787,8 @@ export type SparklineProps = { values: number[]; label: string }
 export type ActivityChartProps = { block: DashboardBlock<ActivityDay[]> }
 
 export type DashboardPanelProps = {
+	// The last card of a column stretches to the column's height so no gap is left under it.
+	fill?: boolean
 	title: string
 	icon: ReactNode
 	action?: ReactNode
