@@ -1,9 +1,10 @@
 import type { SidebarProps } from 'types/components/admin'
 import Link from 'next/link'
 import { LogoMark } from 'ui/logo'
+import { LogOut } from 'components/icons'
 import { NavLinks } from 'components/shell/nav-links'
 
-export const Sidebar = ({ pathname }: SidebarProps) => (
+export const Sidebar = ({ pathname, onSignOut }: SidebarProps) => (
 	<aside
 		data-glass
 		className='border-border bg-sidebar hidden h-full w-64 shrink-0 flex-col border-r lg:flex'>
@@ -22,5 +23,15 @@ export const Sidebar = ({ pathname }: SidebarProps) => (
 		</div>
 
 		<NavLinks pathname={pathname} variant='sidebar' />
+
+		<div className='border-sidebar-border shrink-0 border-t p-3'>
+			<button
+				type='button'
+				onClick={onSignOut}
+				className='text-destructive hover:bg-destructive/10 focus-ring:ring-2 focus-ring:ring-ring flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 text-xs outline-none'>
+				<LogOut className='size-4' />
+				<span>Sign out</span>
+			</button>
+		</div>
 	</aside>
 )

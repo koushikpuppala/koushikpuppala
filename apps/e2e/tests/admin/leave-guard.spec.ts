@@ -61,16 +61,14 @@ test.describe('leaving a changed form', () => {
 		await openRoundTrip(page)
 		await page.getByLabel('Title', { exact: true }).fill('Changed before signing out')
 
-		await page.getByRole('button', { name: /E2E editor/ }).click()
-		await page.getByRole('button', { name: 'Sign Out' }).click()
+		await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 
 		const confirm = page.getByRole('alertdialog')
 		await expect(confirm).toContainText('Discard unsaved changes?')
 		await confirm.getByRole('button', { name: 'Keep editing' }).click()
 		await expect(page).toHaveURL(EDITOR_PATH)
 
-		await page.getByRole('button', { name: /E2E editor/ }).click()
-		await page.getByRole('button', { name: 'Sign Out' }).click()
+		await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click()
 		await expect(page).toHaveURL(/\/login/)
 	})

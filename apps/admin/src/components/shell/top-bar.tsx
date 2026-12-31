@@ -11,7 +11,7 @@ import { breadcrumbsFor } from 'lib/navigation'
 import { ChevronRight, ExternalLink, Layers, Menu, Moon, Search, Sun } from 'components/icons'
 
 export const TopBar = ({ pathname, menuOpen, onOpenMenu, onOpenPalette }: TopBarProps) => {
-	const { user, logout } = useAuth()
+	const { user } = useAuth()
 	const { theme, toggleTheme, glass, toggleGlass } = useTheme()
 	const crumbs = breadcrumbsFor(pathname)
 
@@ -92,7 +92,7 @@ export const TopBar = ({ pathname, menuOpen, onOpenMenu, onOpenPalette }: TopBar
 					{theme === 'dark' ? <Sun className='size-4' /> : <Moon className='size-4' />}
 				</button>
 
-				<UserMenu user={user} onSignOut={logout} />
+				<UserMenu user={user} />
 			</div>
 		</header>
 	)

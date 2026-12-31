@@ -108,25 +108,18 @@ describe('AdminShell', () => {
 		expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument()
 
 		await userEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
-		await userEvent.click(screen.getByRole('button', { name: /sign out/i }))
+		await userEvent.click(
+			screen.getAllByRole('button', { name: /sign out/i }).at(-1) as HTMLElement,
+		)
 		expect(auth.logout).toHaveBeenCalled()
 	})
 
-	it('opens the user menu, closes it on an outside click and signs out from it', async () => {
+	it('shows who is signed in without a menu, and signs out from the sidebar', async () => {
 		renderShell()
-		const menuButton = screen.getByRole('button', { name: /ada/i, expanded: false })
 
-		await userEvent.click(menuButton)
-		expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+		expect(screen.getByText('Ada')).toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: /ada/i })).not.toBeInTheDocument()
 
-		fireEvent.mouseDown(document.body)
-		await waitFor(() => expect(menuButton).toHaveAttribute('aria-expanded', 'false'))
-
-		await userEvent.click(menuButton)
-		await userEvent.click(screen.getByRole('link', { name: /settings/i }))
-		expect(menuButton).toHaveAttribute('aria-expanded', 'false')
-
-		await userEvent.click(menuButton)
 		await userEvent.click(screen.getByRole('button', { name: /sign out/i }))
 		expect(auth.logout).toHaveBeenCalled()
 	})

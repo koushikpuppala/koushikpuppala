@@ -877,9 +877,9 @@ export type TopBarProps = {
 	onOpenPalette: () => void
 }
 
-export type UserMenuProps = { user: SessionUser | null; onSignOut: () => void }
+export type UserMenuProps = { user: SessionUser | null }
 
-export type SidebarProps = { pathname: string }
+export type SidebarProps = { pathname: string; onSignOut: () => void }
 
 export type DesignSwatch = { name: string; swatchClassName: string; note?: string }
 

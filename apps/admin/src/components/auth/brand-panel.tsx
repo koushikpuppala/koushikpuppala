@@ -32,17 +32,15 @@ export const BrandPanel = () => {
 					</p>
 				</div>
 
-				<ul className='flex flex-wrap gap-3'>
+				<ul className='flex gap-2'>
 					{POINTS.map(({ label, Icon }) => (
 						<li
 							key={label}
-							className='border-border bg-surface flex items-center gap-3 rounded-md border px-3 py-2.5'>
+							className='border-border bg-surface flex min-w-0 flex-1 items-center gap-2 rounded-md border px-2.5 py-2'>
 							<span className='bg-signal/10 grid size-8 shrink-0 place-items-center rounded-md'>
 								<Icon aria-hidden className='text-signal-ink size-4' />
 							</span>
-							<span className='text-foreground text-body font-medium whitespace-nowrap'>
-								{label}
-							</span>
+							<span className='text-foreground text-small leading-snug font-medium'>{label}</span>
 						</li>
 					))}
 				</ul>
