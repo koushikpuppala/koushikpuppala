@@ -11,7 +11,7 @@ export const ResumeFileCard = ({
 	uploading,
 	onUpload,
 }: ResumeFileCardProps) => (
-	<div className='border-border bg-surface-strong/40 space-y-4 rounded-2xl border p-5'>
+	<div className='border-border bg-surface-strong/40 space-y-4 rounded-md border p-5'>
 		<div className='flex items-center justify-between'>
 			<span className='text-foreground font-mono text-xs font-semibold uppercase'>
 				Active S3 PDF Binary
@@ -19,9 +19,9 @@ export const ResumeFileCard = ({
 			<Badge variant='success'>{downloads} Total Downloads</Badge>
 		</div>
 
-		<div className='border-border bg-background flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center'>
+		<div className='border-border bg-background flex flex-col justify-between gap-4 rounded-md border p-4 sm:flex-row sm:items-center'>
 			<div className='flex min-w-0 items-center gap-3.5'>
-				<div className='bg-destructive/15 text-destructive grid size-11 shrink-0 place-items-center rounded-xl'>
+				<div className='bg-destructive/15 text-destructive grid size-11 shrink-0 place-items-center rounded-md'>
 					<File className='size-6' />
 				</div>
 				<div className='min-w-0'>
@@ -45,7 +45,7 @@ export const ResumeFileCard = ({
 						href={fileUrl}
 						target='_blank'
 						rel='noopener noreferrer'
-						className='border-border bg-surface text-foreground hover:bg-accent inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors'>
+						className='border-border bg-surface text-foreground hover:bg-accent inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-mono text-xs transition-colors'>
 						<Download className='size-3.5' />
 						<span>Download</span>
 					</Link>

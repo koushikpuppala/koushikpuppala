@@ -6,7 +6,9 @@ export const DashboardCards = ({ blocks }: DashboardCardsProps) => {
 	const unread = contacts.data?.unread ?? 0
 
 	return (
-		<section aria-label='Studio at a glance' className='border-border bg-surface rounded-lg border px-6 py-2'>
+		<section
+			aria-label='Studio at a glance'
+			className='border-border bg-surface rounded-md border px-6 py-2'>
 			<ul className='divide-border divide-y'>
 				<LedgerRow
 					label='Projects'

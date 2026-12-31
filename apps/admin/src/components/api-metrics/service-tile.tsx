@@ -16,8 +16,8 @@ export const ServiceTile = ({
 	tone,
 	valueClassName,
 }: ServiceTileProps) => (
-	<div className='border-border bg-surface flex items-center gap-4 rounded-2xl border p-5'>
-		<div className={classNames('flex size-11 items-center justify-center rounded-xl', TONES[tone])}>
+	<div className='border-border bg-surface flex items-center gap-4 rounded-md border p-5'>
+		<div className={classNames('flex size-11 items-center justify-center rounded-md', TONES[tone])}>
 			{icon}
 		</div>
 		<div>

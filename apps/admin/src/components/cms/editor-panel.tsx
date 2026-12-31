@@ -6,7 +6,7 @@ export const EditorPanel = ({ title, className, children }: EditorPanelProps) =>
 		aria-label={title}
 		data-fields
 		className={classNames(
-			'border-border bg-surface space-y-5 rounded-2xl border p-5 sm:p-6',
+			'border-border bg-surface space-y-5 rounded-md border p-5 sm:p-6',
 			className,
 		)}>
 		{title && (

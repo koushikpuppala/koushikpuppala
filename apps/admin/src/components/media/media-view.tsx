@@ -142,7 +142,7 @@ export const MediaView = () => {
 			{dragging && (
 				<div
 					role='status'
-					className='border-signal bg-background/80 pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-2xl border-2 border-dashed text-sm font-semibold'>
+					className='border-signal bg-background/80 pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-md border-2 border-dashed text-sm font-semibold'>
 					Drop files to upload
 				</div>
 			)}
@@ -160,7 +160,7 @@ export const MediaView = () => {
 
 			{error && !loading && <ErrorBanner message={error} onRetry={loadMedia} />}
 
-			<div className='border-border bg-surface flex flex-col justify-between gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center'>
+			<div className='border-border bg-surface flex flex-col justify-between gap-3 rounded-md border p-3 sm:flex-row sm:items-center'>
 				<div className='relative max-w-sm flex-1'>
 					<Search className='text-muted-foreground absolute top-2.5 left-3 size-4' />
 					<Input
@@ -179,7 +179,7 @@ export const MediaView = () => {
 							aria-pressed={filterType === type}
 							onClick={() => setFilterType(type)}
 							className={classNames(
-								'cursor-pointer rounded-lg px-3 py-1.5 transition-colors',
+								'cursor-pointer rounded-md px-3 py-1.5 transition-colors',
 								filterType === type
 									? 'bg-primary text-primary-foreground font-semibold'
 									: 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -195,7 +195,7 @@ export const MediaView = () => {
 					<MediaGridSkeleton />
 				</LoadingRegion>
 			) : mediaList.length === 0 ? (
-				<div className='border-border bg-surface text-muted-foreground rounded-2xl border py-20 text-center'>
+				<div className='border-border bg-surface text-muted-foreground rounded-md border py-20 text-center'>
 					<ImageIcon className='mx-auto mb-2 size-10 opacity-30' />
 					<p className='font-sans text-sm'>No media files found matching your query.</p>
 				</div>
@@ -206,7 +206,7 @@ export const MediaView = () => {
 						return (
 							<div
 								key={media.id}
-								className='group border-border bg-surface hover:border-signal/50 relative flex flex-col overflow-hidden rounded-2xl border transition-all'>
+								className='group border-border bg-surface hover:border-signal/50 relative flex flex-col overflow-hidden rounded-md border transition-all'>
 								<button
 									type='button'
 									onClick={() => setSelectedMedia(media)}
@@ -250,7 +250,7 @@ export const MediaView = () => {
 										onClick={() => handleCopyUrl(media)}
 										title='Copy URL'
 										aria-label={`Copy URL of ${media.originalName || media.fileName}`}
-										className='bg-surface border-border text-foreground hover:bg-accent cursor-pointer rounded-lg border p-2 transition-colors'>
+										className='bg-surface border-border text-foreground hover:bg-accent cursor-pointer rounded-md border p-2 transition-colors'>
 										{isCopied ? (
 											<Check className='text-success size-3.5' />
 										) : (
@@ -263,7 +263,7 @@ export const MediaView = () => {
 										rel='noopener noreferrer'
 										title='Open original file'
 										aria-label={`Open ${media.originalName || media.fileName} in a new tab`}
-										className='bg-surface border-border text-foreground hover:bg-accent rounded-lg border p-2 transition-colors'>
+										className='bg-surface border-border text-foreground hover:bg-accent rounded-md border p-2 transition-colors'>
 										<ExternalLink className='size-3.5' />
 									</Link>
 									<button
@@ -271,7 +271,7 @@ export const MediaView = () => {
 										onClick={() => setDeleteItem(media)}
 										title='Delete asset'
 										aria-label={`Delete ${media.originalName || media.fileName}`}
-										className='bg-surface border-border text-destructive hover:bg-destructive/15 cursor-pointer rounded-lg border p-2 transition-colors'>
+										className='bg-surface border-border text-destructive hover:bg-destructive/15 cursor-pointer rounded-md border p-2 transition-colors'>
 										<Trash2 className='size-3.5' />
 									</button>
 								</div>

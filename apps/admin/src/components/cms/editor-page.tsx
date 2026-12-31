@@ -9,7 +9,7 @@ import { ConfirmDialog } from 'components/cms/confirm-dialog'
 import { FormError } from 'components/ui/form-error'
 
 export const EditorNotFound = ({ backHref, backLabel, subject }: EditorNotFoundProps) => (
-	<div className='border-border bg-surface mx-auto flex max-w-lg flex-col items-center gap-3 rounded-2xl border p-10 text-center'>
+	<div className='border-border bg-surface mx-auto flex max-w-lg flex-col items-center gap-3 rounded-md border p-10 text-center'>
 		<h1 className='font-display text-foreground text-2xl font-bold tracking-tight'>Not found</h1>
 		<p className='text-muted-foreground text-sm'>
 			This {subject} does not exist any more. It may have been deleted.
@@ -59,11 +59,11 @@ export const EditorPage = ({
 				<FormError message={error} />
 			</div>
 
-			<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 sm:p-8'>
+			<div className='border-border bg-surface space-y-6 rounded-md border p-6 sm:p-8'>
 				{children}
 			</div>
 
-			<div className='border-border bg-surface-strong z-sticky sticky bottom-0 flex items-center justify-between gap-3 rounded-xl border p-3 backdrop-blur-md'>
+			<div className='border-border bg-surface-strong z-sticky sticky bottom-0 flex items-center justify-between gap-3 rounded-md border p-3 backdrop-blur-md'>
 				<p className='text-muted-foreground text-xs' role='status'>
 					{dirty ? 'You have unsaved changes.' : ''}
 				</p>

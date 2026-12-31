@@ -109,7 +109,7 @@ export const SingletonEditor = ({
 
 			{loading ? (
 				<LoadingRegion label={title}>
-					<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 sm:p-8'>
+					<div className='border-border bg-surface space-y-6 rounded-md border p-6 sm:p-8'>
 						{skeleton ?? <FormFieldsSkeleton rows={[2, 'tall', 2]} />}
 					</div>
 				</LoadingRegion>

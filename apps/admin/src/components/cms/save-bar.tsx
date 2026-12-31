@@ -10,7 +10,7 @@ export const SaveBar = ({
 	onDiscard,
 	onSave,
 }: SaveBarProps) => (
-	<div className='border-border bg-surface-strong z-sticky sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 backdrop-blur-md'>
+	<div className='border-border bg-surface-strong z-sticky sticky bottom-0 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 backdrop-blur-md'>
 		<p className='text-muted-foreground text-xs' role='status'>
 			Unsaved changes{updatedAt ? `. Last saved ${formatDateTime(updatedAt)}` : ''}
 		</p>

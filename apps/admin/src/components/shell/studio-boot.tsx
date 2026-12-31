@@ -85,14 +85,14 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 							<Skeleton className='h-7 w-56' />
 							<Skeleton className='h-4 w-80 max-w-full' />
 						</div>
-						<Skeleton className='hidden h-9 w-32 rounded-lg sm:block' />
+						<Skeleton className='hidden h-9 w-32 rounded-md sm:block' />
 					</div>
 					<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 						{['a', 'b', 'c', 'd'].map(key => (
-							<Skeleton key={key} className='h-28 rounded-lg' />
+							<Skeleton key={key} className='h-28 rounded-md' />
 						))}
 					</div>
-					<Skeleton className='h-72 rounded-lg' />
+					<Skeleton className='h-72 rounded-md' />
 				</div>
 			</div>
 

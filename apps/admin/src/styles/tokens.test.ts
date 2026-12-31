@@ -151,6 +151,10 @@ describe('flat theme tokens', () => {
 		expect(css).toContain('background-color: var(--field-bg);')
 	})
 
+	it('rounds table frames at the medium corner', () => {
+		expect(css).toContain("[data-slot='table-frame']")
+	})
+
 	it('gives form fields one height and padding and tidies dropdown rows', () => {
 		expect(css).toContain(':is(form, [data-fields])')
 		expect(css).toContain('padding-block: 0.625rem;')

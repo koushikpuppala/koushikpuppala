@@ -40,7 +40,7 @@ export const ExperienceView = () => {
 			header: 'Role & Organization',
 			render: exp => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-md border'>
 						<Briefcase className='text-signal-ink size-4' />
 					</div>
 					<div>

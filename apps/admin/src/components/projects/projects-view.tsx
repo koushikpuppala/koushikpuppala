@@ -44,7 +44,7 @@ export const ProjectsView = () => {
 			header: 'Project Details',
 			render: p => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border'>
+					<div className='bg-surface-strong border-border relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border'>
 						<FolderKanban className='text-muted-foreground absolute size-4' />
 						{p.thumbnail?.url ? (
 							<Image

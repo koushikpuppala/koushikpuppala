@@ -7,7 +7,7 @@ export const AutoRefreshToggle = ({ active, onToggle }: AutoRefreshToggleProps) 
 		onClick={onToggle}
 		aria-pressed={active}
 		className={classNames(
-			'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
+			'inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
 			active
 				? 'border-signal-ink bg-signal-ink/10 text-signal-ink'
 				: 'border-border bg-surface text-muted-foreground hover:text-foreground',

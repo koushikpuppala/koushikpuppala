@@ -170,6 +170,11 @@ textarea,
 	background-color: var(--field-bg);
 }
 
+/* Table frames and their mobile row cards take the same corner as the fields. */
+[data-slot='table-frame'] {
+	border-radius: var(--radius-md);
+}
+
 /* Fields in forms, dialogs and editor cards are roomier than the compact controls in table toolbars, and
    share one height and text size. A padding set by a class (an icon, a reveal button) is left alone. */
 :is(form, [data-fields])

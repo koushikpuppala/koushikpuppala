@@ -20,7 +20,7 @@ export const DashboardPanel = ({
 		<section
 			aria-labelledby={titleId}
 			aria-busy={refreshing}
-			className='border-border bg-surface rounded-lg border p-6'>
+			className='border-border bg-surface rounded-md border p-6'>
 			<header className='border-border flex items-center justify-between gap-3 border-b pb-4'>
 				<div className='text-muted-foreground flex items-center gap-2'>
 					{icon}

@@ -37,7 +37,7 @@ export const SocialsView = () => {
 			header: 'Platform & Label',
 			render: soc => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-md border'>
 						<Share2 className='text-signal-ink size-4' />
 					</div>
 					<div>

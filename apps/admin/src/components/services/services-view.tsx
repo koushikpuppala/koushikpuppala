@@ -37,7 +37,7 @@ export const ServicesView = () => {
 			header: 'Service / Offering',
 			render: svc => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-md border'>
 						<Wrench className='text-signal-ink size-4' />
 					</div>
 					<div>
