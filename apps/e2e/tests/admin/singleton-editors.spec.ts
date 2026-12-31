@@ -14,13 +14,15 @@ test.describe('singleton editors and settings', () => {
 		page,
 	}) => {
 		await page.goto('/content/home')
-		const title = page.getByLabel('Hero Display Name / Title')
+		const title = page.getByLabel('Hero title')
 		await expect(title).toHaveValue(CONTENT.homeTitle)
 		await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
 
 		await title.fill(`${CONTENT.homeTitle} edited`)
 		await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
-		await expect(page.getByText(/Last saved/)).toBeVisible()
+		await expect(page.getByRole('status').filter({ hasText: 'Unsaved changes' })).toContainText(
+			'Last saved',
+		)
 
 		await page.getByRole('button', { name: 'Discard' }).click()
 		await expect(title).toHaveValue(CONTENT.homeTitle)

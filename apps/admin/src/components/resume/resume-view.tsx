@@ -5,6 +5,7 @@ import { useState, type ChangeEvent } from 'react'
 import { Input } from 'ui/input'
 import { Textarea } from 'ui/textarea'
 import { resumeActions } from 'actions/resume'
+import { ResumePreview } from 'components/resume/resume-preview'
 import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { uploadMediaToS3 } from 'lib/api-client'
@@ -104,8 +105,8 @@ export const ResumeView = () => {
 	return (
 		<SingletonEditor
 			skeleton={<SingletonFormSkeleton layout='resume' />}
-			title='Resume & CV Document Console'
-			description='Authoritative curriculum vitae, S3 presigned PDF storage, version tracking, and download telemetry.'
+			title='Resume document'
+			description='The PDF visitors download, its version and a short summary.'
 			isDirty={editor.isDirty}
 			loading={editor.loading}
 			saving={editor.saving}
@@ -118,10 +119,12 @@ export const ResumeView = () => {
 			isPublished={Boolean(resume.isPublished)}
 			canPublish={Boolean(resume.id)}
 			publishing={editor.publishing}
-			onTogglePublish={editor.togglePublish}>
+			onTogglePublish={editor.togglePublish}
+			meta={`${resume.downloads ?? 0} downloads`}
+			preview={<ResumePreview resume={resume} />}>
 			<EditorPanel title='Document'>
 				<div className='grid gap-6 sm:grid-cols-2'>
-					<Field id='resume-document-title' label='Document Title' required>
+					<Field id='resume-document-title' label='Document title' required>
 						<Input
 							id='resume-document-title'
 							value={resume.title}
@@ -129,7 +132,7 @@ export const ResumeView = () => {
 							required
 						/>
 					</Field>
-					<Field id='resume-release-version-tag' label='Release Version Tag' required>
+					<Field id='resume-release-version-tag' label='Version tag' required>
 						<Input
 							id='resume-release-version-tag'
 							value={resume.versionName ?? ''}
@@ -140,7 +143,7 @@ export const ResumeView = () => {
 					</Field>
 				</div>
 
-				<Field id='resume-executive-summary-scope' label='Executive Summary & Scope'>
+				<Field id='resume-executive-summary-scope' label='Summary'>
 					<Textarea
 						id='resume-executive-summary-scope'
 						value={resume.summary ?? ''}

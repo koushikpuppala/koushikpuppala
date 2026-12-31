@@ -189,8 +189,18 @@ export const SingletonSkeleton = ({ layout, label }: SingletonSkeletonProps) => 
 			<div className='border-border border-b pb-5'>
 				<PageHeaderSkeleton actions={3} />
 			</div>
-			<div className={classNames(CARD, 'p-6 sm:p-8')}>
-				<SingletonFormSkeleton layout={layout} />
+			<div className='grid items-start gap-5 lg:grid-cols-3'>
+				<div className={classNames(CARD, 'p-6 sm:p-8 lg:col-span-2')}>
+					<SingletonFormSkeleton layout={layout} />
+				</div>
+				<div className='space-y-5'>
+					{[2, 4].map(lines => (
+						<div key={`rail-${lines}`} className={classNames(CARD, 'space-y-3 p-5')}>
+							<Skeleton className='h-5 w-32' />
+							<SkeletonText lines={lines} />
+						</div>
+					))}
+				</div>
 			</div>
 		</Page>
 	)

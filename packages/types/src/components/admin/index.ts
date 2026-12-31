@@ -19,14 +19,17 @@ import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
 import type { ContactStatus, UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
 import type {
+	AboutContent,
 	AboutStat,
 	AclRule,
 	Education,
 	MetadataRecord,
 	Experience,
+	HomeContent,
 	MediaAsset,
 	PickedMedia,
 	Project,
+	ResumeRecord,
 	Service,
 	Social,
 } from '../../models/index'
@@ -289,8 +292,28 @@ export type SingletonEditorProps = {
 	onTogglePublish?: () => void | Promise<void>
 	publishing?: boolean
 	canPublish?: boolean
+	// A fact shown in the publishing card, such as the download count of a resume.
+	meta?: string
+	// Extra cards for the right rail, above the preview (the image picker).
+	rail?: ReactNode
+	preview?: ReactNode
 	children: ReactNode
 }
+
+export type PublishingCardProps = {
+	isPublished: boolean
+	updatedAt?: Date | string | null
+	meta?: string
+	showStatus: boolean
+}
+
+export type PreviewCardProps = { children: ReactNode }
+
+export type HomePreviewProps = { content: HomeContent }
+
+export type AboutPreviewProps = { content: AboutContent }
+
+export type ResumePreviewProps = { resume: ResumeRecord }
 
 export type PublishButtonProps = {
 	isPublished: boolean
@@ -622,6 +645,7 @@ export type NoticeProps = { message: string | null }
 
 export type EditorPanelProps = {
 	title?: string
+	description?: string
 	className?: string
 	children: ReactNode
 }

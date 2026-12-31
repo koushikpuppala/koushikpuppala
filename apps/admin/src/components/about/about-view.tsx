@@ -8,6 +8,7 @@ import { DTO_FIELDS } from 'types/api'
 import { pickFields } from 'lib/utils'
 import { asList } from 'lib/form-values'
 import { aboutActions } from 'actions/about'
+import { AboutPreview } from 'components/about/about-preview'
 import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { AboutStatsField } from 'components/about/about-stats-field'
@@ -85,8 +86,8 @@ export const AboutView = () => {
 	return (
 		<SingletonEditor
 			skeleton={<SingletonFormSkeleton layout='about' />}
-			title='About Page Editorial Studio'
-			description='Detailed narrative, biographical background, career milestones, engineering philosophy, and system statistics.'
+			title='About page'
+			description='Your story, how you work, details and the numbers on your About page.'
 			isDirty={editor.isDirty}
 			loading={editor.loading}
 			saving={editor.saving}
@@ -99,7 +100,20 @@ export const AboutView = () => {
 			isPublished={Boolean(content.isPublished)}
 			canPublish={Boolean(content.id)}
 			publishing={editor.publishing}
-			onTogglePublish={editor.togglePublish}>
+			onTogglePublish={editor.togglePublish}
+			preview={<AboutPreview content={content} />}
+			rail={
+				<EditorPanel title='Portrait'>
+					<MediaField
+						variant='large'
+						label='Profile image'
+						url={content.profileImageUrl}
+						alt='About profile'
+						buttonLabel='Choose image'
+						onPick={() => setPickingImage(true)}
+					/>
+				</EditorPanel>
+			}>
 			<EditorPanel title='Heading and narrative'>
 				<div className='grid gap-6 sm:grid-cols-2'>
 					<Field id='about-heading-title' label='Heading Title' required>
@@ -138,27 +152,16 @@ export const AboutView = () => {
 				</Field>
 			</EditorPanel>
 
-			<div className='space-y-6'>
-				<EditorPanel title='Portrait'>
-					<MediaField
-						variant='large'
-						label='Portrait / Visual'
-						url={content.profileImageUrl}
-						alt='About Profile'
-						buttonLabel='Choose from S3 Media'
-						onPick={() => setPickingImage(true)}
-					/>
-				</EditorPanel>
-
-				<EditorPanel title='How I work'>
-					<StringListField
-						label='How I work (the "How I work" list on the About page)'
-						items={content.highlights}
-						onChange={items => change('highlights', items)}
-						placeholder='Add a way you work…'
-					/>
-				</EditorPanel>
-			</div>
+			<EditorPanel
+				title='How I work'
+				description='The list shown under “How I work” on the About page.'>
+				<StringListField
+					label='Ways of working'
+					items={content.highlights}
+					onChange={items => change('highlights', items)}
+					placeholder='Add a way you work…'
+				/>
+			</EditorPanel>
 
 			<EditorPanel title='Details'>
 				<div className='grid gap-4 sm:grid-cols-2'>
@@ -174,33 +177,31 @@ export const AboutView = () => {
 				</div>
 			</EditorPanel>
 
-			<div className='space-y-6'>
-				<EditorPanel title='Call to action'>
-					<div className='grid gap-6 sm:grid-cols-2'>
-						<Field id='about-cta-label' label='CTA Label'>
-							<Input
-								id='about-cta-label'
-								value={content.ctaLabel ?? ''}
-								onChange={e => change('ctaLabel', e.target.value)}
-							/>
-						</Field>
-						<Field id='about-cta-url' label='CTA URL'>
-							<Input
-								id='about-cta-url'
-								value={content.ctaUrl ?? ''}
-								onChange={e => change('ctaUrl', e.target.value)}
-							/>
-						</Field>
-					</div>
-				</EditorPanel>
+			<EditorPanel title='Call to action'>
+				<div className='grid gap-6 sm:grid-cols-2'>
+					<Field id='about-cta-label' label='CTA Label'>
+						<Input
+							id='about-cta-label'
+							value={content.ctaLabel ?? ''}
+							onChange={e => change('ctaLabel', e.target.value)}
+						/>
+					</Field>
+					<Field id='about-cta-url' label='CTA URL'>
+						<Input
+							id='about-cta-url'
+							value={content.ctaUrl ?? ''}
+							onChange={e => change('ctaUrl', e.target.value)}
+						/>
+					</Field>
+				</div>
+			</EditorPanel>
 
-				<EditorPanel title='Stats'>
-					<AboutStatsField
-						stats={Array.isArray(content.stats) ? (content.stats as AboutStat[]) : []}
-						onChange={stats => change('stats', stats)}
-					/>
-				</EditorPanel>
-			</div>
+			<EditorPanel title='Stats'>
+				<AboutStatsField
+					stats={Array.isArray(content.stats) ? (content.stats as AboutStat[]) : []}
+					onChange={stats => change('stats', stats)}
+				/>
+			</EditorPanel>
 
 			<MediaPickerModal
 				open={pickingImage}
