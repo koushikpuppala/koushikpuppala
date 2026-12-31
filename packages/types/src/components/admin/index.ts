@@ -76,6 +76,9 @@ export type ThemeContextValue = {
 	theme: Theme
 	toggleTheme: () => void
 	setTheme: (t: Theme) => void
+	glass: boolean
+	toggleGlass: () => void
+	setGlass: (on: boolean) => void
 }
 
 export type IconComponent = ComponentType<ClassNameProps>

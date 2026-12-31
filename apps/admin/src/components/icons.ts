@@ -48,4 +48,5 @@ export {
 	LuRadio as Radio,
 	LuGlobe as Globe,
 	LuMail as Mail,
+	LuLayers as Layers,
 } from 'react-icons/lu'

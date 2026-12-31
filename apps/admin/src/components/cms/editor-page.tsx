@@ -63,7 +63,9 @@ export const EditorPage = ({
 				{children}
 			</div>
 
-			<div className='border-border bg-surface-strong z-sticky sticky bottom-0 flex items-center justify-between gap-3 rounded-md border p-3 backdrop-blur-md'>
+			<div
+				data-glass
+				className='border-border bg-surface-strong z-sticky sticky bottom-0 flex items-center justify-between gap-3 rounded-md border p-3 backdrop-blur-md'>
 				<p className='text-muted-foreground text-xs' role='status'>
 					{dirty ? 'You have unsaved changes.' : ''}
 				</p>

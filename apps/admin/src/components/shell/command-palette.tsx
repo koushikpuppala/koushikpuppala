@@ -13,6 +13,7 @@ import {
 	Gauge,
 	Image as ImageIcon,
 	Inbox,
+	Layers,
 	LayoutDashboard,
 	LogOut,
 	Moon,
@@ -36,7 +37,7 @@ import { SITE_URL } from 'constants/site-url'
 export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 	const router = useRouter()
 	const { logout } = useAuth()
-	const { theme, toggleTheme } = useTheme()
+	const { theme, toggleTheme, glass, toggleGlass } = useTheme()
 	const [query, setQuery] = useState('')
 	const [selectedIndex, setSelectedIndex] = useState(0)
 	const inputRef = useRef<HTMLInputElement>(null)
@@ -179,6 +180,16 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				},
 			},
 			{
+				id: 'glass',
+				label: `Turn Glass ${glass ? 'Off' : 'On'}`,
+				category: 'Preferences',
+				icon: Layers,
+				action: () => {
+					toggleGlass()
+					onOpenChange(false)
+				},
+			},
+			{
 				id: 'livesite',
 				label: 'Open Live Portfolio Site',
 				category: 'External',
@@ -199,7 +210,7 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				},
 			},
 		]
-	}, [router, onOpenChange, theme, toggleTheme, logout])
+	}, [router, onOpenChange, theme, toggleTheme, glass, toggleGlass, logout])
 
 	const filtered = useMemo(() => {
 		if (!query.trim()) return commands

@@ -29,7 +29,9 @@ export const UserMenu = ({ user, onSignOut }: UserMenuProps) => {
 			</button>
 
 			{open && (
-				<div className='border-border bg-surface animate-in fade-in-50 zoom-in-95 shadow-overlay absolute right-0 z-50 mt-2 w-48 rounded-xl border p-1.5 font-mono text-xs duration-100'>
+				<div
+					data-glass='raised'
+					className='border-border bg-surface animate-in fade-in-50 zoom-in-95 shadow-overlay absolute right-0 z-50 mt-2 w-48 rounded-xl border p-1.5 font-mono text-xs duration-100'>
 					<div className='border-border mb-1 border-b px-2.5 py-2'>
 						<p className='text-foreground truncate font-sans font-semibold'>{user?.displayName}</p>
 						<p className='text-muted-foreground text-caption truncate'>{user?.email}</p>

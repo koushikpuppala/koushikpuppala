@@ -17,6 +17,11 @@ const TEXT_PAIRS = [
 	{ name: 'success badge', selector: '[data-slot=table-cell] div' },
 ]
 
+const GLASS_TEXT_PAIRS = [
+	{ name: 'sidebar link', selector: 'aside nav a' },
+	{ name: 'breadcrumb', selector: 'header nav span' },
+]
+
 // Alpha colors are composited over the real backdrop, so the ratio is what a person sees.
 const measure = (page: Page, selector: string, kind: 'text' | 'border' | 'outline') =>
 	page
@@ -142,6 +147,42 @@ for (const theme of THEMES)
 				)
 
 			expect(serious).toEqual([])
+		})
+	})
+
+for (const theme of THEMES)
+	test.describe(`glass mode in ${theme}`, () => {
+		test.use({ reducedMotion: 'reduce' })
+
+		test.beforeEach(async ({ page }) => {
+			await signIn(page)
+			await page.addInitScript(
+				([mode]) => {
+					localStorage.setItem('kp.admin.theme', mode)
+					localStorage.setItem('kp.admin.glass', 'on')
+				},
+				[theme],
+			)
+			await page.goto('/design')
+			await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible()
+			await expect(page.locator('html')).toHaveClass(/glass/)
+		})
+
+		test('sidebar and top bar text stay at 4.5:1 on the translucent panes', async ({ page }) => {
+			for (const pair of GLASS_TEXT_PAIRS)
+				expect(await measure(page, pair.selector, 'text'), pair.name).toBeGreaterThanOrEqual(4.5)
+		})
+
+		test('has no serious accessibility violations', async ({ page }) => {
+			const { violations } = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+				.analyze()
+
+			expect(
+				violations
+					.filter(item => item.impact === 'serious' || item.impact === 'critical')
+					.map(item => `${item.id}: ${item.help}`),
+			).toEqual([])
 		})
 	})
 

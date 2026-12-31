@@ -8,15 +8,17 @@ import { UserMenu } from 'components/shell/user-menu'
 import { classNames } from 'utils/classNames'
 import { SITE_URL } from 'constants/site-url'
 import { breadcrumbsFor } from 'lib/navigation'
-import { ChevronRight, ExternalLink, Menu, Moon, Search, Sun } from 'components/icons'
+import { ChevronRight, ExternalLink, Layers, Menu, Moon, Search, Sun } from 'components/icons'
 
 export const TopBar = ({ pathname, menuOpen, onOpenMenu, onOpenPalette }: TopBarProps) => {
 	const { user, logout } = useAuth()
-	const { theme, toggleTheme } = useTheme()
+	const { theme, toggleTheme, glass, toggleGlass } = useTheme()
 	const crumbs = breadcrumbsFor(pathname)
 
 	return (
-		<header className='border-border bg-surface z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6'>
+		<header
+			data-glass
+			className='border-border bg-surface z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6'>
 			<div className='flex min-w-0 items-center gap-3'>
 				<button
 					type='button'
@@ -70,6 +72,16 @@ export const TopBar = ({ pathname, menuOpen, onOpenMenu, onOpenPalette }: TopBar
 					<span>Live Site</span>
 					<ExternalLink className='size-3' />
 				</Link>
+
+				<button
+					type='button'
+					onClick={toggleGlass}
+					aria-pressed={glass}
+					title={`Turn glass ${glass ? 'off' : 'on'}`}
+					aria-label={`Turn glass ${glass ? 'off' : 'on'}`}
+					className='border-border bg-surface text-muted-foreground hover:text-foreground focus-ring:ring-ring focus-ring:ring-2 aria-pressed:text-signal-ink cursor-pointer rounded-xl border p-2 transition-colors outline-none'>
+					<Layers className='size-4' />
+				</button>
 
 				<button
 					type='button'

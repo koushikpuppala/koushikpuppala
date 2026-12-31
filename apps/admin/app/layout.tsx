@@ -50,7 +50,7 @@ const RootLayout = async ({ children }: Readonly<ChildrenProps>) => {
 				<script
 					nonce={nonce}
 					dangerouslySetInnerHTML={{
-						__html: `(()=>{try{var t=localStorage.getItem("kp.admin.theme");var d=t?t==="dark":true;document.documentElement.classList.toggle("dark",d);}catch(e){}})();`,
+						__html: `(()=>{try{var t=localStorage.getItem("kp.admin.theme");var d=t?t==="dark":true;document.documentElement.classList.toggle("dark",d);document.documentElement.classList.toggle("glass",localStorage.getItem("kp.admin.glass")==="on");}catch(e){}})();`,
 					}}
 				/>
 			</head>
