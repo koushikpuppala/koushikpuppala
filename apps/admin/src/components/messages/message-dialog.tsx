@@ -120,7 +120,7 @@ export const MessageDialog = ({ message, onClose, onSaved, onDelete }: MessageDi
 							{current.email ? (
 								<Button asChild type='button' variant='outline' size='sm'>
 									<Link
-										href={`mailto:${current.email}?subject=${encodeURIComponent(`Re: ${current.subject || 'Your message'}`)}`}>
+										href={`mailto:${encodeURIComponent(current.email)}?subject=${encodeURIComponent(`Re: ${current.subject || 'Your message'}`)}`}>
 										<Mail className='mr-1.5 size-4' />
 										Reply
 									</Link>
