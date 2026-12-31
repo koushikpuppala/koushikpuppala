@@ -11,8 +11,8 @@
 	--field-bg: var(--surface);
 
 	/* The shared 8% alpha borders almost vanish on the glass panes, so the admin draws them a step stronger. */
-	--border: rgba(0, 0, 0, 0.14);
-	--border-strong: rgba(0, 0, 0, 0.26);
+	--border: rgba(0, 0, 0, 0.06);
+	--border-strong: rgba(0, 0, 0, 0.12);
 
 	/* Raw values live in :root so the dark theme can swap them; @theme inline lets the utilities follow. */
 	--overlay-shadow: 0 12px 32px -12px rgba(14, 16, 19, 0.25);
@@ -40,8 +40,8 @@
 
 .dark {
 	--input: #62666e;
-	--border: rgba(255, 255, 255, 0.16);
-	--border-strong: rgba(255, 255, 255, 0.28);
+	--border: rgba(255, 255, 255, 0.06);
+	--border-strong: rgba(255, 255, 255, 0.12);
 
 	--surface: rgba(17, 19, 23, 0.65);
 	--surface-strong: rgba(22, 25, 30, 0.8);
