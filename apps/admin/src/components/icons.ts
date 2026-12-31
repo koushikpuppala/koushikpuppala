@@ -34,6 +34,7 @@ export {
 	LuDownload as Download,
 	LuUpload as Upload,
 	LuSearch as Search,
+	LuLogIn as LogIn,
 	LuLogOut as LogOut,
 	LuSun as Sun,
 	LuMoon as Moon,

@@ -10,5 +10,5 @@ export const dashboardActions = {
 	media: <T>(signal?: AbortSignal) => adminFetch<T>('/api/v1/media?limit=1', { signal }),
 	count: <T>(path: string, signal?: AbortSignal) => adminFetch<T>(path, { signal }),
 	recentAudits: <T>(signal?: AbortSignal) =>
-		adminFetch<T>('/api/v1/audit-logs?limit=8', { signal }),
+		adminFetch<T>('/api/v1/audit-logs?limit=100', { signal }),
 }

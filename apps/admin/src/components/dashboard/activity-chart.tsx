@@ -44,7 +44,7 @@ export const ActivityChart = ({ block }: ActivityChartProps) => {
 				</p>
 			) : (
 				<>
-					<div role='img' aria-label={summary} className='flex min-h-32 flex-1'>
+					<div role='img' aria-label={summary} className='flex max-h-56 min-h-32 flex-1'>
 						<ol className='grid w-full grid-cols-14 gap-1 sm:gap-2'>
 							{days.map(day => (
 								<li

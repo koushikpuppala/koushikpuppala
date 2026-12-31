@@ -21,7 +21,7 @@ export const DashboardView = () => {
 	const everythingFailed = all.every(block => block.status === 'error' && block.data === null)
 
 	return (
-		<div className='space-y-5'>
+		<div className='flex min-h-full flex-col gap-5'>
 			<DashboardHero
 				blocks={blocks}
 				refreshing={all.some(block => block.refreshing)}
@@ -37,7 +37,7 @@ export const DashboardView = () => {
 
 			<KpiTiles blocks={blocks} />
 
-			<div className='grid gap-5 lg:grid-cols-12'>
+			<div className='grid flex-1 gap-5 lg:grid-cols-12'>
 				<div className='flex flex-col gap-5 lg:col-span-8'>
 					<InboxPanel inbox={blocks.inbox} contacts={blocks.contacts} />
 					<FinishList block={blocks.finish} />

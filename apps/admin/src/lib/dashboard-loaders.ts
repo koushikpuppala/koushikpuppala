@@ -110,7 +110,7 @@ export const loadAudits = async (signal: AbortSignal): Promise<FetchResult<Audit
 
 	if (!res.data || res.count === undefined) return fail(res)
 
-	return { data: { total: res.count, recent: toItems(res.data).slice(0, 8) }, error: null }
+	return { data: { total: res.count, recent: toItems(res.data) }, error: null }
 }
 
 export const loadHealth = async (signal: AbortSignal): Promise<FetchResult<HealthSnapshot>> => {

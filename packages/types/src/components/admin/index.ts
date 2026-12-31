@@ -691,6 +691,14 @@ export type ProjectTotals = { total: number; published: number }
 
 export type ContactSummary = { total: number; unread: number; recent: RecentContact[] }
 
+export type ChangeRow = {
+	id: string
+	action: string
+	title: string
+	detail: string
+	createdAt: string
+}
+
 export type AuditSummary = { total: number; recent: RecentAudit[] }
 
 export type HealthSnapshot = { health: HealthStatusData; checkedAt: Date }
