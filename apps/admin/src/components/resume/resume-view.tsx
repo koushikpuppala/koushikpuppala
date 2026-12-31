@@ -120,7 +120,7 @@ export const ResumeView = () => {
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
 			<EditorPanel title='Document'>
-				<div className='grid gap-4 sm:grid-cols-2'>
+				<div className='grid gap-6 sm:grid-cols-2'>
 					<Field id='resume-document-title' label='Document Title' required>
 						<Input
 							id='resume-document-title'

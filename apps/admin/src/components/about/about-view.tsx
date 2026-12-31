@@ -101,7 +101,7 @@ export const AboutView = () => {
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
 			<EditorPanel title='Heading and narrative'>
-				<div className='grid gap-4 sm:grid-cols-2'>
+				<div className='grid gap-6 sm:grid-cols-2'>
 					<Field id='about-heading-title' label='Heading Title' required>
 						<Input
 							id='about-heading-title'
@@ -138,7 +138,7 @@ export const AboutView = () => {
 				</Field>
 			</EditorPanel>
 
-			<div className='space-y-4'>
+			<div className='space-y-6'>
 				<EditorPanel title='Portrait'>
 					<MediaField
 						variant='large'
@@ -174,9 +174,9 @@ export const AboutView = () => {
 				</div>
 			</EditorPanel>
 
-			<div className='space-y-4'>
+			<div className='space-y-6'>
 				<EditorPanel title='Call to action'>
-					<div className='grid gap-4 sm:grid-cols-2'>
+					<div className='grid gap-6 sm:grid-cols-2'>
 						<Field id='about-cta-label' label='CTA Label'>
 							<Input
 								id='about-cta-label'

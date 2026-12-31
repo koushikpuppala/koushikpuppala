@@ -74,7 +74,7 @@ export const SingletonEditor = ({
 	const guard = useLeaveGuard(isDirty)
 
 	return (
-		<div className='w-full space-y-4'>
+		<div className='w-full space-y-6'>
 			<div className='border-border relative flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between'>
 				<div>
 					<div className='flex items-center gap-3'>
@@ -109,12 +109,12 @@ export const SingletonEditor = ({
 
 			{loading ? (
 				<LoadingRegion label={title}>
-					<div className='border-border bg-surface space-y-4 rounded-2xl border p-4 sm:p-5'>
+					<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 sm:p-8'>
 						{skeleton ?? <FormFieldsSkeleton rows={[2, 'tall', 2]} />}
 					</div>
 				</LoadingRegion>
 			) : (
-				<div className='grid items-start gap-4 lg:grid-cols-2'>{children}</div>
+				<div className='grid items-start gap-6 lg:grid-cols-2'>{children}</div>
 			)}
 
 			{isDirty && !loading && (

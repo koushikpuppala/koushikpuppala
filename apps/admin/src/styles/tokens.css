@@ -5,8 +5,9 @@
 	--eyebrow-tracking: 0.08em;
 	--mono-xs-size: 0.75rem;
 
-	/* The shared 12% alpha border is far under the 3:1 WCAG 2.2 asks for input boundaries. */
-	--input: #878c95;
+	/* Field outlines match the header search (12% alpha), softer than the 3:1 WCAG 2.2 asks for input
+	   boundaries; the keyboard focus ring still meets 3:1. */
+	--input: rgba(0, 0, 0, 0.12);
 	--outline-border: var(--input);
 
 	/* The shared 8% alpha borders are a little loud on flat panes, so the admin draws them softer. */
@@ -27,18 +28,18 @@
 	--card: #ffffff;
 	--popover: #ffffff;
 	--sidebar: #ffffff;
-	--field-bg: #f6f7f9;
+	--field-bg: var(--surface);
 
 	--shadow-signal: 0 0 #0000;
 	--shadow-glow: 0 0 #0000;
 }
 
 .dark {
-	--input: #5c6068;
+	--input: rgba(255, 255, 255, 0.12);
 	--border: rgba(255, 255, 255, 0.06);
 	--border-strong: rgba(255, 255, 255, 0.12);
 
-	/* Navy panes one step lighter than the page, with fields cut darker than the pane they sit in. */
+	/* Navy panes one step lighter than the page; fields fill from the pane they sit in. */
 	--background: #070b14;
 	--surface: #0f1526;
 	--surface-strong: #151c33;
@@ -49,7 +50,7 @@
 	--accent: #151c33;
 	--sidebar: #0b101e;
 	--sidebar-accent: #151c33;
-	--field-bg: #05080f;
+	--field-bg: var(--surface);
 
 	--shadow-signal: 0 0 #0000;
 	--shadow-glow: 0 0 #0000;
@@ -148,8 +149,8 @@
 	letter-spacing: normal;
 }
 
-/* Buttons are pills; text fields, textareas and the select and date buttons use the medium corner and are
-   cut darker than the pane they sit in. The size classes pick out the shared Button, Input and Select
+/* Buttons are pills; text fields, textareas and the select and date buttons use the medium corner and fill
+   from the pane like the header search. The size classes pick out the shared Button, Input and Select
    without touching them, so the client keeps its own shape. */
 button[class*='h-control-'],
 button[class*='size-control-'] {
@@ -158,7 +159,8 @@ button[class*='size-control-'] {
 
 input[class*='h-control-']:not([type='checkbox'], [type='radio'], [type='file']),
 textarea,
-button.field-control {
+button.field-control,
+.field-control {
 	border-radius: var(--radius-md);
 }
 

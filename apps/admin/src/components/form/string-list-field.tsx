@@ -53,7 +53,7 @@ export const StringListField = ({
 					{list.map((item, index) => (
 						<div
 							key={`${index}-${item}`}
-							className='border-border bg-surface-strong/50 text-body h-control-md flex items-center justify-between gap-2 rounded-xl border px-3.5'>
+							className='border-input bg-surface field-control text-body flex items-center justify-between gap-2 rounded-md border'>
 							<span>{item}</span>
 							<button
 								type='button'
@@ -66,7 +66,7 @@ export const StringListField = ({
 					))}
 				</div>
 			)}
-			<div className='flex gap-2'>
+			<div className='flex items-stretch gap-2'>
 				<Input
 					value={draft}
 					onChange={event => setDraft(event.target.value)}
@@ -79,7 +79,7 @@ export const StringListField = ({
 					placeholder={placeholder}
 					aria-label={placeholder}
 				/>
-				<Button type='button' variant='outline' onClick={add}>
+				<Button type='button' variant='outline' className='h-auto' onClick={add}>
 					Add
 				</Button>
 			</div>

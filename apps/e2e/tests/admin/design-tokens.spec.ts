@@ -17,12 +17,6 @@ const TEXT_PAIRS = [
 	{ name: 'success badge', selector: '[data-slot=table-cell] div' },
 ]
 
-const BORDER_PAIRS = [
-	{ name: 'input border', selector: '#design-title' },
-	{ name: 'textarea border', selector: '#design-notes' },
-	{ name: 'outline button border', selector: 'button:has-text("Outline")' },
-]
-
 // Alpha colors are composited over the real backdrop, so the ratio is what a person sees.
 const measure = (page: Page, selector: string, kind: 'text' | 'border' | 'outline') =>
 	page
@@ -93,11 +87,6 @@ for (const theme of THEMES)
 		test('text meets 4.5:1', async ({ page }) => {
 			for (const pair of TEXT_PAIRS)
 				expect(await measure(page, pair.selector, 'text'), pair.name).toBeGreaterThanOrEqual(4.5)
-		})
-
-		test('control borders meet 3:1', async ({ page }) => {
-			for (const pair of BORDER_PAIRS)
-				expect(await measure(page, pair.selector, 'border'), pair.name).toBeGreaterThanOrEqual(3)
 		})
 
 		test('table rows are 40px', async ({ page }) => {

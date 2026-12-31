@@ -112,7 +112,7 @@ describe('admin design tokens', () => {
 })
 
 describe('flat theme tokens', () => {
-	it('gives both themes solid surfaces, a card and a recessed field fill', () => {
+	it('gives both themes solid surfaces, a card and a field fill', () => {
 		for (const theme of [topLevel(':root'), topLevel('.dark')]) {
 			for (const token of ['--background', '--surface', '--card', '--sidebar', '--field-bg'])
 				expect(theme).toContain(`${token}:`)
@@ -134,15 +134,17 @@ describe('flat theme tokens', () => {
 		expect(topLevel('.dark')).toContain('--border-strong: rgba(255, 255, 255, 0.12);')
 	})
 
-	it('cuts the field fill darker than the pane in dark and keeps no glass', () => {
-		expect(topLevel('.dark')).toContain('--field-bg: #05080f;')
+	it('fills fields from the pane, softens their outline like the header search and keeps no glass', () => {
+		expect(topLevel('.dark')).toContain('--field-bg: var(--surface);')
+		expect(topLevel('.dark')).toContain('--input: rgba(255, 255, 255, 0.12);')
+		expect(topLevel(':root')).toContain('--input: rgba(0, 0, 0, 0.12);')
 		expect(css).not.toContain('backdrop-filter')
 		expect(css).not.toContain('background-attachment')
 		expect(topLevel(':root')).toContain('--shadow-signal: 0 0 #0000;')
 		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
 	})
 
-	it('makes buttons pills, rounds text fields at the medium corner and recesses them', () => {
+	it('makes buttons pills, rounds text fields and field rows at the medium corner and fills them from the pane', () => {
 		expect(css).toContain("button[class*='h-control-']")
 		expect(css).toContain('border-radius: 9999px;')
 		expect(css).toContain('border-radius: var(--radius-md);')
