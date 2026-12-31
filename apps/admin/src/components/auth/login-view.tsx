@@ -21,7 +21,7 @@ import googleMark from 'assets/google-mark.svg'
 const EMAIL_MESSAGE = 'Enter a valid email address.'
 const PASSWORD_MESSAGE = 'Enter your password.'
 
-const FIELD_CLASSES = 'h-control-lg rounded-md text-body'
+const FIELD_CLASSES = 'rounded-md text-body'
 
 export const LoginView = () => {
 	const { login, loginWithGoogle, recheck, loading, notice: contextNotice } = useAuth()
@@ -114,7 +114,7 @@ export const LoginView = () => {
 		<div className='split:grid-cols-2 grid min-h-screen'>
 			<BrandPanel />
 
-			<main className='flex items-center justify-center px-gutter py-10'>
+			<main className='px-gutter flex items-center justify-center py-10'>
 				<div className='border-border bg-surface shadow-overlay w-full max-w-md space-y-6 rounded-2xl border p-8'>
 					<div className='flex items-center gap-3.5'>
 						<LogoMark className='border-border size-12 rounded-lg border' />
@@ -135,9 +135,13 @@ export const LoginView = () => {
 						/>
 					) : null}
 
-					<form noValidate aria-busy={submitting !== null} onSubmit={handleSubmit} className='space-y-4'>
-						<div className='space-y-1.5'>
-							<Label htmlFor='email' className='text-body'>
+					<form
+						noValidate
+						aria-busy={submitting !== null}
+						onSubmit={handleSubmit}
+						className='space-y-6'>
+						<div className='space-y-2'>
+							<Label htmlFor='email' className='text-small'>
 								Email
 							</Label>
 							<Input
@@ -155,11 +159,13 @@ export const LoginView = () => {
 								aria-describedby={emailInvalid ? 'email-message' : undefined}
 								className={FIELD_CLASSES}
 							/>
-							{emailInvalid ? <FieldMessage id='email-message'>{EMAIL_MESSAGE}</FieldMessage> : null}
+							{emailInvalid ? (
+								<FieldMessage id='email-message'>{EMAIL_MESSAGE}</FieldMessage>
+							) : null}
 						</div>
 
-						<div className='space-y-1.5'>
-							<Label htmlFor='password' className='text-body'>
+						<div className='space-y-2'>
+							<Label htmlFor='password' className='text-small'>
 								Password
 							</Label>
 							<div className='relative'>
@@ -184,7 +190,7 @@ export const LoginView = () => {
 									aria-pressed={showPassword}
 									disabled={disabled}
 									onClick={() => setShowPassword(shown => !shown)}
-									className='text-muted-foreground size-control-lg absolute top-0 right-0 rounded-md'>
+									className='text-muted-foreground size-control-lg absolute inset-y-0 right-0 my-auto rounded-md'>
 									{showPassword ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
 								</Button>
 							</div>
