@@ -161,6 +161,25 @@ button[aria-haspopup='listbox'] {
 	background-color: var(--field-bg);
 }
 
+/* A pill curves away from its text, so the text gets more room on the left, unless an icon already set it. */
+input:not(
+	[type='checkbox'],
+	[type='radio'],
+	[type='file'],
+	[type='range'],
+	[class*='pl-'],
+	[class*='ps-']
+) {
+	padding-inline-start: 1.125rem;
+}
+
 textarea {
 	border-radius: 1rem;
+	padding-inline: 1.125rem;
+}
+
+/* Edge draws its own reveal and clear buttons inside the field next to the studio's eye button. */
+input::-ms-reveal,
+input::-ms-clear {
+	display: none;
 }

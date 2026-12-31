@@ -1,5 +1,6 @@
-// One line drawing for the sign in panel: a stack of page cards with a few small tiles around it,
-// resting on a ground line. Strokes use the neutral and accent tokens, so it follows both themes.
+// One line drawing for the sign in panel: a stack of three isometric slabs with a page on top, four small
+// tiles around it and a grid under it, resting on a ground line. Every point comes from one isometric
+// projection, so the edges line up. Strokes use the neutral and accent tokens, so it follows both themes.
 // The fills only hide lines behind a shape, and equal the panel surface in each theme.
 const PANEL_FILL = 'fill-surface-strong dark:fill-surface'
 
@@ -8,135 +9,194 @@ export const LoginIllustration = () => {
 		<svg
 			aria-hidden
 			focusable='false'
-			viewBox='0 0 590 460'
+			viewBox='0 0 600 460'
 			fill='none'
 			strokeWidth={1}
 			strokeLinecap='round'
 			strokeLinejoin='round'
 			className='h-auto w-full select-none'>
+			<g className='stroke-border-strong' opacity='0.55'>
+				<path
+					d='M275 186L75 286M337.5 217.2L137.5 317.2M400 248.5L200 348.5M462.5 279.8L262.5 379.8M525 311L325 411M275 186L525 311M225 211L475 336M175 236L425 361M125 261L375 386M75 286L325 411'
+					vectorEffect='non-scaling-stroke'
+				/>
+			</g>
+			<g className='stroke-input'>
+				<path d='M60 436h480M56 432v8M544 432v8' vectorEffect='non-scaling-stroke' />
+			</g>
 			<g className='stroke-border-strong' strokeDasharray='3 3'>
-				<path d='M112 178C145 170 185 200 225 210' vectorEffect='non-scaling-stroke' />
-				<path d='M125 310C160 310 190 285 235 275' vectorEffect='non-scaling-stroke' />
-				<path d='M370 200C420 185 455 195 480 180' vectorEffect='non-scaling-stroke' />
-				<path d='M385 270C420 280 445 285 475 305' vectorEffect='non-scaling-stroke' />
+				<path
+					d='M118 148L135 180M124 278L135 256M462 129L465 205M467 269L325 351'
+					vectorEffect='non-scaling-stroke'
+				/>
 			</g>
-
 			<g className='stroke-input'>
-				<path d='M75 95h10M80 90v10' vectorEffect='non-scaling-stroke' />
-				<path d='M495 90h10M500 85v10' vectorEffect='non-scaling-stroke' />
-				<path d='M525 240h8M529 236v8' vectorEffect='non-scaling-stroke' />
-				<path d='M68 238h8M72 234v8' vectorEffect='non-scaling-stroke' />
-				<circle cx='160' cy='85' r='2' vectorEffect='non-scaling-stroke' />
-				<circle cx='430' cy='75' r='2' vectorEffect='non-scaling-stroke' />
-				<circle cx='535' cy='380' r='2' vectorEffect='non-scaling-stroke' />
-				<circle cx='65' cy='385' r='2' vectorEffect='non-scaling-stroke' />
+				<path
+					d='M47 70h10M52 65v10M543 64h10M548 59v10M561 214h10M566 209v10M35 214h10M40 209v10'
+					vectorEffect='non-scaling-stroke'
+				/>
+				<circle cx='150' cy='64' r='2' vectorEffect='non-scaling-stroke' />
+				<circle cx='440' cy='52' r='2' vectorEffect='non-scaling-stroke' />
+				<circle cx='560' cy='396' r='2' vectorEffect='non-scaling-stroke' />
+				<circle cx='44' cy='396' r='2' vectorEffect='non-scaling-stroke' />
 			</g>
-
 			<g className='stroke-border-strong'>
-				<path d='M165 365l150 80M215 340l150 80M265 315l150 80' vectorEffect='non-scaling-stroke' />
-				<path d='M245 445l150-80M195 420l150-80M145 395l150-80' vectorEffect='non-scaling-stroke' />
-			</g>
-
-			<g className='stroke-input'>
-				<path d='M45 438h500M40 435v6M550 435v6' vectorEffect='non-scaling-stroke' />
-			</g>
-
-			<g className='stroke-border-strong' transform='translate(18 38)'>
 				<path
-					d='M190 260l175-90 105 55-175 90zM190 260l105 55v6l-105-55zM295 315l175-90v6l-175 90z'
+					d='M275 186L465 281L325 351L135 256z'
 					className={PANEL_FILL}
 					vectorEffect='non-scaling-stroke'
 				/>
-			</g>
-
-			<g className='stroke-border-strong' transform='translate(9 19)'>
 				<path
-					d='M190 240l175-90 105 55-175 90zM190 240l105 55v6l-105-55zM295 295l175-90v6l-175 90z'
+					d='M135 256L325 351L325 361L135 266z'
 					className={PANEL_FILL}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M225 235l85-43' strokeDasharray='2 2' vectorEffect='non-scaling-stroke' />
-			</g>
-
-			<g className='stroke-input'>
 				<path
-					d='M190 220l175-90 105 55-175 90zM190 220l105 55v6l-105-55zM295 275l175-90v6l-175 90z'
+					d='M465 281L325 351L325 361L465 291z'
 					className={PANEL_FILL}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M202 214l175-90' vectorEffect='non-scaling-stroke' />
-				<circle cx='220' cy='205' r='2.25' vectorEffect='non-scaling-stroke' />
-				<circle cx='228' cy='201' r='2.25' vectorEffect='non-scaling-stroke' />
-				<path d='M214 222l70-36v-16l-70 36z' vectorEffect='non-scaling-stroke' />
-				<path d='M220 230l58-30' vectorEffect='non-scaling-stroke' />
-				<path d='M300 178l70-36 40 21-70 36z' vectorEffect='non-scaling-stroke' />
-				<path d='M318 185l16-19 16 15 18-19 20 13' vectorEffect='non-scaling-stroke' />
 				<path
-					d='M240 252l30-15 12 6-30 15zM290 240l30-15 12 6-30 15zM340 228l30-15 12 6-30 15z'
-					className={PANEL_FILL}
+					d='M275 200L437 281L325 337L163 256z'
+					className={'stroke-border-strong'}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M298 240l16-8M348 228l16-8' vectorEffect='non-scaling-stroke' />
 			</g>
-
 			<g className='stroke-border-strong'>
-				<path d='M220 236l45-23M220 242l30-15' vectorEffect='non-scaling-stroke' />
+				<path
+					d='M275 148L465 243L325 313L135 218z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M135 218L325 313L325 323L135 228z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M465 243L325 313L325 323L465 253z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M271 168L425 245M255 176L367 232M239 184L381 255'
+					className={'stroke-border-strong'}
+					vectorEffect='non-scaling-stroke'
+				/>
 			</g>
-
+			<g className='stroke-input'>
+				<path
+					d='M275 110L465 205L325 275L135 180z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M135 180L325 275L325 285L135 190z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M465 205L325 275L325 285L465 215z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path d='M275 124L437 205L419 214L257 133z' vectorEffect='non-scaling-stroke' />
+				<circle cx='276' cy='133.5' r='1.8' vectorEffect='non-scaling-stroke' />
+				<circle cx='284' cy='137.5' r='1.8' vectorEffect='non-scaling-stroke' />
+				<circle cx='292' cy='141.5' r='1.8' vectorEffect='non-scaling-stroke' />
+				<path d='M245 139L327 180L259 214L177 173z' vectorEffect='non-scaling-stroke' />
+				<path d='M193 173L237 169L237 183L283 178L265 203' vectorEffect='non-scaling-stroke' />
+				<path
+					d='M337 185L407 220L395 226L325 191z'
+					className={'stroke-border-strong'}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M313 197L367 224M301 203L341 223M289 209L337 233'
+					className={'stroke-border-strong'}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path
+					d='M277 215L311 232L297 239L263 222z'
+					className={PANEL_FILL}
+					vectorEffect='non-scaling-stroke'
+				/>
+				<path d='M321 237L347 250L333 257L307 244z' vectorEffect='non-scaling-stroke' />
+			</g>
 			<g className='stroke-signal'>
-				<circle cx='212' cy='209' r='2.25' vectorEffect='non-scaling-stroke' />
-				<path d='M244 193l76-39' vectorEffect='non-scaling-stroke' />
-				<circle cx='360' cy='154' r='3.5' vectorEffect='non-scaling-stroke' />
-				<path d='M248 252l16-8' vectorEffect='non-scaling-stroke' />
+				<path d='M322 156.5L412 201.5' vectorEffect='non-scaling-stroke' />
+				<circle cx='305' cy='177' r='3' vectorEffect='non-scaling-stroke' />
+				<path d='M276 221.5L296 231.5' vectorEffect='non-scaling-stroke' />
 			</g>
-
-			<g transform='translate(68 140)'>
+			<g>
 				<path
-					d='M0 48l56-29 30 16-56 29zM56 19l-10 5 12 6z'
+					d='M62 120L118 148L80 167L24 139z'
 					className={`stroke-input ${PANEL_FILL}`}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M14 50l40-20' className='stroke-input' vectorEffect='non-scaling-stroke' />
-				<path
-					d='M16 55l44-22M18 60l30-15'
-					className='stroke-border-strong'
-					vectorEffect='non-scaling-stroke'
-				/>
-				<path d='M12 44l26-14' className='stroke-signal' vectorEffect='non-scaling-stroke' />
+				<g className='stroke-input'>
+					<path
+						d='M46 138L82 156'
+						className={'stroke-border-strong'}
+						vectorEffect='non-scaling-stroke'
+					/>
+					<path
+						d='M54 134L80 147'
+						className={'stroke-border-strong'}
+						vectorEffect='non-scaling-stroke'
+					/>
+				</g>
+				<g className='stroke-signal'>
+					<path d='M62 130L82 140' vectorEffect='non-scaling-stroke' />
+				</g>
 			</g>
-
-			<g transform='translate(74 280)'>
+			<g>
 				<path
-					d='M0 32l54-28 28 15-54 28z'
+					d='M64 250L124 280L84 300L24 270z'
 					className={`stroke-input ${PANEL_FILL}`}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M0 32l41-5 41-8' className='stroke-input' vectorEffect='non-scaling-stroke' />
-				<path d='M41 27l-13 20' className='stroke-border-strong' vectorEffect='non-scaling-stroke' />
-				<circle cx='70' cy='12' r='3.5' className='stroke-signal' vectorEffect='non-scaling-stroke' />
+				<g className='stroke-input'>
+					<path
+						d='M64 250L74 275L124 280'
+						className={'stroke-input'}
+						vectorEffect='non-scaling-stroke'
+					/>
+				</g>
+				<g className='stroke-signal'>
+					<circle cx='86' cy='291' r='3' vectorEffect='non-scaling-stroke' />
+				</g>
 			</g>
-
-			<g transform='translate(442 148)'>
+			<g>
 				<path
-					d='M0 34l58-30 32 16-58 30z'
+					d='M500 110L560 140L522 159L462 129z'
 					className={`stroke-input ${PANEL_FILL}`}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path d='M15 36l23-16 16 10 18-12 8 6' className='stroke-input' vectorEffect='non-scaling-stroke' />
-				<circle cx='34' cy='16' r='3' className='stroke-signal' vectorEffect='non-scaling-stroke' />
+				<g className='stroke-input'>
+					<path
+						d='M478 129L502 129L506 137L532 136L530 147'
+						className={'stroke-input'}
+						vectorEffect='non-scaling-stroke'
+					/>
+				</g>
+				<g className='stroke-signal'>
+					<circle cx='532' cy='136' r='2.5' vectorEffect='non-scaling-stroke' />
+				</g>
 			</g>
-
-			<g transform='translate(438 288)'>
+			<g>
 				<path
-					d='M0 26l60-26 32 16-60 26z'
+					d='M505 250L567 281L527 301L465 270z'
 					className={`stroke-input ${PANEL_FILL}`}
 					vectorEffect='non-scaling-stroke'
 				/>
-				<path
-					d='M15 25l17-7 6-10 8 20 8-16 8 5 14-7'
-					className='stroke-signal'
-					vectorEffect='non-scaling-stroke'
-				/>
+				<g className='stroke-input'></g>
+				<g className='stroke-signal'>
+					<path
+						d='M491 263L503 269L521 266L505 282L529 278L533 284L541 288'
+						vectorEffect='non-scaling-stroke'
+					/>
+				</g>
 			</g>
 		</svg>
 	)
