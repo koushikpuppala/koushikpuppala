@@ -1,5 +1,5 @@
 :root {
-	--radius: 0.5rem;
+	--radius: 0.75rem;
 
 	--eyebrow-size: 0.75rem;
 	--eyebrow-tracking: 0.08em;
@@ -8,9 +8,8 @@
 	/* The shared 12% alpha border is far under the 3:1 WCAG 2.2 asks for input boundaries. */
 	--input: #878c95;
 	--outline-border: var(--input);
-	--field-bg: var(--surface);
 
-	/* The shared 8% alpha borders almost vanish on the glass panes, so the admin draws them a step stronger. */
+	/* The shared 8% alpha borders are a little loud on flat panes, so the admin draws them softer. */
 	--border: rgba(0, 0, 0, 0.06);
 	--border-strong: rgba(0, 0, 0, 0.12);
 
@@ -20,38 +19,38 @@
 	--duration-fast-raw: 120ms;
 	--duration-base-raw: 180ms;
 
-	/* Glass theme: the palette is the client's (packages/ui/style.css), so background, text, borders,
-	   input borders and the signal red are not set here. Only the surface fills become translucent
-	   versions of the client's own surface colors, so they blur the canvas behind them. */
-	--surface: rgba(255, 255, 255, 0.7);
-	--surface-strong: rgba(255, 255, 255, 0.85);
-	--sidebar: rgba(255, 255, 255, 0.6);
+	/* Flat theme: solid white panes on a pale page. Only the surfaces and fields differ from the client's
+	   palette; text, the signal red and the focus ring stay the client's. */
+	--background: #f7f8fa;
+	--surface: #ffffff;
+	--surface-strong: #f1f3f6;
+	--card: #ffffff;
+	--popover: #ffffff;
+	--sidebar: #ffffff;
+	--field-bg: #f6f7f9;
 
-	--glass-blur: 24px;
-	--glass-blur-raised: 32px;
-	--glass-raised: rgba(255, 255, 255, 0.88);
-	--glass-highlight: rgba(255, 255, 255, 0.9);
-
-	--light-warm: rgba(225, 29, 72, 0.1);
-	--light-lift: rgba(255, 255, 255, 0.7);
 	--shadow-signal: 0 0 #0000;
 	--shadow-glow: 0 0 #0000;
 }
 
 .dark {
-	--input: #62666e;
+	--input: #5c6068;
 	--border: rgba(255, 255, 255, 0.06);
 	--border-strong: rgba(255, 255, 255, 0.12);
 
-	--surface: rgba(17, 19, 23, 0.65);
-	--surface-strong: rgba(22, 25, 30, 0.8);
-	--sidebar: rgba(13, 14, 18, 0.6);
+	/* Navy panes one step lighter than the page, with fields cut darker than the pane they sit in. */
+	--background: #070b14;
+	--surface: #0f1526;
+	--surface-strong: #151c33;
+	--card: #0f1526;
+	--popover: #151c33;
+	--secondary: #151c33;
+	--muted: #151c33;
+	--accent: #151c33;
+	--sidebar: #0b101e;
+	--sidebar-accent: #151c33;
+	--field-bg: #05080f;
 
-	--glass-raised: rgba(22, 25, 30, 0.86);
-	--glass-highlight: rgba(255, 255, 255, 0.1);
-
-	--light-warm: rgba(255, 51, 102, 0.12);
-	--light-lift: rgba(255, 255, 255, 0.04);
 	--shadow-signal: 0 0 #0000;
 	--shadow-glow: 0 0 #0000;
 
@@ -137,16 +136,6 @@
 	z-index: 60;
 }
 
-/* One warm light from the top left and a faint lift at the bottom edge, fixed to the viewport so
-   the glass has something to blur while the main area scrolls. */
-body {
-	background-image:
-		radial-gradient(60rem 42rem at 6% -8%, var(--light-warm), transparent 70%),
-		radial-gradient(70rem 26rem at 55% 118%, var(--light-lift), transparent 70%);
-	background-attachment: fixed;
-	background-repeat: no-repeat;
-}
-
 /* The studio reads in sentence case: capitals and wide tracking on labels are neutralised here
    instead of in every component. */
 .uppercase {
@@ -159,46 +148,19 @@ body {
 	letter-spacing: normal;
 }
 
-/* Form controls keep their own fill so text fields stay legible; everything else that paints a
-   surface or sidebar fill blurs what is behind it. */
-:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']):not(
-	input,
-	select,
-	textarea,
-	button
-) {
-	backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+/* Controls are pills, and text fields are cut darker than the pane they sit in. The size classes pick
+   out the shared Button, Input and Select without touching them, so the client keeps its own shape. */
+:is(input, button)[class*='h-control-']:not([type='checkbox'], [type='radio'], [type='file']),
+button[class*='size-control-'] {
+	border-radius: 9999px;
 }
 
-/* A surface that also casts the overlay shadow is a menu, dialog or drawer: a brighter, blurrier pane. */
-:is([class~='bg-surface'], [class~='bg-sidebar'])[class~='shadow-overlay'] {
-	background-color: var(--glass-raised);
-	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+textarea,
+button[aria-haspopup='listbox'] {
+	background-color: var(--field-bg);
 }
 
-@utility glass-raised {
-	background-color: var(--glass-raised);
-	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
-}
-
-/* Solid panes for people who ask for less transparency, and for browsers without backdrop blur. */
-@media (prefers-reduced-transparency: reduce) {
-	:root {
-		--surface: #ffffff;
-		--surface-strong: #eff1f4;
-		--sidebar: #ffffff;
-		--glass-raised: #ffffff;
-	}
-
-	.dark {
-		--surface: #111317;
-		--surface-strong: #16191e;
-		--sidebar: #0d0e12;
-		--glass-raised: #16191e;
-	}
-
-	:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']) {
-		backdrop-filter: none;
-	}
+textarea {
+	border-radius: 1rem;
 }
