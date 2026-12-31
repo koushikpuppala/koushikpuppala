@@ -30,12 +30,14 @@ env:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   tag:
     name: Pick image tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       version: ${{ steps.version.outputs.version }}
@@ -131,6 +133,9 @@ jobs:
     name: Build client
     needs: [tag]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: Checkout Repository
