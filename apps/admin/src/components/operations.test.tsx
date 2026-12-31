@@ -752,7 +752,7 @@ describe('DashboardView', () => {
 				const filter = new URL(request.url).searchParams.get('isPublished')
 
 				return ok({
-					items: [],
+					items: filter === 'false' && drafts > 0 ? [{ id: 'p9', title: 'Draft Project' }] : [],
 					pagination: { total: filter === 'false' ? drafts : filter ? published : 5 },
 				})
 			}),
@@ -809,6 +809,17 @@ describe('DashboardView', () => {
 				),
 			),
 			http.get(`${API}/api/health`, () => ok(health)),
+			http.get(`${API}/api/v1/api-metrics/stats`, () =>
+				ok({
+					totalRequests: 200,
+					avgDurationMs: 12,
+					minDurationMs: 1,
+					maxDurationMs: 90,
+					statusBreakdown: { '2xx': 190, '3xx': 0, '4xx': 8, '5xx': 2 },
+					topEndpoints: [],
+				}),
+			),
+			http.get(`${API}/api/v1/api-metrics`, () => ok({ items: [], pagination: { total: 37 } })),
 			...['home', 'about', 'resume'].map(name =>
 				http.get(`${API}/api/v1/${name}`, () =>
 					ok({
@@ -843,33 +854,43 @@ describe('DashboardView', () => {
 		).toBeInTheDocument()
 	})
 
-	it('lists what needs attention and links each item to where it is fixed', async () => {
+	it('shows outages, the waiting inbox and the drafts to finish, each linked to where it is fixed', async () => {
 		serve({ health: unhealthy })
 		render(<DashboardView />)
 
 		const strip = await screen.findByRole('region', { name: 'Needs your attention' })
 
-		expect(await within(strip).findByRole('link', { name: '2 unread messages' })).toHaveAttribute(
-			'href',
-			'/messages',
-		)
-		expect(within(strip).getByRole('link', { name: '3 unpublished drafts' })).toHaveAttribute(
-			'href',
-			'/content/projects',
-		)
-		expect(within(strip).getByRole('link', { name: 'Redis is down' })).toHaveAttribute(
+		expect(await within(strip).findByRole('link', { name: 'Redis is down' })).toHaveAttribute(
 			'href',
 			'/api-metrics',
 		)
+		expect(await screen.findByRole('link', { name: 'Open inbox (2 unread)' })).toHaveAttribute(
+			'href',
+			'/messages',
+		)
+		expect(await screen.findByRole('link', { name: /Draft Project/ })).toHaveAttribute(
+			'href',
+			'/content/projects?edit=p9',
+		)
 	})
 
-	it('shows the quiet line only when everything loaded and nothing needs attention', async () => {
+	it('shows the all clear line only when everything loaded and nothing needs attention', async () => {
 		serve({ unread: 0, drafts: 0 })
 		render(<DashboardView />)
 
 		expect(
-			await screen.findByText('Nothing needs your attention', {}, { timeout: 3000 }),
+			await screen.findByText(/Everything is up to date\./, {}, { timeout: 3000 }),
 		).toBeInTheDocument()
+		expect(screen.queryByRole('region', { name: 'Needs your attention' })).not.toBeInTheDocument()
+	})
+
+	it('shows traffic from the metrics endpoints', async () => {
+		serve()
+		render(<DashboardView />)
+
+		expect(await screen.findByText('37')).toBeInTheDocument()
+		expect(screen.getByText('5%')).toBeInTheDocument()
+		expect(screen.getByText('12ms')).toBeInTheDocument()
 	})
 
 	it('fails one block without touching the others, and retries only that block', async () => {
@@ -878,19 +899,15 @@ describe('DashboardView', () => {
 
 		expect(await screen.findByText("Couldn't load messages")).toBeInTheDocument()
 		expect(await screen.findByText('3 published')).toBeInTheDocument()
-		expect(screen.getByText('Messages unavailable')).toBeInTheDocument()
-		expect(screen.queryByText('Nothing needs your attention')).not.toBeInTheDocument()
 
 		const paths: string[] = []
 		server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname))
 		serve()
 		await userEvent.click(
-			within(screen.getByRole('region', { name: 'Recent messages' })).getByRole('button', {
-				name: 'Retry',
-			}),
+			within(screen.getByRole('region', { name: 'Inbox' })).getByRole('button', { name: 'Retry' }),
 		)
 
-		expect(await screen.findByText('2 unread')).toBeInTheDocument()
+		expect(await screen.findByText('Grace')).toBeInTheDocument()
 		expect(paths).toEqual(['/api/v1/contacts'])
 		server.events.removeAllListeners()
 	})

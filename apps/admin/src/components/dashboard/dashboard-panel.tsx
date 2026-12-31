@@ -20,8 +20,8 @@ export const DashboardPanel = ({
 		<section
 			aria-labelledby={titleId}
 			aria-busy={refreshing}
-			className='border-border bg-surface h-full rounded-md border p-6'>
-			<header className='border-border flex items-center justify-between gap-3 border-b pb-4'>
+			className='border-border bg-surface rounded-md border p-5'>
+			<header className='border-border flex items-center justify-between gap-3 border-b pb-3'>
 				<div className='text-muted-foreground flex items-center gap-2'>
 					{icon}
 					<h2 id={titleId} className='text-subheading text-foreground'>
@@ -31,7 +31,7 @@ export const DashboardPanel = ({
 				{action}
 			</header>
 
-			<div className='pt-4'>
+			<div className='pt-3'>
 				{status === 'loading' ? (
 					skeleton
 				) : status === 'error' ? (

@@ -705,36 +705,44 @@ export type ActivityDay = {
 	messages: number
 }
 
-export type SiteSnapshot = {
-	title: string
-	subtitle: string
-	imageUrl: string | null
-	updatedAt: string | null
+export type InboxMessage = Pick<
+	ContactMessage,
+	'id' | 'name' | 'email' | 'subject' | 'createdAt' | 'status' | 'priority'
+>
+
+export type FinishItem = {
+	id: string
+	label: string
+	detail: string
+	href: string
+	tone: 'draft' | 'empty'
 }
 
-export type CompletenessSection = { id: string; label: string; href: string; done: boolean }
+export type FinishState = { items: FinishItem[]; more: number }
 
-export type Milestone = { id: string; label: string; detail: string }
+export type TitledRecord = { id: string } & Record<string, unknown>
 
-export type MilestoneInput = {
-	published: number
-	messages: number
-	changes: number
-	since: string | null
-	now: Date
-}
+export type FreshnessProject = { id: string; title: string; updatedAt?: string }
+
+export type UpdatedAtSource = { updatedAt?: Date | string } | null | undefined
+
+export type FreshnessItem = { id: string; label: string; href: string; updatedAt: string | null }
+
+// `total` and `errorRate` and `avgMs` cover everything the API has recorded, `last24h` only the last day.
+export type TrafficSnapshot = { last24h: number; total: number; errorRate: number; avgMs: number }
 
 export type DashboardBlocks = {
 	projects: DashboardBlock<ProjectTotals>
 	contacts: DashboardBlock<ContactSummary>
+	inbox: DashboardBlock<InboxMessage[]>
 	media: DashboardBlock<number>
 	drafts: DashboardBlock<number>
 	audits: DashboardBlock<AuditSummary>
 	health: DashboardBlock<HealthSnapshot>
+	traffic: DashboardBlock<TrafficSnapshot>
 	activity: DashboardBlock<ActivityDay[]>
-	site: DashboardBlock<SiteSnapshot | null>
-	completeness: DashboardBlock<CompletenessSection[]>
-	since: DashboardBlock<string | null>
+	finish: DashboardBlock<FinishState>
+	freshness: DashboardBlock<FreshnessItem[]>
 }
 
 export type AttentionItem = {
@@ -776,18 +784,7 @@ export type KpiTileProps = {
 
 export type SparklineProps = { values: number[]; label: string }
 
-export type ProgressRingProps = { value: number; label: string }
-
 export type ActivityChartProps = { block: DashboardBlock<ActivityDay[]> }
-
-export type SiteCardProps = {
-	site: DashboardBlock<SiteSnapshot | null>
-	projects: DashboardBlock<ProjectTotals>
-}
-
-export type CompletenessCardProps = { block: DashboardBlock<CompletenessSection[]> }
-
-export type MilestonesCardProps = { blocks: DashboardBlocks }
 
 export type DashboardPanelProps = {
 	title: string
@@ -804,11 +801,23 @@ export type DashboardPanelProps = {
 
 export type AttentionStripProps = { state: AttentionState }
 
-export type RecentInquiriesProps = { block: DashboardBlock<ContactSummary> }
+export type InboxPanelProps = {
+	inbox: DashboardBlock<InboxMessage[]>
+	contacts: DashboardBlock<ContactSummary>
+}
+
+export type FinishListProps = { block: DashboardBlock<FinishState> }
+
+export type FreshnessPanelProps = { block: DashboardBlock<FreshnessItem[]> }
 
 export type RecentMutationsProps = { block: DashboardBlock<AuditSummary> }
 
-export type HealthPanelProps = { block: DashboardBlock<HealthSnapshot> }
+export type TrafficStatProps = { label: string; value: string; alert?: boolean }
+
+export type HealthPanelProps = {
+	block: DashboardBlock<HealthSnapshot>
+	traffic: DashboardBlock<TrafficSnapshot>
+}
 
 export type HealthRowsProps = {
 	api: boolean | null

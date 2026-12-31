@@ -16,42 +16,34 @@ export const DashboardHero = ({ blocks, refreshing, onRefresh }: DashboardHeroPr
 	const now = new Date()
 	const { greeting, name } = greetingParts(now, user?.displayName, user?.email)
 	const attention = buildAttention(blocks)
-	const imageUrl = blocks.site.data?.imageUrl ?? user?.avatarUrl ?? null
+	const outages = attention.items.filter(item => item.tone === 'destructive')
 
 	return (
-		<header className='border-border bg-surface relative overflow-hidden rounded-md border p-6'>
-			<div
-				aria-hidden
-				className='bg-signal/10 pointer-events-none absolute -top-24 -right-16 size-72 rounded-full'
-			/>
-
-			<div className='relative flex flex-wrap items-start justify-between gap-6'>
+		<header className='border-border bg-surface rounded-md border px-5 py-4'>
+			<div className='flex flex-wrap items-center justify-between gap-4'>
 				<div className='flex min-w-0 items-center gap-4'>
-					<div className='bg-surface-strong border-border text-subheading text-foreground relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border font-semibold'>
+					<div className='bg-surface-strong border-border text-subheading text-foreground relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border font-semibold'>
 						{name.charAt(0).toUpperCase()}
-						{imageUrl ? (
+						{user?.avatarUrl ? (
 							<Image
-								src={imageUrl}
+								src={user.avatarUrl}
 								alt=''
 								fill
-								sizes='64px'
+								sizes='48px'
 								className='object-cover'
 								onError={hideBrokenImage}
 							/>
 						) : null}
 					</div>
 					<div className='min-w-0'>
-						<p className='text-small text-muted-foreground'>
-							{now.toLocaleDateString('en-US', {
-								weekday: 'long',
-								month: 'long',
-								day: 'numeric',
-							})}
-						</p>
 						<h1 className='text-headline text-foreground break-words'>
 							{greeting}, {name}
 						</h1>
-						<p className='text-body text-muted-foreground mt-1'>{summaryLine(attention)}</p>
+						<p className='text-small text-muted-foreground'>
+							{now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+							{' · '}
+							{summaryLine(attention)}
+						</p>
 					</div>
 				</div>
 
@@ -75,9 +67,11 @@ export const DashboardHero = ({ blocks, refreshing, onRefresh }: DashboardHeroPr
 				</div>
 			</div>
 
-			<div className='relative mt-5'>
-				<AttentionStrip state={attention} />
-			</div>
+			{outages.length > 0 ? (
+				<div className='mt-3'>
+					<AttentionStrip state={{ ...attention, items: outages, unavailable: [], clear: false }} />
+				</div>
+			) : null}
 		</header>
 	)
 }

@@ -7,14 +7,15 @@ import { useLatestRequest } from 'lib/use-server-list'
 import {
 	loadActivity,
 	loadAudits,
-	loadCompleteness,
+	loadFinish,
+	loadFreshness,
+	loadInbox,
 	loadContacts,
 	loadDrafts,
 	loadHealth,
 	loadMedia,
 	loadProjects,
-	loadSince,
-	loadSite,
+	loadTraffic,
 } from 'lib/dashboard-loaders'
 
 export const useDashboardBlock = <T>(
@@ -60,7 +61,8 @@ export const useDashboardBlocks = (): DashboardBlocks => ({
 	audits: useDashboardBlock(loadAudits),
 	health: useDashboardBlock(loadHealth),
 	activity: useDashboardBlock(loadActivity),
-	site: useDashboardBlock(loadSite),
-	completeness: useDashboardBlock(loadCompleteness),
-	since: useDashboardBlock(loadSince),
+	inbox: useDashboardBlock(loadInbox),
+	traffic: useDashboardBlock(loadTraffic),
+	finish: useDashboardBlock(loadFinish),
+	freshness: useDashboardBlock(loadFreshness),
 })

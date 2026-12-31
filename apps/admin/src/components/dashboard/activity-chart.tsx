@@ -36,14 +36,14 @@ export const ActivityChart = ({ block }: ActivityChartProps) => {
 			refreshing={block.refreshing}
 			errorLabel="Couldn't load activity"
 			onRetry={block.reload}
-			skeleton={<Skeleton className='h-48 w-full' />}>
+			skeleton={<Skeleton className='h-32 w-full' />}>
 			{max === 0 ? (
 				<p className='text-small text-muted-foreground py-10 text-center'>
 					No changes or messages in the last {days.length} days
 				</p>
 			) : (
 				<>
-					<div role='img' aria-label={summary} className='h-48'>
+					<div role='img' aria-label={summary} className='h-32'>
 						<ol className='grid h-full grid-cols-14 items-end gap-1 sm:gap-2'>
 							{days.map(day => (
 								<li

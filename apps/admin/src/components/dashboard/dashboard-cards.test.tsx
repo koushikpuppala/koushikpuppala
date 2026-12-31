@@ -2,7 +2,9 @@ import type { ActivityDay, DashboardBlock } from 'types/components/admin'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ActivityChart } from 'components/dashboard/activity-chart'
-import { CompletenessCard } from 'components/dashboard/completeness-card'
+import { FinishList } from 'components/dashboard/finish-list'
+import { FreshnessPanel } from 'components/dashboard/freshness-panel'
+import { InboxPanel } from 'components/dashboard/inbox-panel'
 import { KpiTile } from 'components/dashboard/kpi-tile'
 
 const block = <T,>(
@@ -54,23 +56,103 @@ describe('ActivityChart', () => {
 	})
 })
 
-describe('CompletenessCard', () => {
-	it('shows the share and links the sections still to finish', () => {
+describe('InboxPanel', () => {
+	const contacts = block({ total: 3, unread: 1, recent: [] })
+
+	it('lists unread messages with how long each has waited', () => {
 		render(
-			<CompletenessCard
-				block={block([
-					{ id: 'home', label: 'Home page', href: '/content/home', done: true },
-					{ id: 'about', label: 'About page', href: '/content/about', done: false },
+			<InboxPanel
+				contacts={contacts}
+				inbox={block([
+					{
+						id: 'm1',
+						name: 'Grace',
+						email: 'g@example.test',
+						subject: 'Hello',
+						status: 'UNREAD',
+						priority: 'URGENT',
+						createdAt: '2020-01-01T00:00:00.000Z',
+					},
 				])}
 			/>,
 		)
 
-		expect(screen.getByRole('img', { name: '1 of 2 sections published' })).toBeInTheDocument()
-		expect(screen.getByRole('link', { name: /About page, not published yet/ })).toHaveAttribute(
-			'href',
-			'/content/about',
+		expect(screen.getByRole('link', { name: /Grace/ })).toHaveAttribute('href', '/messages?id=m1')
+		expect(screen.getByText('URGENT')).toBeInTheDocument()
+		expect(screen.getByText(/^Waiting /)).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: 'Open inbox (1 unread)' })).toBeInTheDocument()
+	})
+
+	it('says the inbox is clear when nothing is unread', () => {
+		render(<InboxPanel contacts={block({ total: 0, unread: 0, recent: [] })} inbox={block([])} />)
+
+		expect(screen.getByText('Inbox is clear')).toBeInTheDocument()
+		expect(screen.getByText('No messages yet')).toBeInTheDocument()
+	})
+})
+
+describe('FinishList', () => {
+	it('links each draft and gap to where it is fixed', () => {
+		render(
+			<FinishList
+				block={block({
+					more: 2,
+					items: [
+						{
+							id: 'd1',
+							label: 'SafeRideX',
+							detail: 'Draft project',
+							href: '/content/projects?edit=p1',
+							tone: 'draft',
+						},
+						{
+							id: 'e1',
+							label: 'Add your first skill',
+							detail: 'Nothing published yet',
+							href: '/content/services?new=1',
+							tone: 'empty',
+						},
+					],
+				})}
+			/>,
 		)
-		expect(screen.getByRole('link', { name: /Home page, published/ })).toBeInTheDocument()
+
+		expect(screen.getByRole('link', { name: /SafeRideX/ })).toHaveAttribute(
+			'href',
+			'/content/projects?edit=p1',
+		)
+		expect(screen.getByRole('link', { name: /Add your first skill/ })).toHaveAttribute(
+			'href',
+			'/content/services?new=1',
+		)
+		expect(screen.getByText('and 2 more')).toBeInTheDocument()
+	})
+
+	it('has nothing to finish when everything is published', () => {
+		render(<FinishList block={block({ items: [], more: 0 })} />)
+
+		expect(screen.getByText(/Everything is published/)).toBeInTheDocument()
+	})
+})
+
+describe('FreshnessPanel', () => {
+	it('shows when each piece of content was last updated and when it was never written', () => {
+		render(
+			<FreshnessPanel
+				block={block([
+					{
+						id: 'home',
+						label: 'Home page',
+						href: '/content/home',
+						updatedAt: '2020-01-01T00:00:00.000Z',
+					},
+					{ id: 'about', label: 'About page', href: '/content/about', updatedAt: null },
+				])}
+			/>,
+		)
+
+		expect(screen.getByRole('link', { name: /Home page/ })).toHaveAttribute('href', '/content/home')
+		expect(screen.getByText('Not written yet')).toBeInTheDocument()
 	})
 })
 

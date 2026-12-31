@@ -20,39 +20,41 @@ export const KpiTile = ({
 		<Link
 			href={href}
 			aria-label={`${label}: ${linkLabel}`}
-			className='border-border bg-surface hover:bg-accent focus-ring:outline-2 focus-ring:outline-offset-2 focus-ring:outline-signal-ink group flex h-full flex-col gap-3 rounded-md border p-6 transition-colors'>
-			<div className='flex items-center justify-between'>
-				<span className='text-body text-muted-foreground'>{label}</span>
-				<ArrowUpRight
-					aria-hidden
-					className='text-muted-foreground group-hover:text-signal-ink size-4 transition-colors'
-				/>
+			className='border-border bg-surface hover:bg-accent focus-ring:outline-2 focus-ring:outline-offset-2 focus-ring:outline-signal-ink group flex h-full items-center justify-between gap-3 rounded-md border px-4 py-3 transition-colors'>
+			<div className='min-w-0 space-y-0.5'>
+				<span className='text-small text-muted-foreground flex items-center gap-1'>
+					{label}
+					<ArrowUpRight
+						aria-hidden
+						className='group-hover:text-signal-ink size-3 transition-colors'
+					/>
+				</span>
+				<span className='text-headline text-foreground block font-semibold tabular-nums'>
+					{status === 'loading' ? (
+						<StatValueSkeleton />
+					) : status === 'ready' && value !== null ? (
+						value
+					) : (
+						<span className='text-small text-muted-foreground font-normal'>Unavailable</span>
+					)}
+				</span>
+				<span
+					className={classNames(
+						'text-caption block',
+						emphasis ? 'text-signal-ink font-medium' : 'text-muted-foreground',
+					)}>
+					{status === 'ready' ? detail : null}
+				</span>
 			</div>
 
-			<span className='text-headline text-foreground font-semibold tabular-nums'>
-				{status === 'loading' ? (
-					<StatValueSkeleton />
-				) : status === 'ready' && value !== null ? (
-					value
-				) : (
-					<span className='text-small text-muted-foreground font-normal'>Unavailable</span>
-				)}
-			</span>
-
-			<span
-				className={classNames(
-					'text-small',
-					emphasis ? 'text-signal-ink font-medium' : 'text-muted-foreground',
-				)}>
-				{status === 'ready' ? detail : null}
-			</span>
-
 			{status === 'ready' && trend && trend.length > 1 ? (
-				<Sparkline values={trend} label={`${label} over the last ${trend.length} days`} />
+				<div className='w-20 shrink-0'>
+					<Sparkline values={trend} label={`${label} over the last ${trend.length} days`} />
+				</div>
 			) : null}
 
 			{status === 'ready' && share !== undefined ? (
-				<div aria-hidden className='bg-border h-1.5 w-full overflow-hidden rounded-full'>
+				<div aria-hidden className='bg-border h-1.5 w-16 shrink-0 overflow-hidden rounded-full'>
 					<div className='bg-signal h-full rounded-full' style={{ width: `${share}%` }} />
 				</div>
 			) : null}

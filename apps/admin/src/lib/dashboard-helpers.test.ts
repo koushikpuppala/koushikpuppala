@@ -1,8 +1,7 @@
 import type { AttentionState } from 'types/components/admin'
 import { describe, expect, it } from 'vitest'
 import { dayRanges, daysBetween, emptyDays, peak, totalOf } from 'lib/activity-days'
-import { completionShare } from 'lib/dashboard-completeness'
-import { buildMilestones } from 'lib/dashboard-milestones'
+import { isStale } from 'lib/dashboard-freshness'
 import { summaryLine } from 'lib/dashboard-summary'
 import { firstName, greetingFor, greetingParts } from 'lib/greeting'
 
@@ -102,47 +101,13 @@ describe('summary line', () => {
 	})
 })
 
-describe('milestones', () => {
+describe('freshness', () => {
 	const now = new Date('2026-12-31T00:00:00Z')
 
-	it('only lists what the counts have earned', () => {
-		expect(buildMilestones({ published: 0, messages: 0, changes: 3, since: null, now })).toEqual([])
-
-		const earned = buildMilestones({
-			published: 1,
-			messages: 1,
-			changes: 120,
-			since: '2025-12-01T00:00:00Z',
-			now,
-		})
-
-		expect(earned.map(item => item.label)).toEqual([
-			'1 project live',
-			'First message received',
-			'120 edits',
-			'1 year of edits',
-		])
-	})
-
-	it('uses days under a year and skips a very new studio', () => {
-		const label = (since: string) =>
-			buildMilestones({ published: 0, messages: 0, changes: 0, since, now })[0]?.label
-
-		expect(label('2026-11-01T00:00:00Z')).toBe('60 days of edits')
-		expect(label('2026-12-20T00:00:00Z')).toBeUndefined()
-	})
-})
-
-describe('completion share', () => {
-	it('rounds the share of finished sections', () => {
-		const sections = ['a', 'b', 'c'].map((id, index) => ({
-			id,
-			label: id,
-			href: '/',
-			done: index < 2,
-		}))
-
-		expect(completionShare(sections)).toBe(67)
-		expect(completionShare([])).toBe(0)
+	it('flags content untouched for six months, and content never written', () => {
+		expect(isStale('2026-12-01T00:00:00Z', now)).toBe(false)
+		expect(isStale('2026-07-05T00:00:00Z', now)).toBe(false)
+		expect(isStale('2026-07-01T00:00:00Z', now)).toBe(true)
+		expect(isStale(null, now)).toBe(true)
 	})
 })

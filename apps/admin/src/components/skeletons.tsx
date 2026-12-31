@@ -140,35 +140,31 @@ const Page = ({ label, children }: LabelledProps) => (
 export const DashboardSkeleton = () => {
 	return (
 		<Page label='dashboard'>
-			<div className={classNames(CARD, 'flex items-center gap-4 p-6')}>
-				<Skeleton className='size-16 shrink-0 rounded-full' />
+			<div className={classNames(CARD, 'flex items-center gap-4 px-5 py-4')}>
+				<Skeleton className='size-12 shrink-0 rounded-full' />
 				<div className='w-full space-y-2'>
-					<Skeleton className='h-4 w-32' />
-					<Skeleton className='h-7 w-72 max-w-full' />
-					<Skeleton className='h-4 w-56 max-w-full' />
+					<Skeleton className='h-6 w-64 max-w-full' />
+					<Skeleton className='h-4 w-80 max-w-full' />
 				</div>
 			</div>
 			<StatCardsSkeleton className='grid-cols-2 lg:grid-cols-4' />
-			<div className={classNames(CARD, 'space-y-4 p-6')}>
-				<Skeleton className='h-5 w-24' />
-				<Skeleton className='h-48 w-full' />
-			</div>
-			<div className='grid gap-6 lg:grid-cols-12'>
-				{[5, 4, 3, 7, 5].map((span, index) => (
-					<div
-						key={`card-${index}`}
-						className={classNames(
-							CARD,
-							'space-y-3 p-6',
-							span === 5 && 'lg:col-span-5',
-							span === 4 && 'lg:col-span-4',
-							span === 3 && 'lg:col-span-3',
-							span === 7 && 'lg:col-span-7',
-						)}>
-						<Skeleton className='h-5 w-40' />
-						<SkeletonText lines={4} />
-					</div>
-				))}
+			<div className='grid items-start gap-5 lg:grid-cols-12'>
+				<div className='space-y-5 lg:col-span-8'>
+					{[4, 4].map((lines, index) => (
+						<div key={`main-${index}`} className={classNames(CARD, 'space-y-3 p-5')}>
+							<Skeleton className='h-5 w-40' />
+							<SkeletonText lines={lines} />
+						</div>
+					))}
+				</div>
+				<div className='space-y-5 lg:col-span-4'>
+					{[4, 4].map((lines, index) => (
+						<div key={`side-${index}`} className={classNames(CARD, 'space-y-3 p-5')}>
+							<Skeleton className='h-5 w-40' />
+							<SkeletonText lines={lines} />
+						</div>
+					))}
+				</div>
 			</div>
 		</Page>
 	)
