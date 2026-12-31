@@ -464,7 +464,6 @@ export type FieldProps = {
 	label: string
 	required?: boolean
 	error?: string
-	variant?: 'form' | 'editor'
 	className?: string
 	children: ReactNode
 }

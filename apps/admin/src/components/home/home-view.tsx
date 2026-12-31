@@ -87,7 +87,6 @@ export const HomeView = () => {
 			<EditorPanel title='Hero'>
 				<div className='grid gap-6 sm:grid-cols-3'>
 					<Field
-						variant='editor'
 						id='home-title'
 						label='Hero Display Name / Title'
 						required
@@ -100,7 +99,7 @@ export const HomeView = () => {
 							placeholder='e.g. KOUSHIK PUPPALA'
 						/>
 					</Field>
-					<Field variant='editor' id='home-separator' label='Status Separator'>
+					<Field id='home-separator' label='Status Separator'>
 						<Input
 							id='home-separator'
 							value={content.separator ?? '|'}
@@ -117,10 +116,7 @@ export const HomeView = () => {
 					placeholder='Add a new role subtitle…'
 				/>
 
-				<Field
-					variant='editor'
-					id='home-content'
-					label='Hero Main Bio / Systems Philosophy Content'>
+				<Field id='home-content' label='Hero Main Bio / Systems Philosophy Content'>
 					<Textarea
 						id='home-content'
 						value={content.content}

@@ -19,13 +19,7 @@ export const MediaField = ({
 
 	return (
 		<div className='space-y-2'>
-			<Label
-				className={classNames(
-					'text-xs',
-					large && 'text-muted-foreground block font-mono uppercase',
-				)}>
-				{label}
-			</Label>
+			<Label className='text-small block h-5'>{label}</Label>
 			<div className={classNames('flex items-center', large ? 'gap-4' : 'gap-3')}>
 				<div
 					className={classNames(

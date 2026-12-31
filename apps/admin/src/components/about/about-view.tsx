@@ -102,7 +102,7 @@ export const AboutView = () => {
 			onTogglePublish={editor.togglePublish}>
 			<EditorPanel title='Heading and narrative'>
 				<div className='grid gap-6 sm:grid-cols-2'>
-					<Field variant='editor' id='about-heading-title' label='Heading Title' required>
+					<Field id='about-heading-title' label='Heading Title' required>
 						<Input
 							id='about-heading-title'
 							value={content.title}
@@ -110,7 +110,7 @@ export const AboutView = () => {
 							required
 						/>
 					</Field>
-					<Field variant='editor' id='about-lead-statement' label='Lead Statement'>
+					<Field id='about-lead-statement' label='Lead Statement'>
 						<Input
 							id='about-lead-statement'
 							value={content.leadStatement ?? ''}
@@ -119,7 +119,7 @@ export const AboutView = () => {
 					</Field>
 				</div>
 
-				<Field variant='editor' id='about-short-overview-summary' label='Short Overview / Summary'>
+				<Field id='about-short-overview-summary' label='Short Overview / Summary'>
 					<Textarea
 						id='about-short-overview-summary'
 						value={content.content ?? ''}
@@ -128,10 +128,7 @@ export const AboutView = () => {
 					/>
 				</Field>
 
-				<Field
-					variant='editor'
-					id='about-detailed-biography-narrative'
-					label='Detailed Biography Narrative'>
+				<Field id='about-detailed-biography-narrative' label='Detailed Biography Narrative'>
 					<Textarea
 						id='about-detailed-biography-narrative'
 						value={content.biography}
@@ -169,7 +166,7 @@ export const AboutView = () => {
 						const field = text(key)
 
 						return (
-							<Field key={id} variant='editor' id={id} label={label}>
+							<Field key={id} id={id} label={label}>
 								<Input id={id} value={field.value} onChange={e => field.onChange(e.target.value)} />
 							</Field>
 						)
@@ -180,14 +177,14 @@ export const AboutView = () => {
 			<div className='space-y-6'>
 				<EditorPanel title='Call to action'>
 					<div className='grid gap-6 sm:grid-cols-2'>
-						<Field variant='editor' id='about-cta-label' label='CTA Label'>
+						<Field id='about-cta-label' label='CTA Label'>
 							<Input
 								id='about-cta-label'
 								value={content.ctaLabel ?? ''}
 								onChange={e => change('ctaLabel', e.target.value)}
 							/>
 						</Field>
-						<Field variant='editor' id='about-cta-url' label='CTA URL'>
+						<Field id='about-cta-url' label='CTA URL'>
 							<Input
 								id='about-cta-url'
 								value={content.ctaUrl ?? ''}

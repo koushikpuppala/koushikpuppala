@@ -32,7 +32,7 @@ export const StringListField = ({
 
 	return (
 		<div className='space-y-2'>
-			<Label className='text-xs'>{label}</Label>
+			<Label className='text-small block h-5'>{label}</Label>
 			{variant === 'chips' ? (
 				<div className='flex flex-wrap gap-1.5'>
 					{list.map((item, index) => (
@@ -53,7 +53,7 @@ export const StringListField = ({
 					{list.map((item, index) => (
 						<div
 							key={`${index}-${item}`}
-							className='border-border bg-surface-strong/50 flex items-center justify-between gap-2 rounded-lg border p-2 text-xs'>
+							className='border-border bg-surface-strong/50 text-body h-control-md flex items-center justify-between gap-2 rounded-full border px-4'>
 							<span>{item}</span>
 							<button
 								type='button'
@@ -78,9 +78,8 @@ export const StringListField = ({
 					}}
 					placeholder={placeholder}
 					aria-label={placeholder}
-					className='h-8 text-xs'
 				/>
-				<Button type='button' variant='outline' size='sm' onClick={add}>
+				<Button type='button' variant='outline' onClick={add}>
 					Add
 				</Button>
 			</div>

@@ -121,7 +121,7 @@ export const ResumeView = () => {
 			onTogglePublish={editor.togglePublish}>
 			<EditorPanel title='Document'>
 				<div className='grid gap-6 sm:grid-cols-2'>
-					<Field variant='editor' id='resume-document-title' label='Document Title' required>
+					<Field id='resume-document-title' label='Document Title' required>
 						<Input
 							id='resume-document-title'
 							value={resume.title}
@@ -129,11 +129,7 @@ export const ResumeView = () => {
 							required
 						/>
 					</Field>
-					<Field
-						variant='editor'
-						id='resume-release-version-tag'
-						label='Release Version Tag'
-						required>
+					<Field id='resume-release-version-tag' label='Release Version Tag' required>
 						<Input
 							id='resume-release-version-tag'
 							value={resume.versionName ?? ''}
@@ -144,10 +140,7 @@ export const ResumeView = () => {
 					</Field>
 				</div>
 
-				<Field
-					variant='editor'
-					id='resume-executive-summary-scope'
-					label='Executive Summary & Scope'>
+				<Field id='resume-executive-summary-scope' label='Executive Summary & Scope'>
 					<Textarea
 						id='resume-executive-summary-scope'
 						value={resume.summary ?? ''}
