@@ -697,6 +697,33 @@ export type AuditSummary = { total: number; recent: RecentAudit[] }
 
 export type HealthSnapshot = { health: HealthStatusData; checkedAt: Date }
 
+// `changes` is null when the audit log is closed to the signed in role (editors).
+export type ActivityDay = {
+	date: string
+	label: string
+	changes: number | null
+	messages: number
+}
+
+export type SiteSnapshot = {
+	title: string
+	subtitle: string
+	imageUrl: string | null
+	updatedAt: string | null
+}
+
+export type CompletenessSection = { id: string; label: string; href: string; done: boolean }
+
+export type Milestone = { id: string; label: string; detail: string }
+
+export type MilestoneInput = {
+	published: number
+	messages: number
+	changes: number
+	since: string | null
+	now: Date
+}
+
 export type DashboardBlocks = {
 	projects: DashboardBlock<ProjectTotals>
 	contacts: DashboardBlock<ContactSummary>
@@ -704,6 +731,10 @@ export type DashboardBlocks = {
 	drafts: DashboardBlock<number>
 	audits: DashboardBlock<AuditSummary>
 	health: DashboardBlock<HealthSnapshot>
+	activity: DashboardBlock<ActivityDay[]>
+	site: DashboardBlock<SiteSnapshot | null>
+	completeness: DashboardBlock<CompletenessSection[]>
+	since: DashboardBlock<string | null>
 }
 
 export type AttentionItem = {
@@ -723,10 +754,40 @@ export type AttentionState = {
 	clear: boolean
 }
 
-export type DashboardHeaderProps = {
+export type DashboardHeroProps = {
+	blocks: DashboardBlocks
 	refreshing: boolean
 	onRefresh: () => void
 }
+
+export type GreetingParts = { greeting: string; name: string }
+
+export type KpiTileProps = {
+	label: string
+	status: DashboardBlockState<unknown>['status']
+	value: number | null
+	detail?: string
+	emphasis?: boolean
+	href: string
+	linkLabel: string
+	trend?: number[]
+	share?: number
+}
+
+export type SparklineProps = { values: number[]; label: string }
+
+export type ProgressRingProps = { value: number; label: string }
+
+export type ActivityChartProps = { block: DashboardBlock<ActivityDay[]> }
+
+export type SiteCardProps = {
+	site: DashboardBlock<SiteSnapshot | null>
+	projects: DashboardBlock<ProjectTotals>
+}
+
+export type CompletenessCardProps = { block: DashboardBlock<CompletenessSection[]> }
+
+export type MilestonesCardProps = { blocks: DashboardBlocks }
 
 export type DashboardPanelProps = {
 	title: string
@@ -739,16 +800,6 @@ export type DashboardPanelProps = {
 	onRetry: () => void
 	skeleton: ReactNode
 	children: ReactNode
-}
-
-export type LedgerRowProps = {
-	label: string
-	status: DashboardBlockState<unknown>['status']
-	value: number | null
-	detail?: string
-	emphasis?: boolean
-	href: string
-	linkLabel: string
 }
 
 export type AttentionStripProps = { state: AttentionState }
@@ -766,7 +817,7 @@ export type HealthRowsProps = {
 	apiDetail?: string
 }
 
-export type DashboardCardsProps = { blocks: DashboardBlocks }
+export type KpiTilesProps = { blocks: DashboardBlocks }
 
 export type MetadataForm = {
 	id: string | null

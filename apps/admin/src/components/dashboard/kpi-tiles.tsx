@@ -1,24 +1,28 @@
-import type { DashboardCardsProps } from 'types/components/admin'
-import { LedgerRow } from 'components/dashboard/ledger-row'
+import type { KpiTilesProps } from 'types/components/admin'
+import { hasChanges } from 'lib/activity-days'
+import { KpiTile } from 'components/dashboard/kpi-tile'
 
-export const DashboardCards = ({ blocks }: DashboardCardsProps) => {
-	const { projects, contacts, media, audits } = blocks
+export const KpiTiles = ({ blocks }: KpiTilesProps) => {
+	const { projects, contacts, media, audits, activity } = blocks
 	const unread = contacts.data?.unread ?? 0
+	const share =
+		projects.data && projects.data.total > 0
+			? Math.round((projects.data.published / projects.data.total) * 100)
+			: 0
 
 	return (
-		<section
-			aria-label='Studio at a glance'
-			className='border-border bg-surface rounded-md border px-6 py-2'>
-			<ul className='divide-border divide-y'>
-				<LedgerRow
+		<section aria-label='Studio at a glance'>
+			<ul className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
+				<KpiTile
 					label='Projects'
 					status={projects.status}
 					value={projects.data?.total ?? null}
 					detail={`${projects.data?.published ?? 0} published`}
 					href='/content/projects'
 					linkLabel='Manage projects'
+					share={share}
 				/>
-				<LedgerRow
+				<KpiTile
 					label='Messages'
 					status={contacts.status}
 					value={contacts.data?.total ?? null}
@@ -26,8 +30,9 @@ export const DashboardCards = ({ blocks }: DashboardCardsProps) => {
 					emphasis={unread > 0}
 					href='/messages'
 					linkLabel='Open inbox'
+					trend={activity.data?.map(day => day.messages)}
 				/>
-				<LedgerRow
+				<KpiTile
 					label='Media'
 					status={media.status}
 					value={media.data}
@@ -35,13 +40,18 @@ export const DashboardCards = ({ blocks }: DashboardCardsProps) => {
 					href='/media'
 					linkLabel='Media library'
 				/>
-				<LedgerRow
+				<KpiTile
 					label='Changes'
 					status={audits.status}
 					value={audits.data?.total ?? null}
 					detail='logged'
 					href='/audit-logs'
 					linkLabel='View activity logs'
+					trend={
+						activity.data && hasChanges(activity.data)
+							? activity.data.map(day => day.changes ?? 0)
+							: undefined
+					}
 				/>
 			</ul>
 		</section>

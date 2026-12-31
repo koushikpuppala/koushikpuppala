@@ -763,10 +763,15 @@ describe('DashboardView', () => {
 					const other = name === 'socials' ? 'isPublished' : 'isVisible'
 					const params = new URL(request.url).searchParams
 
-					if (params.has(other) || params.get(field) !== 'false')
+					if (params.has(other) || !['true', 'false'].includes(params.get(field) ?? ''))
 						return HttpResponse.json({ message: 'Bad Request' }, { status: 400 })
 
-					return ok({ items: [], pagination: { total: name === 'socials' && drafts > 0 ? 1 : 0 } })
+					const unpublished = params.get(field) === 'false'
+
+					return ok({
+						items: [],
+						pagination: { total: unpublished ? (name === 'socials' && drafts > 0 ? 1 : 0) : 2 },
+					})
 				}),
 			),
 			http.get(`${API}/api/v1/contacts`, () =>
@@ -804,6 +809,22 @@ describe('DashboardView', () => {
 				),
 			),
 			http.get(`${API}/api/health`, () => ok(health)),
+			...['home', 'about', 'resume'].map(name =>
+				http.get(`${API}/api/v1/${name}`, () =>
+					ok({
+						items: [
+							{
+								id: name,
+								title: 'Ada Lovelace',
+								subtitles: ['Engineer'],
+								isPublished: true,
+								updatedAt: '2026-10-01T00:00:00.000Z',
+							},
+						],
+						pagination: { total: 1 },
+					}),
+				),
+			),
 		)
 
 	it('shows real totals, recent messages, recent changes and service health', async () => {
@@ -811,10 +832,15 @@ describe('DashboardView', () => {
 		render(<DashboardView />)
 
 		expect(await screen.findByText('3 published')).toBeInTheDocument()
-		expect(screen.getByText('41')).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: /^Changes/ })).toHaveTextContent('41')
 		expect(screen.getByRole('link', { name: /Grace/ })).toHaveAttribute('href', '/messages?id=c1')
 		expect(screen.getByText('PostgreSQL')).toBeInTheDocument()
-		expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+		expect(
+			screen.getByRole('heading', {
+				level: 1,
+				name: /^Good (morning|afternoon|evening|night), Ada$/,
+			}),
+		).toBeInTheDocument()
 	})
 
 	it('lists what needs attention and links each item to where it is fixed', async () => {
@@ -858,7 +884,11 @@ describe('DashboardView', () => {
 		const paths: string[] = []
 		server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname))
 		serve()
-		await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+		await userEvent.click(
+			within(screen.getByRole('region', { name: 'Recent messages' })).getByRole('button', {
+				name: 'Retry',
+			}),
+		)
 
 		expect(await screen.findByText('2 unread')).toBeInTheDocument()
 		expect(paths).toEqual(['/api/v1/contacts'])
@@ -869,7 +899,7 @@ describe('DashboardView', () => {
 		serve({ health: unhealthy })
 		render(<DashboardView />)
 
-		const rows = await screen.findAllByText(/^(Up|Down)/)
+		const rows = await screen.findAllByText(/^(Up( · .*)?|Down)$/)
 
 		expect(rows.map(row => row.textContent)).toEqual(['Up · 2ms', 'Up', 'Down'])
 	})

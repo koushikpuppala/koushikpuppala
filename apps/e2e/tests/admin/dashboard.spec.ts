@@ -12,7 +12,18 @@ for (const theme of THEMES) {
 			await page.goto('/')
 		})
 
-		test('shows the attention list, the ledger and has no axe violations', async ({ page }) => {
+		test('shows the greeting, tiles, activity and cards and has no axe violations', async ({
+			page,
+		}) => {
+			await expect(
+				page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening|night), / }),
+			).toBeVisible()
+			await expect(page.getByRole('region', { name: 'Studio at a glance' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+			await expect(page.getByText("Couldn't load activity")).toHaveCount(0)
+			await expect(page.getByRole('heading', { name: 'Your site' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Content checklist' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Milestones' })).toBeVisible()
 			await expect(page.getByRole('region', { name: 'Needs your attention' })).toBeVisible()
 			await expect(page.getByRole('heading', { name: 'System infrastructure' })).toBeVisible()
 			await expect(page.getByText('Checking…')).toHaveCount(0)

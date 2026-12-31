@@ -50,4 +50,5 @@ export {
 	LuGlobe as Globe,
 	LuMail as Mail,
 	LuLayers as Layers,
+	LuTrophy as Trophy,
 } from 'react-icons/lu'

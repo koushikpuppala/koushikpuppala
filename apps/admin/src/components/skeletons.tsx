@@ -140,36 +140,35 @@ const Page = ({ label, children }: LabelledProps) => (
 export const DashboardSkeleton = () => {
 	return (
 		<Page label='dashboard'>
-			<div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-				<div className='space-y-2'>
-					<Skeleton className='h-7 w-60 max-w-full' />
+			<div className={classNames(CARD, 'flex items-center gap-4 p-6')}>
+				<Skeleton className='size-16 shrink-0 rounded-full' />
+				<div className='w-full space-y-2'>
 					<Skeleton className='h-4 w-32' />
-				</div>
-				<div className='flex gap-2'>
-					{keys(3, 'action').map(key => (
-						<Skeleton key={key} className='h-control-md w-28 rounded-md' />
-					))}
+					<Skeleton className='h-7 w-72 max-w-full' />
+					<Skeleton className='h-4 w-56 max-w-full' />
 				</div>
 			</div>
-			<Skeleton className='h-row w-full rounded-md' />
 			<StatCardsSkeleton className='grid-cols-2 lg:grid-cols-4' />
+			<div className={classNames(CARD, 'space-y-4 p-6')}>
+				<Skeleton className='h-5 w-24' />
+				<Skeleton className='h-48 w-full' />
+			</div>
 			<div className='grid gap-6 lg:grid-cols-12'>
-				<div className={classNames(CARD, 'space-y-4 p-4 lg:col-span-7')}>
-					<Skeleton className='h-5 w-40' />
-					<SkeletonText lines={5} />
-				</div>
-				<div className='space-y-6 lg:col-span-5'>
-					<div className={classNames(CARD, 'space-y-3 p-4')}>
-						<Skeleton className='h-5 w-40' />
-						{keys(3, 'health').map(key => (
-							<Skeleton key={key} className='h-4 w-full' />
-						))}
-					</div>
-					<div className={classNames(CARD, 'space-y-3 p-4')}>
+				{[5, 4, 3, 7, 5].map((span, index) => (
+					<div
+						key={`card-${index}`}
+						className={classNames(
+							CARD,
+							'space-y-3 p-6',
+							span === 5 && 'lg:col-span-5',
+							span === 4 && 'lg:col-span-4',
+							span === 3 && 'lg:col-span-3',
+							span === 7 && 'lg:col-span-7',
+						)}>
 						<Skeleton className='h-5 w-40' />
 						<SkeletonText lines={4} />
 					</div>
-				</div>
+				))}
 			</div>
 		</Page>
 	)
