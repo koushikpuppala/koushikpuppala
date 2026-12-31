@@ -53,7 +53,7 @@ export const StringListField = ({
 					{list.map((item, index) => (
 						<div
 							key={`${index}-${item}`}
-							className='border-border bg-surface-strong/50 text-body h-control-md flex items-center justify-between gap-2 rounded-full border px-4'>
+							className='border-border bg-surface-strong/50 text-body h-control-md flex items-center justify-between gap-2 rounded-xl border px-3.5'>
 							<span>{item}</span>
 							<button
 								type='button'

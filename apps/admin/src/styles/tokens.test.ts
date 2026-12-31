@@ -142,9 +142,10 @@ describe('flat theme tokens', () => {
 		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
 	})
 
-	it('makes sized controls pills and text fields recessed', () => {
-		expect(css).toContain("[class*='h-control-']")
+	it('makes buttons pills, rounds text fields normally and recesses them', () => {
+		expect(css).toContain("button[class*='h-control-']")
 		expect(css).toContain('border-radius: 9999px;')
+		expect(css).toContain('border-radius: 0.75rem;')
 		expect(css).toContain('background-color: var(--field-bg);')
 	})
 

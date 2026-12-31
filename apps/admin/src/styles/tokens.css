@@ -148,34 +148,24 @@
 	letter-spacing: normal;
 }
 
-/* Controls are pills, and text fields are cut darker than the pane they sit in. The size classes pick
-   out the shared Button, Input and Select without touching them, so the client keeps its own shape. */
-:is(input, button)[class*='h-control-']:not([type='checkbox'], [type='radio'], [type='file']),
+/* Buttons are pills; text fields and the select button keep a regular rounded corner. Text fields are cut
+   darker than the pane they sit in. The size classes pick out the shared Button, Input and Select without
+   touching them, so the client keeps its own shape. */
+button[class*='h-control-'],
 button[class*='size-control-'] {
 	border-radius: 9999px;
+}
+
+input[class*='h-control-']:not([type='checkbox'], [type='radio'], [type='file']),
+textarea,
+button[aria-haspopup='listbox'] {
+	border-radius: 0.75rem;
 }
 
 input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
 textarea,
 button[aria-haspopup='listbox'] {
 	background-color: var(--field-bg);
-}
-
-/* A pill curves away from its text, so the text gets more room on the left, unless an icon already set it. */
-input:not(
-	[type='checkbox'],
-	[type='radio'],
-	[type='file'],
-	[type='range'],
-	[class*='pl-'],
-	[class*='ps-']
-) {
-	padding-inline-start: 1.125rem;
-}
-
-textarea {
-	border-radius: 1rem;
-	padding-inline: 1.125rem;
 }
 
 /* Edge draws its own reveal and clear buttons inside the field next to the studio's eye button. */
