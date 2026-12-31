@@ -139,8 +139,8 @@ export const LoginView = () => {
 						noValidate
 						aria-busy={submitting !== null}
 						onSubmit={handleSubmit}
-						className='space-y-6'>
-						<div className='space-y-2'>
+						className='space-y-4'>
+						<div className='space-y-3'>
 							<Label htmlFor='email' className='text-small'>
 								Email
 							</Label>
@@ -164,7 +164,7 @@ export const LoginView = () => {
 							) : null}
 						</div>
 
-						<div className='space-y-2'>
+						<div className='space-y-3'>
 							<Label htmlFor='password' className='text-small'>
 								Password
 							</Label>
