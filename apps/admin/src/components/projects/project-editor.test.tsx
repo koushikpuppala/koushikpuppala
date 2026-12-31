@@ -89,6 +89,37 @@ describe('ProjectEditor', () => {
 		expect(await screen.findByText('Created "Payments Platform!".')).toBeInTheDocument()
 	})
 
+	it('sends only what was typed, with no invented subtitle or bullets', async () => {
+		mount('create')
+
+		await type('Title', 'Bare')
+		await userEvent.click(screen.getByRole('button', { name: 'Create project' }))
+
+		await waitFor(() => expect(bodies).toHaveLength(1))
+		expect(bodies[0]).toMatchObject({ title: 'Bare', subtitle: '', descriptions: [] })
+	})
+
+	it('keeps the public slug when the title of an existing project changes', async () => {
+		server.use(
+			http.get(`${API}/api/v1/projects/p1`, () =>
+				HttpResponse.json({
+					result: { ...EXISTING, slug: 'payments-platform' },
+					statusCode: 200,
+				}),
+			),
+		)
+		mount('edit')
+
+		await screen.findByLabelText('Title')
+		await type('Title', ' Plus')
+
+		expect(screen.getByLabelText('Slug')).toHaveValue('payments-platform')
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+		await waitFor(() => expect(bodies).toHaveLength(1))
+		expect(bodies[0]).toEqual({ title: 'Payments Platform Plus' })
+	})
+
 	it('shows an error under the title, focuses it and sends nothing', async () => {
 		mount('create')
 
