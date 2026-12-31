@@ -142,11 +142,20 @@ describe('flat theme tokens', () => {
 		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
 	})
 
-	it('makes buttons pills, rounds text fields normally and recesses them', () => {
+	it('makes buttons pills, rounds text fields at the medium corner and recesses them', () => {
 		expect(css).toContain("button[class*='h-control-']")
 		expect(css).toContain('border-radius: 9999px;')
-		expect(css).toContain('border-radius: 0.75rem;')
+		expect(css).toContain('border-radius: var(--radius-md);')
 		expect(css).toContain('background-color: var(--field-bg);')
+	})
+
+	it('gives form fields one height and padding and tidies dropdown rows', () => {
+		expect(css).toContain(':is(form, [data-fields])')
+		expect(css).toContain('padding-block: 0.625rem;')
+		expect(css).toContain('min-height: 2.625rem;')
+		expect(css).toContain('.field-control')
+		expect(css).toContain("[role='option']")
+		expect(css).toContain("[role='menuitem']")
 	})
 
 	it('reads in sentence case without wide tracking', () => {

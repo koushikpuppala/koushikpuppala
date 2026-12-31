@@ -4,8 +4,9 @@ import { classNames } from 'utils/classNames'
 export const EditorPanel = ({ title, className, children }: EditorPanelProps) => (
 	<section
 		aria-label={title}
+		data-fields
 		className={classNames(
-			'border-border bg-surface space-y-5 rounded-2xl border p-5 sm:p-6',
+			'border-border bg-surface space-y-4 rounded-2xl border p-4 sm:p-5',
 			className,
 		)}>
 		{title && (

@@ -148,9 +148,9 @@
 	letter-spacing: normal;
 }
 
-/* Buttons are pills; text fields and the select button keep a regular rounded corner. Text fields are cut
-   darker than the pane they sit in. The size classes pick out the shared Button, Input and Select without
-   touching them, so the client keeps its own shape. */
+/* Buttons are pills; text fields, textareas and the select and date buttons use the medium corner and are
+   cut darker than the pane they sit in. The size classes pick out the shared Button, Input and Select
+   without touching them, so the client keeps its own shape. */
 button[class*='h-control-'],
 button[class*='size-control-'] {
 	border-radius: 9999px;
@@ -158,14 +158,74 @@ button[class*='size-control-'] {
 
 input[class*='h-control-']:not([type='checkbox'], [type='radio'], [type='file']),
 textarea,
-button[aria-haspopup='listbox'] {
-	border-radius: 0.75rem;
+button.field-control {
+	border-radius: var(--radius-md);
 }
 
 input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
 textarea,
-button[aria-haspopup='listbox'] {
+.field-control {
 	background-color: var(--field-bg);
+}
+
+/* Fields in forms, dialogs and editor cards are roomier than the compact controls in table toolbars, and
+   share one height and text size. A padding set by a class (an icon, a reveal button) is left alone. */
+:is(form, [data-fields])
+	:is(
+		input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+		textarea,
+		.field-control
+	) {
+	height: auto;
+	min-height: 2.625rem;
+	padding-block: 0.625rem;
+	font-size: var(--text-body);
+	line-height: var(--text-body--line-height);
+}
+
+:is(form, [data-fields])
+	:is(
+		input:not(
+			[type='checkbox'],
+			[type='radio'],
+			[type='file'],
+			[type='range'],
+			[class*='pl-'],
+			[class*='ps-']
+		),
+		textarea,
+		.field-control
+	) {
+	padding-inline-start: 1rem;
+}
+
+:is(form, [data-fields])
+	:is(
+		input:not(
+			[type='checkbox'],
+			[type='radio'],
+			[type='file'],
+			[type='range'],
+			[class*='pr-'],
+			[class*='pe-']
+		),
+		textarea,
+		.field-control
+	) {
+	padding-inline-end: 1rem;
+}
+
+/* Dropdown panels and their rows follow the same corners as the fields that open them. */
+[role='listbox'],
+[role='menu'] {
+	border-radius: var(--radius-md);
+}
+
+[role='option'],
+[role='menuitem'] {
+	border-radius: var(--radius-sm);
+	padding-block: 0.5rem;
+	padding-inline: 0.75rem;
 }
 
 /* Edge draws its own reveal and clear buttons inside the field next to the studio's eye button. */

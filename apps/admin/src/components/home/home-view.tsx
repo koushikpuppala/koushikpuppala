@@ -85,7 +85,7 @@ export const HomeView = () => {
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
 			<EditorPanel title='Hero'>
-				<div className='grid gap-6 sm:grid-cols-3'>
+				<div className='grid gap-4 sm:grid-cols-3'>
 					<Field
 						id='home-title'
 						label='Hero Display Name / Title'
@@ -127,7 +127,7 @@ export const HomeView = () => {
 				</Field>
 			</EditorPanel>
 
-			<div className='space-y-6'>
+			<div className='space-y-4'>
 				<EditorPanel title='Hero visual'>
 					<MediaField
 						variant='large'

@@ -41,7 +41,7 @@ export const EditorPage = ({
 	}, [error])
 
 	return (
-		<form onSubmit={onSubmit} noValidate className='mx-auto w-full max-w-4xl space-y-6'>
+		<form onSubmit={onSubmit} noValidate className='mx-auto w-full max-w-4xl space-y-4'>
 			<header className='space-y-3'>
 				<Button type='button' variant='ghost' size='sm' onClick={() => guard.goBack(backHref)}>
 					<ArrowLeft className='size-4' />
@@ -59,7 +59,7 @@ export const EditorPage = ({
 				<FormError message={error} />
 			</div>
 
-			<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 sm:p-8'>
+			<div className='border-border bg-surface space-y-4 rounded-2xl border p-4 sm:p-5'>
 				{children}
 			</div>
 
