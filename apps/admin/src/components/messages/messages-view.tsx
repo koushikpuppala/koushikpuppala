@@ -34,15 +34,7 @@ export const MessagesView = () => {
 	const [deleting, setDeleting] = useState(false)
 	const [linkedId] = useState(() => searchParams.get('id'))
 
-	const open = (message: ContactMessage) => {
-		setSelected(message)
-
-		if (message.status === 'UNREAD')
-			contactsActions
-				.update(message.id, { status: 'READ' })
-				.then(() => reload())
-				.catch(console.error)
-	}
+	const open = (message: ContactMessage) => setSelected(message)
 
 	useEffect(() => {
 		if (!linkedId) return
@@ -53,7 +45,6 @@ export const MessagesView = () => {
 			if (!res.data) return
 
 			open(res.data)
-			reload()
 		})
 
 		return () => controller.abort()
@@ -81,6 +72,38 @@ export const MessagesView = () => {
 
 	const counts = data && !Array.isArray(data) ? data : null
 
+	const renderCard = (message: ContactMessage) => (
+		<div className='flex flex-col gap-3'>
+			<div className='flex items-start justify-between gap-3'>
+				<div className='min-w-0'>
+					<p className='text-foreground truncate font-medium'>{message.name}</p>
+					<p className='text-muted-foreground truncate text-xs'>{message.email}</p>
+				</div>
+				<StatusBadge value={message.status} />
+			</div>
+			<div className='text-muted-foreground min-w-0 text-sm'>
+				<p className='text-foreground truncate font-medium'>{message.subject}</p>
+				<p className='text-xs'>{new Date(message.createdAt).toLocaleDateString(undefined, DATE)}</p>
+			</div>
+			<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
+				<IconButton
+					variant='primary'
+					title='Inspect'
+					aria-label={`Inspect message from ${message.name}`}
+					onClick={() => open(message)}>
+					<Eye />
+				</IconButton>
+				<IconButton
+					variant='danger'
+					title='Delete'
+					aria-label={`Delete message from ${message.name}`}
+					onClick={() => setToDelete(message)}>
+					<Trash2 />
+				</IconButton>
+			</div>
+		</div>
+	)
+
 	const columns = useMemo<DataTableColumnDef<ContactMessage>[]>(
 		() => [
 			{
@@ -90,7 +113,7 @@ export const MessagesView = () => {
 				cell: ({ row }) => (
 					<div className='flex items-center gap-2.5'>
 						{row.original.status === 'UNREAD' && (
-							<span className='bg-signal-ink h-2 w-2 shrink-0 rounded-full' />
+							<span className='bg-signal-ink h-2 w-2 shrink-0 rounded-full' aria-hidden='true' />
 						)}
 						<div>
 							<p className='text-foreground font-medium'>{row.original.name}</p>
@@ -198,6 +221,7 @@ export const MessagesView = () => {
 				totalCount={total}
 				pageSize={10}
 				filters={MESSAGE_FILTERS}
+				renderCard={renderCard}
 			/>
 
 			<MessageDialog
@@ -211,9 +235,9 @@ export const MessagesView = () => {
 				open={Boolean(toDelete)}
 				onOpenChange={isOpen => !isOpen && setToDelete(null)}
 				onConfirm={confirmDelete}
-				title='Delete Inquiry Record?'
-				description={`Are you sure you want to permanently delete the inquiry from ${toDelete?.name}? This action cannot be undone.`}
-				confirmLabel='Delete Inquiry'
+				title={`Delete "${toDelete?.name}"?`}
+				description='The inquiry is removed from the inbox. This cannot be undone.'
+				confirmLabel='Delete'
 				loading={deleting}
 			/>
 		</div>

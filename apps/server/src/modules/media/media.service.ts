@@ -181,7 +181,7 @@ export class MediaService extends BaseService {
 
 		const media = await this.prisma.media.update({
 			where: { id },
-			data: { altText: dto.altText, caption: dto.caption },
+			data: { originalName: dto.originalName, altText: dto.altText, caption: dto.caption },
 		})
 
 		return this.audit.updated(ENTITY, actor, existing, media)

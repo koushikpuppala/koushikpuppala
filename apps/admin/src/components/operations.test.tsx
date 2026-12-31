@@ -9,10 +9,13 @@ import { AuditLogsView } from 'components/audit-logs/audit-logs-view'
 import { ApiMetricsView } from 'components/api-metrics/api-metrics-view'
 import { MediaView } from 'components/media/media-view'
 import { DashboardView } from 'components/dashboard/dashboard-view'
+import { ToastProvider } from 'lib/toast'
 
 vi.mock('lib/firebase', () => ({ getIdToken: async () => 'id-token-1' }))
 vi.mock('lib/auth', () => ({
-	useAuth: () => ({ user: { email: 'admin@example.test', displayName: 'Ada', role: 'ADMIN' } }),
+	useAuth: () => ({
+		user: { id: 'u1', email: 'admin@example.test', displayName: 'Ada', role: 'ADMIN' },
+	}),
 }))
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }))
@@ -30,7 +33,10 @@ const record = async (request: Request) => {
 		method: request.method,
 		path: url.pathname,
 		search: url.search,
-		body: await request.clone().json().catch(() => null),
+		body: await request
+			.clone()
+			.json()
+			.catch(() => null),
 	})
 }
 
@@ -45,16 +51,44 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('UsersView', () => {
 	const users = [
-		{ id: 'u1', email: 'admin@example.test', name: 'Ada', role: 'ADMIN', status: 'ACTIVE', createdAt: '2026-01-01T00:00:00.000Z' },
-		{ id: 'u2', email: 'grace@example.test', name: 'Grace', role: 'EDITOR', status: 'INACTIVE', createdAt: '2026-02-01T00:00:00.000Z' },
-		{ id: 'u3', email: 'linus@example.test', name: '', role: 'USER', status: 'SUSPENDED', createdAt: '2026-03-01T00:00:00.000Z' },
+		{
+			id: 'u1',
+			email: 'admin@example.test',
+			name: 'Ada',
+			role: 'ADMIN',
+			status: 'ACTIVE',
+			createdAt: '2026-01-01T00:00:00.000Z',
+		},
+		{
+			id: 'u2',
+			email: 'grace@example.test',
+			name: 'Grace',
+			role: 'EDITOR',
+			status: 'INACTIVE',
+			createdAt: '2026-02-01T00:00:00.000Z',
+		},
+		{
+			id: 'u3',
+			email: 'linus@example.test',
+			name: '',
+			role: 'USER',
+			status: 'SUSPENDED',
+			createdAt: '2026-03-01T00:00:00.000Z',
+		},
 	]
 
 	beforeEach(() => {
 		server.use(
 			http.get(`${API}/api/v1/users`, async ({ request }) => {
 				await record(request)
-				return ok({ items: users, pagination: { total: 3 }, adminCount: 1, editorCount: 1, activeCount: 1 })
+				return ok({
+					items: users,
+					pagination: { total: 3 },
+					adminCount: 1,
+					activeAdminCount: 1,
+					editorCount: 1,
+					activeCount: 1,
+				})
 			}),
 			http.all(`${API}/api/v1/users/:id`, async ({ request }) => {
 				await record(request)
@@ -77,12 +111,18 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		expect(screen.queryByRole('button', { name: 'Delete admin@example.test' })).not.toBeInTheDocument()
+		expect(screen.getByRole('button', { name: /^Delete admin@example.test\./ })).toBeDisabled()
+		expect(
+			screen.getByRole('button', { name: /^Delete admin@example.test\./ }),
+		).toHaveAccessibleName(/cannot change the role or state of your own account/)
 		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
-		await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Revoke & Delete' }))
+		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Grace"?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
 		await waitFor(() =>
-			expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/v1/users/u2' })),
+			expect(requests).toContainEqual(
+				expect.objectContaining({ method: 'DELETE', path: '/api/v1/users/u2' }),
+			),
 		)
 	})
 
@@ -97,12 +137,82 @@ describe('UsersView', () => {
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Edit user status' }))
 		await userEvent.click(await screen.findByRole('option', { name: /^ACTIVE/ }))
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Permissions' }))
+		const confirm = await screen.findByRole('dialog', { name: 'Change the role of Grace?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Change role' }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(
-				expect.objectContaining({ method: 'PATCH', path: '/api/v1/users/u2', body: { role: 'ADMIN', status: 'ACTIVE' } }),
+				expect.objectContaining({
+					method: 'PATCH',
+					path: '/api/v1/users/u2',
+					body: { role: 'ADMIN', status: 'ACTIVE' },
+				}),
 			),
 		)
+	})
+
+	it('explains why the last administrator cannot be changed', async () => {
+		render(<UsersView />)
+		await screen.findByText('grace@example.test')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Edit admin@example.test' }))
+		const dialog = await screen.findByRole('dialog')
+
+		expect(
+			within(dialog).getByText(/cannot change the role or state of your own account/),
+		).toBeInTheDocument()
+		expect(within(dialog).getByRole('button', { name: 'Edit user role' })).toBeDisabled()
+		expect(within(dialog).getByRole('button', { name: 'Edit user status' })).toBeDisabled()
+	})
+
+	it('shows an error toast and keeps the row when a delete fails', async () => {
+		server.use(
+			http.delete(`${API}/api/v1/users/:id`, () =>
+				HttpResponse.json({ message: 'Cannot delete this user' }, { status: 400 }),
+			),
+		)
+		render(
+			<ToastProvider>
+				<UsersView />
+			</ToastProvider>,
+		)
+		await screen.findByText('grace@example.test')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		const confirm = await screen.findByRole('alertdialog')
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+		expect(await screen.findByText('Cannot delete this user')).toBeInTheDocument()
+		expect(screen.getByText('grace@example.test')).toBeInTheDocument()
+	})
+
+	it('blocks the only active administrator but not an inactive one', async () => {
+		const admin = (id: string, status: string) => ({
+			id,
+			email: `${id}@example.test`,
+			name: id,
+			role: 'ADMIN',
+			status,
+			createdAt: '2026-01-01T00:00:00.000Z',
+		})
+
+		server.use(
+			http.get(`${API}/api/v1/users`, () =>
+				ok({
+					items: [admin('active-one', 'ACTIVE'), admin('inactive-one', 'INACTIVE')],
+					pagination: { total: 2 },
+					adminCount: 2,
+					activeAdminCount: 1,
+					editorCount: 0,
+					activeCount: 1,
+				}),
+			),
+		)
+		render(<UsersView />)
+		await screen.findByText('inactive-one@example.test')
+
+		expect(screen.getByRole('button', { name: /^Delete active-one@example.test\./ })).toBeDisabled()
+		expect(screen.getByRole('button', { name: 'Delete inactive-one@example.test' })).toBeEnabled()
 	})
 
 	it('reloads the list on refresh', async () => {
@@ -112,7 +222,9 @@ describe('UsersView', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: /refresh/i }))
 
-		await waitFor(() => expect(requests.filter(r => r.method === 'GET').length).toBeGreaterThan(before))
+		await waitFor(() =>
+			expect(requests.filter(r => r.method === 'GET').length).toBeGreaterThan(before),
+		)
 	})
 })
 
@@ -128,12 +240,25 @@ describe('MessagesView', () => {
 		internalNotes: '',
 		createdAt: '2026-10-01T10:00:00.000Z',
 	}
-	const read = { ...unread, id: 'c2', name: 'Alan Turing', subject: '', status: 'RESOLVED', priority: 'LOW' }
+	const read = {
+		...unread,
+		id: 'c2',
+		name: 'Alan Turing',
+		subject: '',
+		status: 'RESOLVED',
+		priority: 'LOW',
+	}
 
 	beforeEach(() => {
 		server.use(
 			http.get(`${API}/api/v1/contacts`, () =>
-				ok({ items: [unread, read], pagination: { total: 2 }, unreadCount: 1, urgentCount: 0, resolvedCount: 1 }),
+				ok({
+					items: [unread, read],
+					pagination: { total: 2 },
+					unreadCount: 1,
+					urgentCount: 0,
+					resolvedCount: 1,
+				}),
 			),
 			http.all(`${API}/api/v1/contacts/:id`, async ({ request, params: p }) => {
 				await record(request)
@@ -143,55 +268,70 @@ describe('MessagesView', () => {
 		)
 	})
 
-	it('marks an unread message as read when it is opened, and saves triage notes', async () => {
+	it('opens a message without marking it read, then changes the status from the panel', async () => {
 		render(<MessagesView />)
 
-		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Grace Hopper' }))
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Inspect message from Grace Hopper' }),
+		)
 
-		const dialog = await screen.findByRole('dialog')
+		const dialog = await screen.findByRole('dialog', { name: 'Inquiry' })
 		expect(within(dialog).getByText('Can we talk about compilers?')).toBeInTheDocument()
 		expect(within(dialog).getByRole('link', { name: /reply/i })).toHaveAttribute(
 			'href',
-			expect.stringContaining('mailto:grace@example.test?subject=Re%3A%20Compiler%20project'),
+			expect.stringContaining('mailto:grace%40example.test?subject=Re%3A%20Compiler%20project'),
 		)
-		await waitFor(() =>
-			expect(requests).toContainEqual(expect.objectContaining({ method: 'PATCH', body: { status: 'READ' } })),
-		)
+		expect(requests.some(r => r.method === 'PATCH')).toBe(false)
+		expect(
+			within(dialog)
+				.getAllByRole('button')
+				.map(b => b.textContent),
+		).toEqual(expect.arrayContaining(['Mark as read', 'Resolve', 'Archive', 'Spam', 'Delete']))
 
-		await userEvent.type(within(dialog).getByLabelText('Internal Triage Notes'), 'Reply this week')
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Triage Status' }))
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Resolve' }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(
-				expect.objectContaining({
-					method: 'PATCH',
-					body: { internalNotes: 'Reply this week', status: 'READ', priority: 'HIGH' },
-				}),
+				expect.objectContaining({ method: 'PATCH', body: { status: 'RESOLVED' } }),
 			),
 		)
+		expect(await within(dialog).findByRole('button', { name: 'Reopen' })).toBeInTheDocument()
+		expect(within(dialog).queryByRole('button', { name: 'Resolve' })).not.toBeInTheDocument()
 	})
 
-	it('shows the error when saving triage fails', async () => {
+	it('shows the error when changing the status fails', async () => {
 		render(<MessagesView />)
-		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }))
-		server.use(http.patch(`${API}/api/v1/contacts/:id`, () => HttpResponse.json({ message: 'Locked' }, { status: 423 })))
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }),
+		)
+		server.use(
+			http.patch(`${API}/api/v1/contacts/:id`, () =>
+				HttpResponse.json({ message: 'Locked' }, { status: 423 }),
+			),
+		)
 
-		const dialog = await screen.findByRole('dialog')
-		await userEvent.click(within(dialog).getByRole('button', { name: 'Save Triage Status' }))
+		const dialog = await screen.findByRole('dialog', { name: 'Inquiry' })
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Reopen' }))
 
 		expect(await within(dialog).findByText(/Locked/)).toBeInTheDocument()
 	})
 
-	it('deletes a message from the dialog after confirmation', async () => {
+	it('deletes a message from the panel after a confirm that names the sender', async () => {
 		render(<MessagesView />)
-		await userEvent.click(await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }))
+		await userEvent.click(
+			await screen.findByRole('button', { name: 'Inspect message from Alan Turing' }),
+		)
 
-		await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /delete inquiry/i }))
-		const confirm = await screen.findByRole('alertdialog')
-		await userEvent.click(within(confirm).getAllByRole('button').at(-1) as HTMLElement)
+		await userEvent.click(
+			within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }),
+		)
+		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Alan Turing"?' })
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
 		await waitFor(() =>
-			expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/v1/contacts/c2' })),
+			expect(requests).toContainEqual(
+				expect.objectContaining({ method: 'DELETE', path: '/api/v1/contacts/c2' }),
+			),
 		)
 	})
 
@@ -200,17 +340,61 @@ describe('MessagesView', () => {
 		render(<MessagesView />)
 
 		expect(await screen.findByRole('dialog')).toHaveTextContent('Compiler project')
-		expect(requests).toContainEqual(expect.objectContaining({ method: 'GET', path: '/api/v1/contacts/c1' }))
+		expect(requests).toContainEqual(
+			expect.objectContaining({ method: 'GET', path: '/api/v1/contacts/c1' }),
+		)
 	})
 })
 
 describe('AuditLogsView', () => {
 	const logs = [
-		{ id: 'a1', action: 'UPDATE', entity: 'Project', entityId: 'p1', actor: 'Ada', actorEmail: 'ada@example.test', ipAddress: '10.0.0.1', oldData: { title: 'Old', featured: false }, newData: { title: 'New', featured: true }, createdAt: '2026-10-01T10:00:00.000Z' },
-		{ id: 'a2', action: 'CREATE', entity: 'Service', entityId: 's1', actor: 'ada@example.test', actorEmail: 'ada@example.test', newData: { title: 'Frontend', features: ['React'] }, createdAt: '2026-10-02T10:00:00.000Z' },
-		{ id: 'a3', action: 'DELETE', entity: 'Media', entityId: 'm1', actor: 'Ada', oldData: { fileName: 'old.png', size: 10 }, createdAt: '2026-10-03T10:00:00.000Z' },
-		{ id: 'a4', action: 'LOGIN', entity: 'Session', entityId: 'sess', actor: 'Ada', createdAt: '2026-10-04T10:00:00.000Z' },
-		{ id: 'a5', action: 'PUBLISH', entity: 'Home', entityId: 'h1', actor: 'Ada', createdAt: '2026-10-05T10:00:00.000Z' },
+		{
+			id: 'a1',
+			action: 'UPDATE',
+			entity: 'Project',
+			entityId: 'p1',
+			actor: 'Ada',
+			actorEmail: 'ada@example.test',
+			ipAddress: '10.0.0.1',
+			oldData: { title: 'Old', featured: false },
+			newData: { title: 'New', featured: true },
+			createdAt: '2026-10-01T10:00:00.000Z',
+		},
+		{
+			id: 'a2',
+			action: 'CREATE',
+			entity: 'Service',
+			entityId: 's1',
+			actor: 'ada@example.test',
+			actorEmail: 'ada@example.test',
+			newData: { title: 'Frontend', features: ['React'] },
+			createdAt: '2026-10-02T10:00:00.000Z',
+		},
+		{
+			id: 'a3',
+			action: 'DELETE',
+			entity: 'Media',
+			entityId: 'm1',
+			actor: 'Ada',
+			oldData: { fileName: 'old.png', size: 10 },
+			createdAt: '2026-10-03T10:00:00.000Z',
+		},
+		{
+			id: 'a4',
+			action: 'LOGIN',
+			entity: 'Session',
+			entityId: 'sess',
+			actor: 'Ada',
+			createdAt: '2026-10-04T10:00:00.000Z',
+		},
+		{
+			id: 'a5',
+			action: 'PUBLISH',
+			entity: 'Home',
+			entityId: 'h1',
+			actor: 'Ada',
+			createdAt: '2026-10-05T10:00:00.000Z',
+		},
 	]
 
 	beforeEach(() => {
@@ -272,7 +456,11 @@ describe('AuditLogsView', () => {
 	})
 
 	it('shows an error banner when the API fails', async () => {
-		server.use(http.get(`${API}/api/v1/audit-logs`, () => HttpResponse.json({ message: 'Audit store down' }, { status: 500 })))
+		server.use(
+			http.get(`${API}/api/v1/audit-logs`, () =>
+				HttpResponse.json({ message: 'Audit store down' }, { status: 500 }),
+			),
+		)
 		render(<AuditLogsView />)
 
 		expect(await screen.findByText(/Audit store down/)).toBeInTheDocument()
@@ -280,8 +468,21 @@ describe('AuditLogsView', () => {
 })
 
 describe('ApiMetricsView', () => {
-	const health = { status: 'ok', uptime: 93784, responseTime: '3ms', timestamp: '', services: { database: 'up', redis: 'down' } }
-	const stats = { totalRequests: 1200, avgDurationMs: 42, minDurationMs: 1, maxDurationMs: 900, statusBreakdown: { '2xx': 1000, '3xx': 20, '4xx': 150, '5xx': 30 }, topEndpoints: [] }
+	const health = {
+		status: 'ok',
+		uptime: 93784,
+		responseTime: '3ms',
+		timestamp: '',
+		services: { database: 'up', redis: 'down' },
+	}
+	const stats = {
+		totalRequests: 1200,
+		avgDurationMs: 42,
+		minDurationMs: 1,
+		maxDurationMs: 900,
+		statusBreakdown: { '2xx': 1000, '3xx': 20, '4xx': 150, '5xx': 30 },
+		topEndpoints: [],
+	}
 	const metric = (id: string, method: string, status: number, duration: number) => ({
 		id,
 		ip: '10.0.0.1',
@@ -375,7 +576,10 @@ describe('MediaView', () => {
 			http.get(`${API}/api/v1/media`, async ({ request }) => {
 				await record(request)
 				const page = new URL(request.url).searchParams.get('page')
-				const items = page === '2' ? [asset('m3', { mimeType: 'application/pdf', size: 3_000_000 })] : [asset('m1'), asset('m2', { size: 500 })]
+				const items =
+					page === '2'
+						? [asset('m3', { mimeType: 'application/pdf', size: 3_000_000 })]
+						: [asset('m1'), asset('m2', { size: 500 })]
 				return ok({ items, pagination: { total: 3 } })
 			}),
 			http.delete(`${API}/api/v1/media/:id`, async ({ request }) => {
@@ -396,7 +600,9 @@ describe('MediaView', () => {
 		await waitFor(() => expect(requests.some(r => r.search.includes('type=IMAGE'))).toBe(true))
 
 		await userEvent.type(screen.getByPlaceholderText(/search assets/i), 'hero')
-		await waitFor(() => expect(requests.some(r => r.search.includes('search=hero'))).toBe(true), { timeout: 2000 })
+		await waitFor(() => expect(requests.some(r => r.search.includes('search=hero'))).toBe(true), {
+			timeout: 2000,
+		})
 	})
 
 	it('copies an asset URL and deletes an asset after confirmation', async () => {
@@ -414,20 +620,78 @@ describe('MediaView', () => {
 		await userEvent.click(within(confirm).getAllByRole('button').at(-1) as HTMLElement)
 
 		await waitFor(() =>
-			expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/v1/media/m1' })),
+			expect(requests).toContainEqual(
+				expect.objectContaining({ method: 'DELETE', path: '/api/v1/media/m1' }),
+			),
+		)
+	})
+
+	it('says so when the link cannot be copied', async () => {
+		serve()
+		const writeText = vi.fn(async () => {
+			throw new Error('denied')
+		})
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+		render(
+			<ToastProvider>
+				<MediaView />
+			</ToastProvider>,
+		)
+		await screen.findByText('m1.png')
+
+		await userEvent.click(screen.getAllByTitle('Copy URL')[0] as HTMLElement)
+
+		expect(await screen.findByText(/could not be copied/)).toBeInTheDocument()
+	})
+
+	it('marks the active type filter as pressed', async () => {
+		serve()
+		render(<MediaView />)
+		await screen.findByText('m1.png')
+
+		expect(screen.getByRole('button', { name: 'All Files' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		)
+		expect(screen.getByRole('button', { name: 'Images' })).toHaveAttribute('aria-pressed', 'false')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Images' }))
+
+		expect(screen.getByRole('button', { name: 'Images' })).toHaveAttribute('aria-pressed', 'true')
+		expect(screen.getByRole('button', { name: 'All Files' })).toHaveAttribute(
+			'aria-pressed',
+			'false',
 		)
 	})
 
 	it('uploads a file through a presigned URL and adds it to the top of the grid', async () => {
 		serve()
+		let uploaded = false
 		server.use(
+			http.get(`${API}/api/v1/media`, () =>
+				ok({
+					items: uploaded ? [asset('new', { fileName: 'new.png' })] : [asset('m1')],
+					pagination: { total: 1 },
+				}),
+			),
 			http.post(`${API}/api/v1/media/presigned-url`, () =>
-				ok({ uploadUrl: 'https://bucket.example.com/upload', storageKey: 'general/new.png', url: '' }),
+				ok({
+					uploadUrl: 'https://bucket.example.com/upload',
+					storageKey: 'general/new.png',
+					url: '',
+				}),
 			),
 			http.put('https://bucket.example.com/upload', () => new HttpResponse(null, { status: 200 })),
-			http.post(`${API}/api/v1/media/complete`, () =>
-				ok({ id: 'new', fileName: 'new.png', url: 'https://assets.example.com/new.png', storageKey: 'general/new.png' }),
-			),
+			http.post(`${API}/api/v1/media/complete`, () => {
+				uploaded = true
+
+				return ok({
+					id: 'new',
+					fileName: 'new.png',
+					url: 'https://assets.example.com/new.png',
+					storageKey: 'general/new.png',
+				})
+			}),
 		)
 		const { container } = render(<MediaView />)
 		await screen.findByText('m1.png')
@@ -440,58 +704,173 @@ describe('MediaView', () => {
 
 	it('shows the upload error when signing fails', async () => {
 		serve()
-		server.use(http.post(`${API}/api/v1/media/presigned-url`, () => HttpResponse.json({ message: 'Type not allowed' }, { status: 400 })))
+		server.use(
+			http.post(`${API}/api/v1/media/presigned-url`, () =>
+				HttpResponse.json({ message: 'Type not allowed' }, { status: 400 }),
+			),
+		)
 		const { container } = render(<MediaView />)
 		await screen.findByText('m1.png')
 
-		await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(['x'], 'x.png', { type: 'image/png' }))
+		await userEvent.upload(
+			container.querySelector('input[type="file"]') as HTMLInputElement,
+			new File(['x'], 'x.png', { type: 'image/png' }),
+		)
 
 		expect(await screen.findByText(/Type not allowed/)).toBeInTheDocument()
 	})
 })
 
 describe('DashboardView', () => {
-	const serve = (contactsStatus = 200) =>
+	const unhealthy = {
+		status: 'degraded',
+		uptime: 1,
+		responseTime: '2ms',
+		timestamp: '',
+		services: { database: 'up', redis: 'down' },
+	}
+	const healthy = { ...unhealthy, status: 'ok', services: { database: 'up', redis: 'up' } }
+
+	const serve = ({
+		contacts = 200,
+		health = healthy,
+		unread = 2,
+		published = 3,
+		drafts = 2,
+	} = {}) =>
 		server.use(
-			http.get(`${API}/api/v1/projects`, ({ request }) =>
-				ok({ items: [], pagination: { total: new URL(request.url).searchParams.get('isPublished') ? 3 : 5 } }),
+			http.get(`${API}/api/v1/projects`, ({ request }) => {
+				const filter = new URL(request.url).searchParams.get('isPublished')
+
+				return ok({
+					items: [],
+					pagination: { total: filter === 'false' ? drafts : filter ? published : 5 },
+				})
+			}),
+			...['experience', 'education', 'services', 'socials'].map(name =>
+				http.get(`${API}/api/v1/${name}`, ({ request }) => {
+					// Social links filter by isVisible, and the API refuses a field it does not know.
+					const field = name === 'socials' ? 'isVisible' : 'isPublished'
+					const other = name === 'socials' ? 'isPublished' : 'isVisible'
+					const params = new URL(request.url).searchParams
+
+					if (params.has(other) || params.get(field) !== 'false')
+						return HttpResponse.json({ message: 'Bad Request' }, { status: 400 })
+
+					return ok({ items: [], pagination: { total: name === 'socials' && drafts > 0 ? 1 : 0 } })
+				}),
 			),
 			http.get(`${API}/api/v1/contacts`, () =>
-				contactsStatus === 200
+				contacts === 200
 					? ok({
-							items: [{ id: 'c1', name: 'Grace', email: 'g@example.test', subject: 'Hello', status: 'UNREAD', createdAt: '2026-10-01T00:00:00.000Z' }],
+							items: [
+								{
+									id: 'c1',
+									name: 'Grace',
+									email: 'g@example.test',
+									subject: 'Hello',
+									status: 'UNREAD',
+									createdAt: '2026-10-01T00:00:00.000Z',
+								},
+							],
 							pagination: { total: 4 },
-							unreadCount: 2,
+							unreadCount: unread,
 						})
-					: HttpResponse.json({ message: 'Inbox offline' }, { status: contactsStatus }),
+					: HttpResponse.json({ message: 'Inbox offline' }, { status: contacts }),
 			),
 			http.get(`${API}/api/v1/media`, () => ok({ items: [], pagination: { total: 9 } })),
 			http.get(`${API}/api/v1/audit-logs`, () =>
-				ok([{ id: 'a1', action: 'UPDATE', entity: 'Project', entityId: 'p1', actor: 'Ada', createdAt: '2026-10-01T00:00:00.000Z' }]),
+				ok(
+					[
+						{
+							id: 'a1',
+							action: 'UPDATE',
+							entity: 'Project',
+							entityId: 'p1',
+							actor: 'Ada',
+							createdAt: '2026-10-01T00:00:00.000Z',
+						},
+					],
+					{ count: 41 },
+				),
 			),
-			http.get(`${API}/api/health`, () => ok({ status: 'ok', uptime: 1, responseTime: '2ms', timestamp: '', services: { database: 'up', redis: 'up' } })),
+			http.get(`${API}/api/health`, () => ok(health)),
 		)
 
-	it('shows counts, recent inquiries, recent changes and service health', async () => {
+	it('shows real totals, recent messages, recent changes and service health', async () => {
 		serve()
 		render(<DashboardView />)
 
-		expect(await screen.findByText('3 Published')).toBeInTheDocument()
-		expect(screen.getByText('2 Unread')).toBeInTheDocument()
-		expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/messages?id=c1')
-		expect(screen.getAllByText('Project').length).toBeGreaterThan(0)
+		expect(await screen.findByText('3 published')).toBeInTheDocument()
+		expect(screen.getByText('41')).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: /Grace/ })).toHaveAttribute('href', '/messages?id=c1')
 		expect(screen.getByText('PostgreSQL')).toBeInTheDocument()
+		expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
 	})
 
-	it('shows the first failure with a retry', async () => {
-		serve(503)
+	it('lists what needs attention and links each item to where it is fixed', async () => {
+		serve({ health: unhealthy })
 		render(<DashboardView />)
 
-		expect(await screen.findByText(/Inbox offline/)).toBeInTheDocument()
+		const strip = await screen.findByRole('region', { name: 'Needs your attention' })
 
+		expect(await within(strip).findByRole('link', { name: '2 unread messages' })).toHaveAttribute(
+			'href',
+			'/messages',
+		)
+		expect(within(strip).getByRole('link', { name: '3 unpublished drafts' })).toHaveAttribute(
+			'href',
+			'/content/projects',
+		)
+		expect(within(strip).getByRole('link', { name: 'Redis is down' })).toHaveAttribute(
+			'href',
+			'/api-metrics',
+		)
+	})
+
+	it('shows the quiet line only when everything loaded and nothing needs attention', async () => {
+		serve({ unread: 0, drafts: 0 })
+		render(<DashboardView />)
+
+		expect(
+			await screen.findByText('Nothing needs your attention', {}, { timeout: 3000 }),
+		).toBeInTheDocument()
+	})
+
+	it('fails one block without touching the others, and retries only that block', async () => {
+		serve({ contacts: 503 })
+		render(<DashboardView />)
+
+		expect(await screen.findByText("Couldn't load messages")).toBeInTheDocument()
+		expect(await screen.findByText('3 published')).toBeInTheDocument()
+		expect(screen.getByText('Messages unavailable')).toBeInTheDocument()
+		expect(screen.queryByText('Nothing needs your attention')).not.toBeInTheDocument()
+
+		const paths: string[] = []
+		server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname))
 		serve()
-		await userEvent.click(screen.getByRole('button', { name: /retry/i }))
+		await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-		expect(await screen.findByText('2 Unread')).toBeInTheDocument()
+		expect(await screen.findByText('2 unread')).toBeInTheDocument()
+		expect(paths).toEqual(['/api/v1/contacts'])
+		server.events.removeAllListeners()
+	})
+
+	it('marks the API up when the health check is degraded', async () => {
+		serve({ health: unhealthy })
+		render(<DashboardView />)
+
+		const rows = await screen.findAllByText(/^(Up|Down)/)
+
+		expect(rows.map(row => row.textContent)).toEqual(['Up · 2ms', 'Up', 'Down'])
+	})
+
+	it('shows one page alert when every source fails', async () => {
+		server.use(
+			http.get(`${API}/api/*`, () => HttpResponse.json({ message: 'down' }, { status: 503 })),
+		)
+		render(<DashboardView />)
+
+		expect(await screen.findAllByRole('alert')).toHaveLength(1)
 	})
 })

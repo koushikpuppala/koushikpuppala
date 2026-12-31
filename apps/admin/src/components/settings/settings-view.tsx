@@ -6,6 +6,9 @@ import { Switch } from 'components/ui/switch'
 import { metadataActions } from 'actions/metadata'
 import { useServerList } from 'lib/use-server-list'
 import { SettingsSkeleton } from 'components/skeletons'
+import { SaveBar } from 'components/cms/save-bar'
+import { EditorPanel } from 'components/cms/editor-panel'
+import { ConfirmDialog } from 'components/cms/confirm-dialog'
 import { MediaPickerModal } from 'components/cms/media-picker-modal'
 import { KeywordsCard } from 'components/settings/keywords-card'
 import { MetadataTable } from 'components/settings/metadata-table'
@@ -32,10 +35,8 @@ export const SettingsView = () => {
 
 	return (
 		<div className='space-y-8'>
-			<form onSubmit={metadata.save} className='space-y-8'>
+			<form onSubmit={metadata.save} noValidate className='space-y-6'>
 				<SettingsHeader
-					saved={metadata.saved}
-					saving={metadata.saving}
 					refreshing={metadata.loading || table.loading}
 					onRefresh={metadata.reload}
 				/>
@@ -43,44 +44,61 @@ export const SettingsView = () => {
 				{loadError && <ErrorBanner message={loadError} onRetry={metadata.reload} />}
 				{metadata.saveError && <ErrorBanner message={metadata.saveError} />}
 
-				<div className='grid grid-cols-1 gap-8 lg:grid-cols-3'>
-					<div className='space-y-6 lg:col-span-2'>
+				<div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-2'>
+					<div className='space-y-6'>
 						<PathnamePicker
 							form={form}
-							setField={setField}
-							routeRecords={metadata.routeRecords}
-							onSelect={metadata.selectPath}
+							routes={metadata.routes}
+							savedKeys={metadata.savedKeys}
+							onSelect={metadata.requestPath}
 						/>
 						<SearchMetadataCard form={form} setField={setField} />
 						<KeywordsCard form={form} setField={setField} />
-						<OpenGraphCard form={form} setField={setField} onPick={() => setPickingImage(true)} />
+						<OpenGraphCard
+							form={form}
+							setField={setField}
+							fromLibrary={metadata.ogFromLibrary}
+							onPick={() => setPickingImage(true)}
+						/>
 
-						<div className='border-border bg-surface flex items-center justify-between rounded-2xl border p-6 shadow-xs'>
-							<div>
-								<h2 className='text-foreground text-sm font-semibold'>Publish Status</h2>
-								<p className='text-muted-foreground mt-0.5 text-xs'>
-									When active, these SEO tags are propagated to client SSR/SSG layout outputs.
-								</p>
+						<EditorPanel title='Publish'>
+							<div className='flex items-center justify-between gap-4'>
+								<div>
+									<h2 className='text-foreground text-sm font-semibold'>Published</h2>
+									<p className='text-muted-foreground mt-0.5 text-xs'>
+										An unpublished page has no effect on the public site. Visitors keep seeing the
+										site defaults.
+									</p>
+								</div>
+								<Switch
+									checked={form.isPublished}
+									onChange={checked => setField('isPublished', checked)}
+									label='Publish these SEO tags'
+								/>
 							</div>
-							<Switch
-								checked={form.isPublished}
-								onChange={checked => setField('isPublished', checked)}
-								label='Publish these SEO tags'
-							/>
-						</div>
+						</EditorPanel>
 					</div>
 
-					<MetadataPreviews form={form} />
+					<MetadataPreviews form={form} fallback={metadata.fallback} />
 				</div>
+
+				{metadata.dirty && (
+					<SaveBar
+						updatedAt={metadata.updatedAt}
+						saving={metadata.saving}
+						onDiscard={metadata.discard}
+						onSave={() => metadata.save()}
+					/>
+				)}
 
 				<MediaPickerModal
 					open={pickingImage}
 					onOpenChange={setPickingImage}
 					onSelect={media => {
-						setField('ogImage', media.url)
+						metadata.pickImage(media.url)
 						setPickingImage(false)
 					}}
-					title='Select OpenGraph Social Banner'
+					title='Select a social image'
 				/>
 			</form>
 
@@ -88,7 +106,27 @@ export const SettingsView = () => {
 				items={table.items}
 				loading={table.loading}
 				total={table.total}
-				onLoad={metadata.populate}
+				onLoad={metadata.requestPath}
+			/>
+
+			<ConfirmDialog
+				open={metadata.pendingPath !== null}
+				onOpenChange={open => !open && metadata.cancelPath()}
+				title='Discard unsaved changes?'
+				description='Switching page drops the changes you made to this one.'
+				confirmLabel='Discard changes'
+				cancelLabel='Keep editing'
+				onConfirm={metadata.confirmPath}
+			/>
+
+			<ConfirmDialog
+				open={metadata.guard.confirmOpen}
+				onOpenChange={open => !open && metadata.guard.stay()}
+				title='Discard unsaved changes?'
+				description='You have changes that are not saved. If you leave now they are lost.'
+				confirmLabel='Discard changes'
+				cancelLabel='Keep editing'
+				onConfirm={metadata.guard.leave}
 			/>
 		</div>
 	)

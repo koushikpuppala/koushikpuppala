@@ -1,6 +1,7 @@
 import type { DescribedError } from 'types/server'
 
 import { Prisma } from '@repo/prisma'
+import { isDatabaseUnavailableError } from 'database/database-errors'
 import { HttpException, HttpStatus } from '@nestjs/common'
 
 const FALLBACK = 'Internal Server Error'
@@ -60,6 +61,13 @@ const describePrisma = (exception: Prisma.PrismaClientKnownRequestError): Descri
 
 export const describeException = (exception: unknown, production: boolean): DescribedError => {
 	if (exception instanceof HttpException) return describeHttp(exception)
+
+	if (isDatabaseUnavailableError(exception))
+		return {
+			status: HttpStatus.SERVICE_UNAVAILABLE,
+			rawMessage: (exception as Error).message,
+			clientMessage: 'Service temporarily unavailable. Please try again shortly.',
+		}
 
 	if (exception instanceof Prisma.PrismaClientKnownRequestError) return describePrisma(exception)
 

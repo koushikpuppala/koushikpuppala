@@ -32,6 +32,7 @@ export const SocialsView = () => {
 	const columns: CollectionColumn<Social>[] = [
 		{
 			key: 'label',
+			phone: 'primary',
 			sortable: true,
 			header: 'Platform & Label',
 			render: soc => (
@@ -48,6 +49,7 @@ export const SocialsView = () => {
 		},
 		{
 			key: 'url',
+			phone: 'secondary',
 			sortable: true,
 			header: 'Target Link',
 			render: soc => (
@@ -62,6 +64,7 @@ export const SocialsView = () => {
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: soc => (

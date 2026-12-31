@@ -2,7 +2,11 @@
 
 import type { SelectOption } from 'types/components'
 import type { SocialPlatform } from 'types/enums'
-import type { SocialFormDialogProps, SocialRow as Social } from 'types/components/admin'
+import type {
+	EditorFieldErrors,
+	SocialFormDialogProps,
+	SocialRow as Social,
+} from 'types/components/admin'
 import { Input } from 'ui/input'
 import { Select } from 'ui/select'
 import { Field } from 'components/form/field'
@@ -45,8 +49,17 @@ const toPayload = (form: Partial<Social>): Partial<Social> => ({
 	isVisible: form.status !== 'DRAFT',
 })
 
+const validate = (form: Partial<Social>): EditorFieldErrors => {
+	const errors: EditorFieldErrors = {}
+
+	if (!form.label?.trim()) errors.label = 'Enter a display label.'
+	if (!form.url?.trim()) errors.url = 'Enter the profile URL.'
+
+	return errors
+}
+
 export const SocialFormDialog = ({ open, onOpenChange, social, onSave }: SocialFormDialogProps) => {
-	const { form, setForm, setField, saving, saveError, submit } = useFormDialog({
+	const { form, setForm, setField, saving, saveError, fieldErrors, dirty, submit } = useFormDialog({
 		open,
 		record: social,
 		empty: EMPTY,
@@ -54,6 +67,8 @@ export const SocialFormDialog = ({ open, onOpenChange, social, onSave }: SocialF
 		toPayload,
 		onSave,
 		onOpenChange,
+		fieldPrefix: 'social',
+		validate,
 	})
 
 	return (
@@ -64,6 +79,7 @@ export const SocialFormDialog = ({ open, onOpenChange, social, onSave }: SocialF
 			description='Configure verified communication channel details.'
 			error={saveError}
 			saving={saving}
+			dirty={dirty}
 			submitLabel='Save Social Link'
 			onSubmit={submit}
 			className='max-w-md'>
@@ -78,22 +94,26 @@ export const SocialFormDialog = ({ open, onOpenChange, social, onSave }: SocialF
 				/>
 			</Field>
 
-			<Field id='social-display-label' label='Display Label' required>
+			<Field id='social-label' label='Display Label' required error={fieldErrors.label}>
 				<Input
-					id='social-display-label'
+					id='social-label'
+					required
+					aria-invalid={Boolean(fieldErrors.label)}
+					aria-describedby={fieldErrors.label ? 'social-label-error' : undefined}
 					value={form.label || ''}
 					onChange={e => setField('label', e.target.value)}
-					required
 					placeholder='e.g. GitHub'
 				/>
 			</Field>
 
-			<Field id='social-profile-url' label='Profile URL' required>
+			<Field id='social-url' label='Profile URL' required error={fieldErrors.url}>
 				<Input
-					id='social-profile-url'
+					id='social-url'
+					required
+					aria-invalid={Boolean(fieldErrors.url)}
+					aria-describedby={fieldErrors.url ? 'social-url-error' : undefined}
 					value={form.url || ''}
 					onChange={e => setField('url', e.target.value)}
-					required
 					placeholder='https://…'
 				/>
 			</Field>

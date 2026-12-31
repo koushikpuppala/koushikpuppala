@@ -103,6 +103,25 @@ export const AuditLogsView = () => {
 		loadLogs()
 	}, [loadLogs])
 
+	const renderCard = (log: AuditLogItem) => (
+		<div className='flex flex-col gap-3'>
+			<div className='flex items-start justify-between gap-3'>
+				<ActionBadge action={log.action} />
+			</div>
+			<div className='text-muted-foreground min-w-0 text-sm'>
+				<p className='text-foreground truncate font-medium'>{log.actor}</p>
+				<p className='truncate text-xs'>{log.entity}</p>
+				<p className='font-mono text-xs'>{new Date(log.createdAt).toLocaleString()}</p>
+			</div>
+			<div className='border-border -mx-1 flex items-center justify-end border-t pt-3'>
+				<Button variant='ghost' size='sm' onClick={() => setSelectedLog(log)}>
+					<Eye className='mr-1 size-3.5' />
+					Details
+				</Button>
+			</div>
+		</div>
+	)
+
 	const columns = useMemo<DataTableColumnDef<AuditLogItem>[]>(
 		() => [
 			{
@@ -134,7 +153,7 @@ export const AuditLogsView = () => {
 				cell: ({ row }) => (
 					<div>
 						<span className='text-foreground font-sans font-medium'>{row.original.entity}</span>
-						<span className='text-muted-foreground ml-1.5 block max-w-35 truncate font-mono text-[10px]'>
+						<span className='text-muted-foreground text-caption ml-1.5 block max-w-35 truncate font-mono'>
 							{row.original.entityId}
 						</span>
 					</div>
@@ -226,6 +245,7 @@ export const AuditLogsView = () => {
 			</div>
 
 			<DataTable
+				renderCard={renderCard}
 				columns={columns}
 				data={logs}
 				loading={loading}

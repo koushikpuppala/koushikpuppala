@@ -43,6 +43,9 @@ export type TestApp = {
 	http: () => ReturnType<typeof request>
 }
 
+// The app a spec booted, so a helper can sign in through its real login route.
+let booted: TestApp | undefined
+
 export const bootApp = async (): Promise<TestApp> => {
 	const s3 = createFakeS3()
 	const ses = createFakeSes()
@@ -58,13 +61,15 @@ export const bootApp = async (): Promise<TestApp> => {
 	configureApp(app)
 	await app.init()
 
-	return {
+	booted = {
 		app,
 		s3,
 		ses,
 		prisma: app.get(DatabaseService),
 		http: () => request(app.getHttpServer()),
 	}
+
+	return booted
 }
 
 const lowerFirst = (value: string) => value.charAt(0).toLowerCase() + value.slice(1)
@@ -92,30 +97,91 @@ export const resetState = async (prisma: DatabaseService) => {
 
 let counter = 0
 
+const PASSWORD = 'password123'
+
+const emulator = async <T>(path: string, body: unknown, headers: Record<string, string> = {}) => {
+	const response = await fetch(`${EMULATOR}/identitytoolkit.googleapis.com/v1/${path}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json', ...headers },
+		body: JSON.stringify(body),
+	})
+
+	if (!response.ok) throw new Error(`Emulator ${path} failed: ${await response.text()}`)
+
+	return (await response.json()) as T
+}
+
+type SignedIn = { idToken: string; localId: string; refreshToken: string }
+
+export const authHeaders = (idToken: string, sessionId?: string) => ({
+	Authorization: `Bearer ${idToken}`,
+	...(sessionId && { 'X-Session-Id': sessionId }),
+})
+
+const session = ({ idToken, localId, refreshToken }: SignedIn, sessionId?: string) => ({
+	token: idToken,
+	localId,
+	refreshToken,
+	sessionId,
+	auth: authHeaders(idToken, sessionId),
+})
+
+const signInToFirebase = (email: string) =>
+	emulator<SignedIn>('accounts:signInWithPassword?key=test', {
+		email,
+		password: PASSWORD,
+		returnSecureToken: true,
+	})
+
+// Starts a session the way the studio does, through the login route, and returns its id.
+export const startSession = async (idToken: string): Promise<string> => {
+	if (!booted) throw new Error('Call bootApp() before signing in')
+
+	const response = await booted
+		.http()
+		.post('/api/v1/auth/login')
+		.set(authHeaders(idToken))
+		.expect(201)
+
+	return response.body.result.sessionId as string
+}
+
+export const signIn = async (email: string) => {
+	const signedIn = await signInToFirebase(email)
+
+	return session(signedIn, await startSession(signedIn.idToken))
+}
+
+export const createFirebaseAccount = async (email: string, { verified = true } = {}) => {
+	const created = await emulator<SignedIn>('accounts:signUp?key=test', {
+		email,
+		password: PASSWORD,
+		returnSecureToken: true,
+	})
+
+	if (!verified) return session(created)
+
+	await emulator(
+		`projects/${PROJECT}/accounts:update`,
+		{ localId: created.localId, emailVerified: true },
+		{ Authorization: 'Bearer owner' },
+	)
+
+	// Only a token issued after the change carries the verified claim.
+	return session(await signInToFirebase(email))
+}
+
 export const createUser = async (
 	prisma: DatabaseService,
 	role: UserRole,
 	status: UserStatus = UserStatus.ACTIVE,
+	{ verified = true } = {},
 ) => {
 	counter += 1
 	const email = `${role.toLowerCase()}${counter}@example.test`
 
-	const response = await fetch(
-		`${EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=test`,
-		{
-			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email, password: 'password123', returnSecureToken: true }),
-		},
-	)
-
-	if (!response.ok) throw new Error(`Emulator sign up failed: ${await response.text()}`)
-
-	const { idToken, localId, refreshToken } = (await response.json()) as {
-		idToken: string
-		localId: string
-		refreshToken: string
-	}
+	const account = await createFirebaseAccount(email, { verified })
+	const { token, localId, refreshToken } = account
 
 	const user = await prisma.user.create({
 		data: {
@@ -129,7 +195,12 @@ export const createUser = async (
 		},
 	})
 
-	return { user, token: idToken, refreshToken, auth: { Authorization: `Bearer ${idToken}` } }
+	// An account that cannot sign in (switched off, or an unverified email) gets no session, so tests
+	// can still send its token to the login route and see it refused.
+	const signsIn = status === UserStatus.ACTIVE && verified
+	const sessionId = signsIn ? await startSession(token) : undefined
+
+	return { user, token, refreshToken, sessionId, auth: authHeaders(token, sessionId) }
 }
 
 export const refreshIdToken = async (refreshToken: string): Promise<string | null> => {

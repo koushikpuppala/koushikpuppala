@@ -1,21 +1,28 @@
 'use client'
 
-import type { CollectionItem, CollectionManagerProps } from 'types/components/admin'
-import { useState, useMemo } from 'react'
+import type {
+	CollectionColumn,
+	CollectionItem,
+	CollectionManagerProps,
+	StatusLabels,
+} from 'types/components/admin'
+import { useState, useMemo, useRef } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
-import { Eye, EyeOff, Pencil, Plus, Trash2, X } from 'components/icons'
+import { Pencil, Plus, Trash2 } from 'components/icons'
 import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
+import { Switch } from 'components/ui/switch'
+import { useToast } from 'lib/toast'
+import { errorMessage } from 'components/ui/form-error'
+import { itemLabel } from 'lib/item-label'
 
-const itemLabel = (item: object): string => {
-	const record = item as Record<string, unknown>
-	const name = ['title', 'name', 'label', 'degree', 'platform', 'key'].find(
-		key => typeof record[key] === 'string' && record[key],
-	)
-
-	return name ? String(record[name]) : 'this record'
+const PUBLISH_LABELS: StatusLabels = {
+	on: 'Published',
+	off: 'Draft',
+	turnOn: 'Publish',
+	turnOff: 'Unpublish',
 }
 
 export const CollectionManager = <T extends CollectionItem>({
@@ -33,10 +40,15 @@ export const CollectionManager = <T extends CollectionItem>({
 	onTogglePublish,
 	createLabel = 'Create New',
 	actionsExtra,
+	statusLabels = PUBLISH_LABELS,
+	defaultSort,
 }: CollectionManagerProps<T>) => {
 	const [deleteItem, setDeleteItem] = useState<T | null>(null)
 	const [deleting, setDeleting] = useState(false)
-	const [notice, setNotice] = useState<string | null>(null)
+	const [switching, setSwitching] = useState<Record<string, boolean>>({})
+	// State lags a render behind a fast second click, so the guard reads a ref.
+	const pendingIds = useRef(new Set<string>())
+	const { notify } = useToast()
 
 	const statusFilterOptions: DataTableFilters[] = [
 		{
@@ -45,11 +57,93 @@ export const CollectionManager = <T extends CollectionItem>({
 			type: 'select',
 			options: [
 				{ label: 'All Statuses', value: '' },
-				{ label: 'Published', value: 'PUBLISHED' },
-				{ label: 'Draft', value: 'DRAFT' },
+				{ label: statusLabels.on, value: 'PUBLISHED' },
+				{ label: statusLabels.off, value: 'DRAFT' },
 			],
 		},
 	]
+
+	const toggle = async (item: T, next: boolean) => {
+		if (!onTogglePublish) return
+
+		if (pendingIds.current.has(item.id)) return
+
+		pendingIds.current.add(item.id)
+		setSwitching(prev => ({ ...prev, [item.id]: next }))
+
+		try {
+			await onTogglePublish(item)
+		} finally {
+			pendingIds.current.delete(item.id)
+			setSwitching(prev => {
+				const { [item.id]: _settled, ...rest } = prev
+
+				return rest
+			})
+		}
+	}
+
+	const renderActions = (item: T) => (
+		<>
+			{actionsExtra?.(item)}
+			{onTogglePublish && (
+				<Switch
+					checked={switching[item.id] ?? item.status === 'PUBLISHED'}
+					label={`${item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn} ${itemLabel(item)}`}
+					disabled={item.id in switching}
+					onChange={next => toggle(item, next)}
+				/>
+			)}
+			{onEdit && (
+				<IconButton
+					title='Edit'
+					aria-label={`Edit ${itemLabel(item)}`}
+					onClick={() => onEdit(item)}>
+					<Pencil />
+				</IconButton>
+			)}
+			{onDelete && (
+				<IconButton
+					variant='danger'
+					title='Delete'
+					aria-label={`Delete ${itemLabel(item)}`}
+					onClick={() => setDeleteItem(item)}>
+					<Trash2 />
+				</IconButton>
+			)}
+		</>
+	)
+
+	const cellOf = (col: CollectionColumn<T>, item: T) =>
+		col.render ? col.render(item) : String((item as Record<string, unknown>)[col.key] ?? '')
+
+	const renderCard = (item: T) => {
+		const roles = columns.some(col => col.phone)
+		const primary = roles ? columns.find(col => col.phone === 'primary') : columns[0]
+		const status = roles
+			? columns.find(col => col.phone === 'status')
+			: columns.find(col => col.key === 'status')
+		const secondary = roles
+			? columns.filter(col => col.phone === 'secondary')
+			: columns.slice(1).filter(col => col.key !== 'status')
+
+		return (
+			<div className='flex flex-col gap-3'>
+				<div className='flex items-start justify-between gap-3'>
+					{primary && <div className='min-w-0'>{cellOf(primary, item)}</div>}
+					{status && <div className='shrink-0'>{cellOf(status, item)}</div>}
+				</div>
+				{secondary.map(col => (
+					<div key={col.key} className='text-muted-foreground min-w-0 text-sm'>
+						{cellOf(col, item)}
+					</div>
+				))}
+				<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
+					{renderActions(item)}
+				</div>
+			</div>
+		)
+	}
 
 	const tanstackColumns = useMemo<DataTableColumnDef<T>[]>(() => {
 		const cols: DataTableColumnDef<T>[] = columns.map(col => ({
@@ -78,55 +172,25 @@ export const CollectionManager = <T extends CollectionItem>({
 			id: 'actions',
 			enableSorting: false,
 			header: () => <div className='text-right'>Actions</div>,
-			cell: info => {
-				const item = info.row.original
-				return (
-					<div className='flex items-center justify-end gap-1 whitespace-nowrap'>
-						{actionsExtra?.(item)}
-						{onTogglePublish && (
-							<IconButton
-								title={item.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
-								aria-label={`${item.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'} ${itemLabel(item)}`}
-								onClick={() => onTogglePublish(item)}>
-								{item.status === 'PUBLISHED' ? (
-									<Eye className='text-success' />
-								) : (
-									<EyeOff className='text-warning' />
-								)}
-							</IconButton>
-						)}
-						{onEdit && (
-							<IconButton
-								title='Edit'
-								aria-label={`Edit ${itemLabel(item)}`}
-								onClick={() => onEdit(item)}>
-								<Pencil />
-							</IconButton>
-						)}
-						{onDelete && (
-							<IconButton
-								variant='danger'
-								title='Delete'
-								aria-label={`Delete ${itemLabel(item)}`}
-								onClick={() => setDeleteItem(item)}>
-								<Trash2 />
-							</IconButton>
-						)}
-					</div>
-				)
-			},
+			cell: info => (
+				<div className='flex items-center justify-end gap-1 whitespace-nowrap'>
+					{renderActions(info.row.original)}
+				</div>
+			),
 		})
 
 		return cols
-	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete])
+	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete, statusLabels, switching])
 
 	const handleDeleteConfirm = async () => {
 		if (!deleteItem || !onDelete) return
 		setDeleting(true)
 		try {
 			await onDelete(deleteItem)
-			setNotice(`Deleted "${itemLabel(deleteItem)}".`)
+			notify('success', `Deleted "${itemLabel(deleteItem)}".`)
 			setDeleteItem(null)
+		} catch (error) {
+			notify('error', errorMessage(error, 'The delete failed. Nothing was removed.'))
 		} finally {
 			setDeleting(false)
 		}
@@ -148,21 +212,6 @@ export const CollectionManager = <T extends CollectionItem>({
 					</Button>
 				)}
 			</div>
-
-			{notice && (
-				<div
-					role='status'
-					className='border-success/30 bg-success/10 text-success flex items-center justify-between rounded-xl border p-3 font-mono text-xs'>
-					<span>{notice}</span>
-					<button
-						type='button'
-						onClick={() => setNotice(null)}
-						aria-label='Dismiss'
-						className='hover:text-foreground rounded p-0.5'>
-						<X className='size-3.5' />
-					</button>
-				</div>
-			)}
 
 			{error && !loading && (
 				<div className='border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-between rounded-xl border p-4 font-mono text-xs'>
@@ -188,6 +237,8 @@ export const CollectionManager = <T extends CollectionItem>({
 				data={items}
 				loading={loading}
 				totalCount={totalCount}
+				renderCard={renderCard}
+				defaultSort={defaultSort}
 				pageSize={10}
 				filters={statusFilterOptions}
 				disableDateRange
@@ -206,9 +257,9 @@ export const CollectionManager = <T extends CollectionItem>({
 			<ConfirmDialog
 				open={Boolean(deleteItem)}
 				onOpenChange={open => !open && setDeleteItem(null)}
-				title='Delete Record'
-				description={`Delete "${deleteItem ? itemLabel(deleteItem) : ''}"? It disappears from the site and admin, and the delete is recorded in the audit log.`}
-				confirmLabel='Delete Record'
+				title={`Delete "${deleteItem ? itemLabel(deleteItem) : ''}"?`}
+				description='It disappears from the site and admin, and the delete is recorded in the audit log.'
+				confirmLabel='Delete'
 				loading={deleting}
 				onConfirm={handleDeleteConfirm}
 			/>

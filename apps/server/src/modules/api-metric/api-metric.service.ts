@@ -1,9 +1,14 @@
 import type { Prisma } from '@repo/prisma'
 import { DatabaseService } from 'database'
 import { Injectable } from '@nestjs/common'
+import { Cron, CronExpression } from '@nestjs/schedule'
 import { createdAtRange } from 'common/utils/date-range.util'
 import { QueryApiMetricDto } from './dto/query-api-metric.dto'
 import { successResponse } from 'common/interfaces/api-response.interface'
+
+// API metrics older than this are deleted. The audit log has no limit.
+const RETENTION_DAYS = 90
+const DAY_MS = 86_400_000
 
 @Injectable()
 export class ApiMetricService {
@@ -11,6 +16,16 @@ export class ApiMetricService {
 
 	async create(data: Prisma.ApiMetricCreateInput) {
 		return this.prisma.apiMetric.create({ data })
+	}
+
+	@Cron(CronExpression.EVERY_DAY_AT_3AM, {
+		name: 'remove-old-api-metrics',
+		waitForCompletion: true,
+	})
+	async removeExpired() {
+		const cutoff = new Date(Date.now() - RETENTION_DAYS * DAY_MS)
+
+		await this.prisma.apiMetric.deleteMany({ where: { createdAt: { lt: cutoff } } })
 	}
 
 	async findAll(query: QueryApiMetricDto) {
@@ -34,7 +49,12 @@ export class ApiMetricService {
 			]
 
 		const [metrics, total] = await this.prisma.$transaction([
-			this.prisma.apiMetric.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
+			this.prisma.apiMetric.findMany({
+				where,
+				skip,
+				take: limit,
+				orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+			}),
 			this.prisma.apiMetric.count({ where }),
 		])
 

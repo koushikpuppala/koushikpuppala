@@ -5,7 +5,7 @@ import { useState, type ChangeEvent } from 'react'
 import { Input } from 'ui/input'
 import { Textarea } from 'ui/textarea'
 import { resumeActions } from 'actions/resume'
-import { Notice } from 'components/cms/notice'
+import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { uploadMediaToS3 } from 'lib/api-client'
 import { RESUME_MAX_BYTES } from 'types/api'
@@ -113,13 +113,13 @@ export const ResumeView = () => {
 			onRetry={editor.reload}
 			onSave={editor.save}
 			onDiscard={editor.discard}
+			updatedAt={editor.updatedAt}
+			notice={editor.notice}
 			isPublished={Boolean(resume.isPublished)}
 			canPublish={Boolean(resume.id)}
 			publishing={editor.publishing}
 			onTogglePublish={editor.togglePublish}>
-			<Notice message={editor.notice} />
-
-			<div className='space-y-6'>
+			<EditorPanel title='Document'>
 				<div className='grid gap-6 sm:grid-cols-2'>
 					<Field variant='editor' id='resume-document-title' label='Document Title' required>
 						<Input
@@ -155,7 +155,9 @@ export const ResumeView = () => {
 						rows={3}
 					/>
 				</Field>
+			</EditorPanel>
 
+			<EditorPanel title='File'>
 				<ResumeFileCard
 					fileUrl={resume.media?.url ?? ''}
 					downloadFileName={resume.downloadFileName}
@@ -163,7 +165,7 @@ export const ResumeView = () => {
 					uploading={uploading}
 					onUpload={uploadPdf}
 				/>
-			</div>
+			</EditorPanel>
 		</SingletonEditor>
 	)
 }

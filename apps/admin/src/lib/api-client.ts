@@ -1,6 +1,8 @@
 import type { FetchResult } from 'types/api'
 import type { PresignedUpload, UploadedMedia } from 'types/models'
 import { getIdToken } from 'lib/firebase'
+import { readSessionId } from 'lib/session-cookie'
+import { SESSION_ID_HEADER } from 'constants/session'
 import { BASE_URL } from 'constants/base-url'
 
 export const adminFetch = async <T>(
@@ -20,6 +22,10 @@ export const adminFetch = async <T>(
 		const token = await getIdToken()
 
 		if (token) headers.Authorization = `Bearer ${token}`
+
+		const sessionId = readSessionId()
+
+		if (sessionId) headers[SESSION_ID_HEADER] = sessionId
 
 		const res = await fetch(url, {
 			...options,

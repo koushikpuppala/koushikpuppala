@@ -1,15 +1,17 @@
 import type { DataTableColumnDef } from 'types/components'
 
 import userEvent from '@testing-library/user-event'
+import { StrictMode } from 'react'
 import { DataTable } from './designs/data-table'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 
 const replace = vi.fn()
+let address = ''
 vi.mock('next/navigation', () => ({
 	usePathname: () => '/content',
 	useRouter: () => ({ replace, push: vi.fn() }),
-	useSearchParams: () => new URLSearchParams(),
+	useSearchParams: () => new URLSearchParams(address),
 }))
 
 type Row = { id: string; name: string; role: string }
@@ -28,7 +30,10 @@ const rows: Row[] = Array.from({ length: 12 }, (_, i) => ({
 const bodyRows = () => within(screen.getAllByRole('rowgroup')[1] as HTMLElement).getAllByRole('row')
 
 describe('DataTable', () => {
-	beforeEach(() => replace.mockClear())
+	beforeEach(() => {
+		replace.mockClear()
+		address = ''
+	})
 
 	it('labels the search box for assistive technology', () => {
 		render(<DataTable data={rows} columns={columns} totalCount={rows.length} />)
@@ -43,7 +48,9 @@ describe('DataTable', () => {
 			await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'Person 07')
 
 			expect(bodyRows()).toHaveLength(rows.length)
-			expect(replace).toHaveBeenLastCalledWith('/content?search=Person+07', { scroll: false })
+			await waitFor(() =>
+				expect(replace).toHaveBeenLastCalledWith('/content?search=Person+07', { scroll: false }),
+			)
 		})
 
 		it('requests the next page through the URL', async () => {
@@ -72,7 +79,43 @@ describe('DataTable', () => {
 
 			await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'x')
 
-			expect(replace).toHaveBeenLastCalledWith('/content?users_search=x', { scroll: false })
+			await waitFor(() =>
+				expect(replace).toHaveBeenLastCalledWith('/content?users_search=x', { scroll: false }),
+			)
+		})
+
+		it('waits for typing to pause before asking for results', async () => {
+			render(<DataTable data={rows} columns={columns} totalCount={rows.length} />)
+
+			await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'abc')
+
+			await waitFor(() => expect(replace).toHaveBeenCalled())
+			expect(replace.mock.calls.map(([url]) => url)).toEqual(['/content?search=abc'])
+		})
+
+		it('moves back to the last page when rows are removed from under it', async () => {
+			const table = (totalCount: number) => (
+				<DataTable data={rows.slice(0, 1)} columns={columns} totalCount={totalCount} pageSize={5} />
+			)
+			const { rerender } = render(table(6))
+			await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+			expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled()
+
+			rerender(table(5))
+
+			expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
+		})
+
+		it('keeps a linked page when React runs effects twice', () => {
+			address = 'page=2'
+
+			render(
+				<StrictMode>
+					<DataTable data={rows.slice(0, 5)} columns={columns} totalCount={12} pageSize={5} />
+				</StrictMode>,
+			)
+
+			expect(screen.getByRole('button', { name: 'Previous' })).toBeEnabled()
 		})
 	})
 
@@ -161,7 +204,7 @@ describe('DataTable', () => {
 
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search' }), 'x')
 
+		expect(await screen.findByText('No data found')).toBeInTheDocument()
 		expect(screen.queryByText('No projects yet')).not.toBeInTheDocument()
-		expect(screen.getByText('No data found')).toBeInTheDocument()
 	})
 })

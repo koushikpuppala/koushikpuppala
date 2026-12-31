@@ -1,0 +1,198 @@
+:root {
+	--radius: 0.5rem;
+
+	--eyebrow-size: 0.75rem;
+	--eyebrow-tracking: 0.08em;
+	--mono-xs-size: 0.75rem;
+
+	/* The shared 12% alpha border is far under the 3:1 WCAG 2.2 asks for input boundaries. */
+	--input: #878c95;
+	--outline-border: var(--input);
+	--field-bg: var(--surface);
+
+	/* Raw values live in :root so the dark theme can swap them; @theme inline lets the utilities follow. */
+	--overlay-shadow: 0 12px 32px -12px rgba(14, 16, 19, 0.25);
+	--gutter-raw: 1rem;
+	--duration-fast-raw: 120ms;
+	--duration-base-raw: 180ms;
+
+	/* Glass theme: the palette is the client's (packages/ui/style.css), so background, text, borders,
+	   input borders and the signal red are not set here. Only the surface fills become translucent
+	   versions of the client's own surface colors, so they blur the canvas behind them. */
+	--surface: rgba(255, 255, 255, 0.7);
+	--surface-strong: rgba(255, 255, 255, 0.85);
+	--sidebar: rgba(255, 255, 255, 0.6);
+
+	--glass-blur: 24px;
+	--glass-blur-raised: 32px;
+	--glass-raised: rgba(255, 255, 255, 0.88);
+	--glass-highlight: rgba(255, 255, 255, 0.9);
+
+	--light-warm: rgba(225, 29, 72, 0.1);
+	--light-lift: rgba(255, 255, 255, 0.7);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
+}
+
+.dark {
+	--input: #62666e;
+
+	--surface: rgba(17, 19, 23, 0.65);
+	--surface-strong: rgba(22, 25, 30, 0.8);
+	--sidebar: rgba(13, 14, 18, 0.6);
+
+	--glass-raised: rgba(22, 25, 30, 0.86);
+	--glass-highlight: rgba(255, 255, 255, 0.1);
+
+	--light-warm: rgba(255, 51, 102, 0.12);
+	--light-lift: rgba(255, 255, 255, 0.04);
+	--shadow-signal: 0 0 #0000;
+	--shadow-glow: 0 0 #0000;
+
+	--overlay-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* In the base layer (after the shared rule) so a leading utility on a heading still wins. */
+@layer base {
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		line-height: 1.25;
+	}
+}
+
+/* Same names as the shared steps, so these values win in the admin; small and headline exist only here. */
+@theme {
+	--text-caption: 0.75rem;
+	--text-caption--line-height: 1rem;
+	--text-small: 0.8125rem;
+	--text-small--line-height: 1.125rem;
+	--text-body: 0.875rem;
+	--text-body--line-height: 1.25rem;
+	--text-subheading: 1rem;
+	--text-subheading--line-height: 1.375rem;
+	--text-title: 1.25rem;
+	--text-title--line-height: 1.625rem;
+	--text-headline: 1.75rem;
+	--text-headline--line-height: 2.125rem;
+}
+
+@theme {
+	--spacing-control-lg: 2.5rem;
+}
+
+/* Where the sign in page shows its brand panel: two equal columns, never a squeezed form. */
+@theme {
+	--breakpoint-split: 60rem;
+}
+
+@media (min-width: 768px) {
+	:root {
+		--gutter-raw: 1.5rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--duration-fast-raw: 0ms;
+		--duration-base-raw: 0ms;
+	}
+}
+
+@theme inline {
+	--shadow-overlay: var(--overlay-shadow);
+	--spacing-gutter: var(--gutter-raw);
+}
+
+@utility duration-fast {
+	transition-duration: var(--duration-fast-raw);
+}
+
+@utility duration-base {
+	transition-duration: var(--duration-base-raw);
+}
+
+@utility z-sticky {
+	z-index: 10;
+}
+
+@utility z-sidebar {
+	z-index: 20;
+}
+
+@utility z-overlay {
+	z-index: 40;
+}
+
+@utility z-toast {
+	z-index: 60;
+}
+
+/* One warm light from the top left and a faint lift at the bottom edge, fixed to the viewport so
+   the glass has something to blur while the main area scrolls. */
+body {
+	background-image:
+		radial-gradient(60rem 42rem at 6% -8%, var(--light-warm), transparent 70%),
+		radial-gradient(70rem 26rem at 55% 118%, var(--light-lift), transparent 70%);
+	background-attachment: fixed;
+	background-repeat: no-repeat;
+}
+
+/* The studio reads in sentence case: capitals and wide tracking on labels are neutralised here
+   instead of in every component. */
+.uppercase {
+	text-transform: none;
+}
+
+.tracking-wide,
+.tracking-wider,
+.tracking-widest {
+	letter-spacing: normal;
+}
+
+/* Form controls keep their own fill so text fields stay legible; everything else that paints a
+   surface or sidebar fill blurs what is behind it. */
+:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']):not(
+	input,
+	select,
+	textarea,
+	button
+) {
+	backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+}
+
+/* A surface that also casts the overlay shadow is a menu, dialog or drawer: a brighter, blurrier pane. */
+:is([class~='bg-surface'], [class~='bg-sidebar'])[class~='shadow-overlay'] {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+@utility glass-raised {
+	background-color: var(--glass-raised);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+/* Solid panes for people who ask for less transparency, and for browsers without backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--surface: #ffffff;
+		--surface-strong: #eff1f4;
+		--sidebar: #ffffff;
+		--glass-raised: #ffffff;
+	}
+
+	.dark {
+		--surface: #111317;
+		--surface-strong: #16191e;
+		--sidebar: #0d0e12;
+		--glass-raised: #16191e;
+	}
+
+	:is([class~='bg-surface'], [class*='bg-surface/'], [class~='bg-sidebar']) {
+		backdrop-filter: none;
+	}
+}

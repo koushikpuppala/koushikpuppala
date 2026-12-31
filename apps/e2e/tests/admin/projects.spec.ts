@@ -16,12 +16,13 @@ test.describe('projects in the studio', () => {
 		browser,
 	}) => {
 		const row = page.getByRole('row').filter({ hasText: 'Round Trip Project' })
-		await row.getByRole('button', { name: 'Edit' }).click()
+		await row.getByRole('button', { name: /^Edit / }).click()
 
-		const dialog = page.getByRole('dialog')
-		await dialog.getByLabel('Title', { exact: true }).fill('Round Trip Project (edited)')
-		await dialog.getByRole('button', { name: 'Save Project' }).click()
-		await expect(dialog).toBeHidden()
+		await expect(page).toHaveURL(/\/content\/projects\/[^/]+$/)
+		await page.getByLabel('Title', { exact: true }).fill('Round Trip Project (edited)')
+		await page.getByRole('button', { name: 'Save changes' }).click()
+		await expect(page).toHaveURL(/\/content\/projects$/)
+		await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
 
 		const saved = await prisma.project.findUniqueOrThrow({ where: { slug: 'round-trip' } })
 		expect(saved).toMatchObject({
@@ -42,18 +43,30 @@ test.describe('projects in the studio', () => {
 		await visitor.close()
 	})
 
-	test('a save error is shown inside the dialog, which stays open', async ({ page }) => {
+	test('a save error is shown on the page, which keeps every value', async ({ page }) => {
 		await page.getByRole('button', { name: 'New Project' }).click()
+		await expect(page).toHaveURL(/\/content\/projects\/new$/)
 
-		const dialog = page.getByRole('dialog')
-		await dialog.getByLabel('Title', { exact: true }).fill('Duplicate')
-		await dialog.getByLabel('Slug').fill(CONTENT.publishedProject.slug)
-		await dialog.getByLabel('Subtitle').fill('Subtitle')
-		await dialog.getByLabel('Category').fill('Backend')
-		await dialog.getByRole('button', { name: 'Save Project' }).click()
+		await page.getByLabel('Title', { exact: true }).fill('Duplicate')
+		await page.getByLabel('Slug').fill(CONTENT.publishedProject.slug)
+		await page.getByRole('button', { name: 'Create project' }).click()
 
-		await expect(dialog.getByRole('alert')).toContainText('already exists')
-		await expect(dialog).toBeVisible()
-		await expect(dialog.getByLabel('Title', { exact: true })).toHaveValue('Duplicate')
+		await expect(page.getByRole('alert').first()).toContainText('already exists')
+		await expect(page).toHaveURL(/\/content\/projects\/new$/)
+		await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Duplicate')
+	})
+
+	test('leaving a changed form asks first, and an unknown id says not found', async ({ page }) => {
+		await page.getByRole('button', { name: 'New Project' }).click()
+		await page.getByLabel('Title', { exact: true }).fill('Unsaved')
+		await page.getByRole('button', { name: 'Cancel' }).click()
+
+		const confirm = page.getByRole('alertdialog')
+		await expect(confirm).toContainText('Discard unsaved changes?')
+		await confirm.getByRole('button', { name: 'Keep editing' }).click()
+		await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Unsaved')
+
+		await page.goto('/content/projects/does-not-exist')
+		await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()
 	})
 })

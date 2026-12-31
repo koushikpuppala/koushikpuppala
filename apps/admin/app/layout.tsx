@@ -5,11 +5,16 @@ import { Plus_Jakarta_Sans } from 'next/font/google'
 import 'styles/globals.css'
 import { ThemeProvider } from 'lib/theme'
 import { AuthProvider } from 'lib/auth'
+import { ToastProvider } from 'lib/toast'
 import { AdminShell } from 'components/shell/admin-shell'
 import { classNames } from 'utils/classNames'
 import { KeyboardFocus } from 'ui/keyboard-focus'
 
-const plusJakartaSans = Plus_Jakarta_Sans({ variable: '--font-jakarta', display: 'swap' })
+const plusJakartaSans = Plus_Jakarta_Sans({
+	variable: '--font-jakarta',
+	display: 'swap',
+	subsets: ['latin'],
+})
 
 export const viewport: Viewport = {
 	themeColor: '#090a0c',
@@ -20,10 +25,10 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
 	title: {
-		default: 'Content Studio | Koushik Puppala | Admin',
+		default: 'Folio Desk | Koushik Puppala | Admin',
 		template: '%s | Koushik Puppala | Admin',
 	},
-	description: 'Administrative Content Studio and CMS for koushikpuppala.com',
+	description: 'Folio Desk, the private studio for managing koushikpuppala.com',
 	robots: {
 		index: false,
 		follow: false,
@@ -58,7 +63,9 @@ const RootLayout = async ({ children }: Readonly<ChildrenProps>) => {
 				<KeyboardFocus />
 				<ThemeProvider>
 					<AuthProvider>
-						<AdminShell>{children}</AdminShell>
+						<ToastProvider>
+							<AdminShell>{children}</AdminShell>
+						</ToastProvider>
 					</AuthProvider>
 				</ThemeProvider>
 			</body>

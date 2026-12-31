@@ -49,22 +49,25 @@ export class UserAdminService {
 				{ displayName: { contains: keyword, mode: 'insensitive' } },
 			]
 
-		const [users, total, adminCount, editorCount, activeCount] = await this.prisma.$transaction([
-			this.prisma.user.findMany({
-				where,
-				skip: (page - 1) * limit,
-				take: limit,
-				orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
-			}),
-			this.prisma.user.count({ where }),
-			this.prisma.user.count({ where: { role: UserRole.ADMIN } }),
-			this.prisma.user.count({ where: { role: UserRole.EDITOR } }),
-			this.prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
-		])
+		const [users, total, adminCount, activeAdminCount, editorCount, activeCount] =
+			await this.prisma.$transaction([
+				this.prisma.user.findMany({
+					where,
+					skip: (page - 1) * limit,
+					take: limit,
+					orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
+				}),
+				this.prisma.user.count({ where }),
+				this.prisma.user.count({ where: { role: UserRole.ADMIN } }),
+				this.prisma.user.count({ where: { role: UserRole.ADMIN, status: UserStatus.ACTIVE } }),
+				this.prisma.user.count({ where: { role: UserRole.EDITOR } }),
+				this.prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
+			])
 
 		return {
 			items: users.map(toUserRecord),
 			adminCount,
+			activeAdminCount,
 			editorCount,
 			activeCount,
 			pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
@@ -163,9 +166,24 @@ export class UserAdminService {
 				this.firebase.updateUser(user.firebaseUid, firebaseUpdate),
 			)
 
+		// Switching an account off, or setting a new password, ends every device it is signed in on.
+		const endsEveryDevice =
+			Boolean(dto.password) || (dto.status !== undefined && dto.status !== UserStatus.ACTIVE)
+
+		if (endsEveryDevice)
+			await this.firebaseCall('Failed to end the sessions in Firebase', () =>
+				this.firebase.revokeRefreshTokens(user.firebaseUid),
+			)
+
 		const updatedUser = await withPrismaRetry(() =>
 			this.prisma.user.update({ where: { id }, data }),
 		)
+
+		if (endsEveryDevice)
+			await this.prisma.session.updateMany({
+				where: { userId: id, revoked: false },
+				data: { revoked: true, revokedAt: new Date(), revokedBy: actorId ?? null },
+			})
 
 		await this.auditLog.log({
 			action: AuditAction.UPDATE,

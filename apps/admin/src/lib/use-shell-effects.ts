@@ -4,6 +4,7 @@ import type { RefObject } from 'react'
 import type { SessionUser } from 'types/auth'
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { destinationFrom, loginPath } from 'lib/destination'
 
 export const useCommandShortcut = (toggle: () => void) => {
 	useEffect(() => {
@@ -44,7 +45,7 @@ export const useAuthRedirect = (user: SessionUser | null, loading: boolean, path
 	useEffect(() => {
 		if (loading) return
 
-		if (!user && pathname !== '/login') router.replace('/login')
-		else if (user && pathname === '/login') router.replace('/')
+		if (!user && pathname !== '/login') router.replace(loginPath(pathname, window.location.search))
+		else if (user && pathname === '/login') router.replace(destinationFrom(window.location.search))
 	}, [user, loading, pathname, router])
 }

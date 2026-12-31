@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
 	EducationRow as Education,
@@ -12,7 +13,8 @@ import { toPublishState } from 'lib/publish-state'
 import { useCollectionView } from 'lib/use-collection-view'
 import { publishFilter } from 'lib/list-query'
 import { educationActions } from 'actions/education'
-import { EducationFormDialog } from 'components/education/education-form-dialog'
+
+const DEFAULT_SORT = { id: 'dates', desc: true }
 
 const LIST_OPTIONS: ListQueryOptions = {
 	sort: { institution: 'university', dates: 'startDate', status: 'isPublished' },
@@ -20,7 +22,8 @@ const LIST_OPTIONS: ListQueryOptions = {
 }
 
 export const EducationView = () => {
-	const { manager, dialog } = useCollectionView({
+	const router = useRouter()
+	const { manager } = useCollectionView({
 		list: educationActions.list,
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isPublished) }),
@@ -32,6 +35,7 @@ export const EducationView = () => {
 	const columns: CollectionColumn<Education>[] = [
 		{
 			key: 'institution',
+			phone: 'primary',
 			sortable: true,
 			header: 'Degree & Institution',
 			render: edu => (
@@ -48,6 +52,7 @@ export const EducationView = () => {
 		},
 		{
 			key: 'dates',
+			phone: 'secondary',
 			sortable: true,
 			header: 'Class Of',
 			render: edu => (
@@ -59,6 +64,7 @@ export const EducationView = () => {
 		},
 		{
 			key: 'status',
+			phone: 'status',
 			sortable: true,
 			header: 'Status',
 			render: edu => (
@@ -74,14 +80,10 @@ export const EducationView = () => {
 				title='Academic Qualifications'
 				description='Manage universities, degrees, engineering coursework, honors, and certifications.'
 				columns={columns}
+				onCreate={() => router.push('/content/education/new')}
+				onEdit={row => router.push(`/content/education/${row.id}`)}
+				defaultSort={DEFAULT_SORT}
 				createLabel='Add Education'
-			/>
-
-			<EducationFormDialog
-				open={dialog.open}
-				onOpenChange={dialog.onOpenChange}
-				education={dialog.record}
-				onSave={dialog.onSave}
 			/>
 		</div>
 	)

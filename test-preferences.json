@@ -1,0 +1,9 @@
+{
+	"tool": "vitest",
+	"gate": null,
+	"additionalTools": ["@testing-library/react", "@testing-library/user-event", "@testing-library/jest-dom"],
+	"e2eTool": "playwright",
+	"testDir": "beside the source (e2e specs in apps/e2e/tests)",
+	"filePattern": "*.test.ts(x)",
+	"packageManager": "pnpm"
+}

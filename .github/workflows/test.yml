@@ -35,7 +35,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           CODE=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -vE \
-            '^docs/|^docker/deploy/|\.md$|\.gif$|^\.github/(ISSUE_TEMPLATE|PULL_REQUEST_TEMPLATE)/|^\.github/(FUNDING|dependabot)\.yml$|^\.github/workflows/deploy-[a-z]+\.yml$' || true)
+            '^docs/|\.md$|\.gif$|^\.github/(ISSUE_TEMPLATE|PULL_REQUEST_TEMPLATE)/|^\.github/(FUNDING|dependabot)\.yml$|^\.github/workflows/deploy-[a-z]+\.yml$' || true)
           if [ -n "$CODE" ]; then echo "code=true" >> "$GITHUB_OUTPUT"; else echo "code=false" >> "$GITHUB_OUTPUT"; fi
 
   unit:
@@ -88,7 +88,7 @@ jobs:
 
       - name: Audit dependencies
         # Production dependencies only: build and test tooling never ships in an image.
-        run: pnpm audit --prod --audit-level high
+        run: pnpm audit --prod --audit-level moderate
 
       - name: Scan for secrets
         env:
@@ -120,8 +120,17 @@ jobs:
           node-version: lts/*
           cache: pnpm
 
+      # The public image registry rate limits anonymous pulls and clears after a short wait, so a
+      # failed start is retried with a growing pause instead of failing the whole run.
       - name: Start test infrastructure
-        run: docker compose -f docker-compose.test.yml up -d --wait
+        run: |
+          for attempt in 1 2 3 4; do
+            docker compose -f docker-compose.test.yml up -d --wait && exit 0
+            [ "$attempt" -lt 4 ] || break
+            echo "Attempt $attempt failed, retrying in $((attempt * 30)) seconds"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -151,8 +160,17 @@ jobs:
           node-version: lts/*
           cache: pnpm
 
+      # The public image registry rate limits anonymous pulls and clears after a short wait, so a
+      # failed start is retried with a growing pause instead of failing the whole run.
       - name: Start test infrastructure
-        run: docker compose -f docker-compose.test.yml up -d --wait
+        run: |
+          for attempt in 1 2 3 4; do
+            docker compose -f docker-compose.test.yml up -d --wait && exit 0
+            [ "$attempt" -lt 4 ] || break
+            echo "Attempt $attempt failed, retrying in $((attempt * 30)) seconds"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

@@ -1,6 +1,13 @@
 import { UserRole, UserStatus } from '@repo/prisma'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { bootApp, createUser, refreshIdToken, resetState, type TestApp } from './helpers'
+import {
+	authHeaders,
+	bootApp,
+	createUser,
+	refreshIdToken,
+	resetState,
+	type TestApp,
+} from './helpers'
 
 describe('authentication and roles (e2e)', () => {
 	let t: TestApp
@@ -42,8 +49,44 @@ describe('authentication and roles (e2e)', () => {
 		await t.http().get('/api/v1/users').set(auth).expect(200)
 	})
 
-	it('rejects an inactive account', async () => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN, UserStatus.SUSPENDED)
+	it('rejects an account that was switched off after it signed in', async () => {
+		const { auth, user } = await createUser(t.prisma, UserRole.ADMIN)
+		await t.prisma.user.update({ where: { id: user.id }, data: { status: UserStatus.SUSPENDED } })
+
+		const res = await t.http().get('/api/v1/users').set(auth).expect(401)
+
+		expect(JSON.stringify(res.body)).toContain('Your account is inactive.')
+	})
+
+	it.each([UserStatus.INACTIVE, UserStatus.SUSPENDED])(
+		'refuses a %s account at sign in and records nothing',
+		async status => {
+			const { auth, user } = await createUser(t.prisma, UserRole.EDITOR, status)
+
+			const res = await t.http().post('/api/v1/auth/login').set(auth).expect(401)
+
+			expect(JSON.stringify(res.body)).toContain('Your account is inactive.')
+			expect(await t.prisma.session.count({ where: { userId: user.id } })).toBe(0)
+			expect(await t.prisma.auditLog.count({ where: { actorId: user.id } })).toBe(0)
+
+			const after = await t.prisma.user.findUniqueOrThrow({ where: { id: user.id } })
+			expect(after.lastLoginAt).toEqual(user.lastLoginAt)
+		},
+	)
+
+	it('signs in an active account with a session of its own each time', async () => {
+		const { auth, user } = await createUser(t.prisma, UserRole.EDITOR)
+		expect(await t.prisma.session.count({ where: { userId: user.id } })).toBe(1)
+
+		await t.http().post('/api/v1/auth/login').set(auth).expect(201)
+
+		expect(await t.prisma.session.count({ where: { userId: user.id } })).toBe(2)
+	})
+
+	it('rejects an unverified email even for a stored account', async () => {
+		const { auth } = await createUser(t.prisma, UserRole.ADMIN, UserStatus.ACTIVE, {
+			verified: false,
+		})
 
 		await t.http().get('/api/v1/users').set(auth).expect(401)
 	})
@@ -51,23 +94,19 @@ describe('authentication and roles (e2e)', () => {
 	it('revokes the session on logout', async () => {
 		const { auth } = await createUser(t.prisma, UserRole.EDITOR)
 
-		await t.http().post('/api/v1/auth/login').set(auth).expect(201)
 		await t.http().get('/api/v1/auth/me').set(auth).expect(200)
 		await t.http().post('/api/v1/auth/logout').set(auth).expect(204)
 		await t.http().get('/api/v1/auth/me').set(auth).expect(401)
 	})
 
 	it('rejects tokens refreshed after logout', async () => {
-		const { auth, refreshToken } = await createUser(t.prisma, UserRole.EDITOR)
+		const { auth, refreshToken, sessionId } = await createUser(t.prisma, UserRole.EDITOR)
 
-		await t.http().post('/api/v1/auth/login').set(auth).expect(201)
-		await new Promise(resolve => setTimeout(resolve, 1100))
 		await t.http().post('/api/v1/auth/logout').set(auth).expect(204)
 
 		const fresh = await refreshIdToken(refreshToken)
 
-		if (fresh)
-			await t.http().get('/api/v1/auth/me').set('Authorization', `Bearer ${fresh}`).expect(401)
+		if (fresh) await t.http().get('/api/v1/auth/me').set(authHeaders(fresh, sessionId)).expect(401)
 	})
 
 	it('records the login in the audit log with the actor name', async () => {
@@ -84,7 +123,6 @@ describe('authentication and roles (e2e)', () => {
 
 	it('never exposes session token hashes', async () => {
 		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
-		await t.http().post('/api/v1/auth/login').set(auth).expect(201)
 
 		const res = await t.http().get('/api/v1/auth/sessions').set(auth).expect(200)
 

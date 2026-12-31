@@ -11,5 +11,5 @@ export const breadcrumbsFor = (pathname: string): string[] => {
 			if (item.href !== '/' && pathname.startsWith(item.href))
 				return ['Admin', section.group || 'Overview', item.label]
 
-	return ['Admin', 'Content Studio']
+	return ['Admin', 'Folio Desk']
 }

@@ -22,12 +22,13 @@ export const AdminShell = ({ children }: ChildrenProps) => {
 	useAuthRedirect(user, loading, pathname)
 
 	if (pathname === '/login')
-		return <main className='bg-background text-foreground min-h-screen'>{children}</main>
+		// The login page renders its own main and aside, and an aside must not sit inside another landmark.
+		return <div className='text-foreground min-h-screen'>{children}</div>
 
 	if (loading || !user) return <StudioBoot stage={stage} />
 
 	return (
-		<div className='bg-background text-foreground flex h-screen w-screen overflow-hidden'>
+		<div className='text-foreground flex h-screen w-screen overflow-hidden'>
 			<Sidebar pathname={pathname} />
 
 			{mobileOpen && (
@@ -45,7 +46,7 @@ export const AdminShell = ({ children }: ChildrenProps) => {
 				<main
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: focusable scroll container (WCAG 2.1.1)
 					tabIndex={0}
-					className='focus-ring:ring-signal/40 focus-ring:ring-2 focus-ring:ring-inset relative mx-auto w-full max-w-7xl flex-1 overflow-y-auto p-4 outline-none sm:p-6 lg:p-8'>
+					className='focus-ring:ring-signal/40 focus-ring:ring-2 focus-ring:ring-inset max-w-content relative mx-auto w-full flex-1 overflow-y-auto p-4 outline-none sm:p-6 lg:p-8'>
 					{children}
 				</main>
 			</div>

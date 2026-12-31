@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Folio Desk — Restoring session</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            script: ['"Caveat"', 'cursive']
+          },
+          colors: {
+            accent: { rose: '#FF3366', darkText: '#1B0A10' },
+            dark: {
+              bg: '#090A0C',
+              panel: '#111317',
+              borderHairline: 'rgba(255, 255, 255, 0.08)',
+              controlBorder: '#62666E',
+              muted: '#8B939E',
+              text: '#F1F3F5'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      box-sizing: border-box;
+      outline: none !important;
+    }
+    *:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    input:focus {
+      outline: none !important;
+      box-shadow: none !important;
+      border-color: #8B939E !important;
+    }
+    button:focus {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    .dot-grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+      mask-image: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0.95) 30%, rgba(0, 0, 0, 0) 75%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0.95) 30%, rgba(0, 0, 0, 0) 75%);
+    }
+  </style>
+</head>
+
+<style>
+  .sk { background:#1C2027; border-radius:6px; position:relative; overflow:hidden; }
+  .sk::after { content:''; position:absolute; inset:0; transform:translateX(-100%);
+    background:linear-gradient(90deg, transparent, #16191E, transparent); animation:shim 1.6s infinite; }
+  @keyframes shim { to { transform:translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .sk::after { animation:none; } }
+  .step { display:flex; align-items:center; gap:10px; font-size:14px; line-height:20px; }
+</style>
+<body style="margin:0;background:#090A0C;color:#F1F3F5;min-height:100vh;height:100vh;overflow:hidden">
+<div style="display:flex;height:100vh">
+  
+<aside style="width:240px;flex-shrink:0;background:#111317;border-right:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;padding:16px 10px">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 10px 14px"><div class="sk" style="width:32px;height:32px;border-radius:8px"></div><div class="sk" style="width:96px;height:14px;"></div></div>
+  <div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:84px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:64px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:92px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:70px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:58px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:80px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:74px;height:12px;"></div></div><div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:88px;height:12px;"></div></div>
+  <div style="padding:0 10px;margin:14px 0 6px"><div class="sk" style="width:46px;height:10px;"></div></div>
+  <div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:66px;height:12px;"></div></div>
+  <div style="display:flex;align-items:center;gap:10px;height:32px;padding:0 10px"><div class="sk" style="width:16px;height:16px;"></div><div class="sk" style="width:78px;height:12px;"></div></div>
+  <div style="margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px"><div class="sk" style="width:32px;height:32px;border-radius:9999px"></div><div><div class="sk" style="width:84px;height:12px;"></div><div style="height:6px"></div><div class="sk" style="width:56px;height:10px;"></div></div></div>
+</aside>
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;position:relative">
+    
+<header style="height:56px;flex-shrink:0;background:#111317;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between;padding:0 24px">
+  <div class="sk" style="width:150px;height:16px;"></div>
+  <div style="display:flex;align-items:center;gap:12px"><div class="sk" style="width:220px;height:32px;border-radius:6px"></div><div class="sk" style="width:32px;height:32px;border-radius:9999px"></div><div class="sk" style="width:32px;height:32px;border-radius:9999px"></div></div>
+</header>
+    <main style="flex:1;padding:24px;overflow:hidden;position:relative">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><div class="sk" style="width:220px;height:28px;"></div><div class="sk" style="width:120px;height:36px;border-radius:6px"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px"><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px"><div class="sk" style="width:90px;height:12px;"></div><div style="height:12px"></div><div class="sk" style="width:60px;height:26px;"></div></div><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px"><div class="sk" style="width:90px;height:12px;"></div><div style="height:12px"></div><div class="sk" style="width:60px;height:26px;"></div></div><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px"><div class="sk" style="width:90px;height:12px;"></div><div style="height:12px"></div><div class="sk" style="width:60px;height:26px;"></div></div><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px"><div class="sk" style="width:90px;height:12px;"></div><div style="height:12px"></div><div class="sk" style="width:60px;height:26px;"></div></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px;height:200px"><div class="sk" style="width:120px;height:14px;"></div><div style="height:14px"></div><div class="sk" style="width:100%;height:12px;"></div><div style="height:10px"></div><div class="sk" style="width:86%;height:12px;"></div><div style="height:10px"></div><div class="sk" style="width:72%;height:12px;"></div></div><div style="background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:16px;height:200px"><div class="sk" style="width:120px;height:14px;"></div><div style="height:14px"></div><div class="sk" style="width:100%;height:12px;"></div><div style="height:10px"></div><div class="sk" style="width:86%;height:12px;"></div><div style="height:10px"></div><div class="sk" style="width:72%;height:12px;"></div></div></div>
+      
+<div role="status" aria-live="polite" aria-busy="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:#111317;border:1px solid rgba(255,255,255,0.08);border-radius:8px;box-shadow:0 16px 40px -12px rgba(0,0,0,.7);padding:24px">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px"><div style="width:40px;height:40px;border-radius:8px;background:#fff;border:1px solid rgba(0,0,0,0.08);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:4px;flex-shrink:0"><div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,228,233,.9),rgba(255,214,224,.8),rgba(255,240,243,.95))"></div><svg viewBox="0 0 100 40" style="width:100%;height:100%;position:relative;z-index:1" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"><text x="50" y="27" text-anchor="middle" fill="#000" font-family="Caveat, cursive, sans-serif" font-size="20" font-weight="600" letter-spacing="-0.3px" textLength="84" lengthAdjust="spacingAndGlyphs">Koushikpuppala</text></svg></div><span style="font-size:18px;font-weight:700;letter-spacing:-0.01em;color:#F1F3F5">Folio Desk</span></div>
+  <h1 style="font-size:20px;line-height:26px;font-weight:600;letter-spacing:-0.01em;color:#F1F3F5">Checking your access</h1>
+  <p style="font-size:14px;line-height:20px;color:#8B939E;margin-top:4px">This only takes a moment.</p>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px;padding-top:20px;border-top:1px solid rgba(255,255,255,0.08)">
+    <div class="step" style="color:#8B939E;font-weight:400"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4ADE80" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg><span>Session found</span></div>
+    <div class="step" style="color:#F1F3F5;font-weight:600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.9s" repeatCount="indefinite"/></path></svg><span>Checking your access</span></div>
+    <div class="step" style="color:#8B939E;font-weight:400"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#62666E" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg><span>Opening Folio Desk</span></div>
+  </div>
+</div>
+    </main>
+  </div>
+</div>
+</body></html>

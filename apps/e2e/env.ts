@@ -17,6 +17,7 @@ export const USERS = {
 	admin: { email: 'admin@e2e.test', password: 'password123', role: 'ADMIN' },
 	editor: { email: 'editor@e2e.test', password: 'password123', role: 'EDITOR' },
 	user: { email: 'user@e2e.test', password: 'password123', role: 'USER' },
+	inactive: { email: 'inactive@e2e.test', password: 'password123', role: 'EDITOR' },
 } as const
 
 export const CONTENT = {

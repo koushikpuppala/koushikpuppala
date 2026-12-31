@@ -54,6 +54,7 @@ export const UserCreateDialog = ({ open, onOpenChange, onCreated }: UserCreateDi
 			description='Add a new administrator or content editor to manage the CMS.'
 			error={form.submitError}
 			saving={form.isSubmitting}
+			dirty={JSON.stringify(form.values) !== JSON.stringify(INITIAL)}
 			submitLabel='Create Personnel'
 			onSubmit={form.handleSubmit}
 			className='max-w-md'>

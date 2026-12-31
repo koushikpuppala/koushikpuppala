@@ -221,4 +221,25 @@ describe('DataTableToolbar', () => {
 		expect(reset).toBeDisabled()
 		expect(reset.className).toMatch(/\bhidden\b/)
 	})
+	it('collapses search and filters behind one Filters button on a phone', async () => {
+		vi.stubGlobal('matchMedia', (query: string) => ({
+			matches: true,
+			media: query,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		}))
+		renderToolbar()
+
+		const toggle = await screen.findByRole('button', { name: 'Filters' })
+		expect(toggle).toHaveAttribute('aria-expanded', 'false')
+		const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+		expect(panel?.className).toMatch(/\bhidden\b/)
+
+		await userEvent.click(toggle)
+
+		expect(panel?.className).not.toMatch(/\bhidden\b/)
+
+		expect(toggle).toHaveAttribute('aria-expanded', 'true')
+		vi.unstubAllGlobals()
+	})
 })

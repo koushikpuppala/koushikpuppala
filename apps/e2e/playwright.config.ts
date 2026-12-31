@@ -70,6 +70,8 @@ export default defineConfig({
 			timeout: 180_000,
 			env: {
 				NODE_ENV: 'test',
+				// Every test signs in from this one address, so the per minute limit is lifted.
+				THROTTLE_LOGIN_LIMIT: '1000',
 				APP_NAME: 'koushikpuppala-e2e',
 				PORT: port(API_URL),
 				NEXT_PUBLIC_BASE_URL: API_URL,
@@ -93,6 +95,7 @@ export default defineConfig({
 				REVALIDATE_URL: CLIENT_URL,
 				REVALIDATE_SECRET,
 				TRUST_PROXY: 'loopback',
+				ACL_REFRESH_SECONDS: '60',
 				SENTRY_DSN: '',
 				RECAPTCHA_SECRET_KEY: '',
 				SES_FROM_EMAIL: '',
