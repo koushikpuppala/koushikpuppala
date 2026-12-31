@@ -129,9 +129,16 @@ describe('glass theme tokens', () => {
 	})
 
 	it('leaves the palette to the client theme', () => {
-		for (const token of ['--background', '--foreground', '--signal', '--border', '--ring'])
+		for (const token of ['--background', '--foreground', '--signal', '--ring'])
 			for (const theme of [topLevel(':root'), topLevel('.dark')])
 				expect(theme).not.toContain(`${token}:`)
+	})
+
+	it('draws borders stronger than the client theme so they stay visible on glass', () => {
+		expect(topLevel(':root')).toContain('--border: rgba(0, 0, 0, 0.14);')
+		expect(topLevel(':root')).toContain('--border-strong: rgba(0, 0, 0, 0.26);')
+		expect(topLevel('.dark')).toContain('--border: rgba(255, 255, 255, 0.16);')
+		expect(topLevel('.dark')).toContain('--border-strong: rgba(255, 255, 255, 0.28);')
 	})
 
 	it('paints one warm light fixed to the viewport and no glow', () => {
