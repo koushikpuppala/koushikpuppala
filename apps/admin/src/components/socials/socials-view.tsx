@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import type {
 	CollectionColumn,
 	ListQueryOptions,
@@ -78,6 +79,7 @@ export const SocialsView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('social', item.id)}
 				title='Social Channels & Links'
 				description='Manage verified developer communication channels, handles, and external links.'
 				columns={columns}

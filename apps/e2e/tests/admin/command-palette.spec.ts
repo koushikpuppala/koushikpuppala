@@ -18,24 +18,31 @@ test.describe('the command palette searches every record', () => {
 		await signIn(page, USERS.admin)
 	})
 
-	test('finds a project and offers view and edit', async ({ page }) => {
+	test('finds a project, opens its view on Enter and offers Edit and Delete', async ({ page }) => {
 		const palette = await openPalette(page)
-		await palette.getByLabel('Search commands').fill('payments')
+		const input = palette.getByLabel('Search commands')
+		await input.fill('payments')
 
 		await expect(palette.getByText(CONTENT.publishedProject.title, { exact: true })).toBeVisible()
+		await expect(palette.getByRole('button', { name: /^View / })).toHaveCount(0)
+		await expect(
+			palette.getByRole('button', { name: `Delete ${CONTENT.publishedProject.title}` }),
+		).toBeVisible()
+
+		await input.press('Enter')
+		await expect(page).toHaveURL(/\/view\/projects\/[^/]+$/)
+		await expect(page.getByRole('heading', { name: CONTENT.publishedProject.title })).toBeVisible()
+	})
+
+	test('Edit on a result opens the editor', async ({ page }) => {
+		const palette = await openPalette(page)
+		await palette.getByLabel('Search commands').fill('payments')
 		await palette.getByRole('button', { name: `Edit ${CONTENT.publishedProject.title}` }).click()
+
 		await expect(page).toHaveURL(/\/content\/projects\/[^/]+$/)
 		await expect(page.getByLabel('Title', { exact: true })).toHaveValue(
 			CONTENT.publishedProject.title,
 		)
-	})
-
-	test('view opens the list filtered to the match', async ({ page }) => {
-		const palette = await openPalette(page)
-		await palette.getByLabel('Search commands').fill('payments')
-		await palette.getByRole('button', { name: `View ${CONTENT.publishedProject.title}` }).click()
-
-		await expect(page).toHaveURL(/\/content\/projects\?search=Payments/)
 	})
 
 	test('arrow keys keep the selected row inside the list', async ({ page }) => {

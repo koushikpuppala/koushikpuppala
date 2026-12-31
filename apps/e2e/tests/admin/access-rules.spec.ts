@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { USERS } from '../../env'
-import { signIn } from '../../fixtures/admin'
+import { signIn, rowAction } from '../../fixtures/admin'
 
 // An address no test browser uses, so the rule never affects another spec.
 const BLOCKED_ADDRESS = '203.0.113.77'
@@ -32,7 +32,7 @@ test('an admin adds, sees and removes an access rule', async ({ page }) => {
 	await row.getByRole('switch', { name: `Disable ${BLOCKED_ADDRESS}` }).click()
 	await expect(row).toContainText('Disabled')
 
-	await row.getByRole('button', { name: `Delete ${BLOCKED_ADDRESS}` }).click()
+	await rowAction(page, BLOCKED_ADDRESS, 'Delete', row)
 	await page
 		.getByRole('alertdialog')
 		.getByRole('button', { name: /^Delete$/ })

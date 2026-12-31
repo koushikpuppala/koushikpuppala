@@ -22,6 +22,7 @@ export {
 	LuTrash2 as Trash2,
 	LuPencil as Pencil,
 	LuEye as Eye,
+	LuEllipsis as MoreHorizontal,
 	LuEyeOff as EyeOff,
 	LuExternalLink as ExternalLink,
 	LuCopy as Copy,

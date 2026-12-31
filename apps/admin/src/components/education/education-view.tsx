@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
@@ -77,6 +78,7 @@ export const EducationView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('education', item.id)}
 				title='Academic Qualifications'
 				description='Manage universities, degrees, engineering coursework, honors, and certifications.'
 				columns={columns}

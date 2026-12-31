@@ -8,7 +8,6 @@ import {
 	BookOpen,
 	Briefcase,
 	ExternalLink,
-	Eye,
 	FileText,
 	FolderKanban,
 	Gauge,
@@ -33,7 +32,7 @@ import {
 } from 'components/icons'
 import { Input } from 'ui/input'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
-import { SEARCH_SOURCES, viewHref } from 'lib/search-sources'
+import { SEARCH_SOURCES, openHref } from 'lib/search-sources'
 import { toItems } from 'actions/collection'
 import { useToast } from 'lib/toast'
 import { DATA_CHANGED_EVENT } from 'lib/use-server-list'
@@ -310,12 +309,7 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 			category: result.source.label,
 			icon: result.source.icon,
 			result,
-			action: () =>
-				go(
-					result.source.editHref
-						? result.source.editHref(result.id)
-						: viewHref(result.source, result.title),
-				),
+			action: () => go(openHref(result.source, result.id, result.title)),
 		}))
 
 		return [...filtered, ...records]
@@ -329,20 +323,13 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 		listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
 	}, [selectedIndex])
 
-	const viewResult = (result: SearchResult) => {
-		onOpenChange(false)
-		guardedNavigate(() => router.push(viewHref(result.source, result.title)))
-	}
-
 	const editResult = (result: SearchResult) => {
+		const href = result.source.editHref?.(result.id)
+
+		if (!href) return
+
 		onOpenChange(false)
-		guardedNavigate(() =>
-			router.push(
-				result.source.editHref
-					? result.source.editHref(result.id)
-					: viewHref(result.source, result.title),
-			),
-		)
+		guardedNavigate(() => router.push(href))
 	}
 
 	const askDelete = (result: SearchResult) => {
@@ -372,8 +359,7 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 			e.preventDefault()
 			const current = items[selectedIndex]
 
-			if (current?.result && (e.ctrlKey || e.metaKey)) viewResult(current.result)
-			else current?.action()
+			current?.action()
 		} else if (e.key === 'Delete' && e.shiftKey) {
 			const current = items[selectedIndex]
 
@@ -454,14 +440,6 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 										</button>
 										{result ? (
 											<span className='flex shrink-0 items-center gap-1'>
-												<button
-													type='button'
-													aria-label={`View ${result.title}`}
-													title='View'
-													onClick={() => viewResult(result)}
-													className='hover:bg-accent focus-ring:ring-2 focus-ring:ring-signal/40 grid size-7 cursor-pointer place-items-center rounded-full'>
-													<Eye className='size-3.5' />
-												</button>
 												{result.source.editHref ? (
 													<button
 														type='button'
@@ -504,10 +482,6 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 							</span>
 							<span>
 								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>↵</kbd> Open
-							</span>
-							<span>
-								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>Ctrl ↵</kbd>{' '}
-								View
 							</span>
 							<span>
 								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>⇧ Del</kbd>{' '}

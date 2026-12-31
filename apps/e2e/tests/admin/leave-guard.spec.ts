@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { rowAction, signIn } from '../../fixtures/admin'
 
 const EDITOR_PATH = /\/content\/projects\/[^/]+$/
 const LIST_PATH = /\/content\/projects$/
@@ -8,11 +8,12 @@ const CREATED_SLUG = 'leave-guard-created'
 
 const openRoundTrip = async (page: Page) => {
 	await page.goto('/content/projects')
-	await page
-		.getByRole('row')
-		.filter({ hasText: 'Round Trip Project' })
-		.getByRole('button', { name: /^Edit / })
-		.click()
+	await rowAction(
+		page,
+		'Round Trip Project',
+		'Edit',
+		page.getByRole('row').filter({ hasText: 'Round Trip Project' }),
+	)
 	await expect(page).toHaveURL(EDITOR_PATH)
 	await expect(page.getByLabel('Title', { exact: true })).not.toHaveValue('')
 }

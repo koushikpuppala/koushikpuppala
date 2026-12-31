@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { signIn } from '../../fixtures/admin'
+import { signIn, rowAction } from '../../fixtures/admin'
 
 test.describe('skills and social dialogs', () => {
 	test.beforeEach(async ({ page }) => {
@@ -34,7 +34,7 @@ test.describe('skills and social dialogs', () => {
 		await row.getByRole('switch').click()
 		await expect(row.getByText('PUBLISHED')).toBeVisible()
 
-		await row.getByRole('button', { name: 'Delete Dialog Flow Service' }).click()
+		await rowAction(page, 'Dialog Flow Service', 'Delete', row)
 		const confirm = page.getByRole('alertdialog')
 		await expect(confirm).toContainText('Delete "Dialog Flow Service"?')
 		await confirm.getByRole('button', { name: 'Delete', exact: true }).click()

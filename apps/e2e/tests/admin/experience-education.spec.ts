@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT } from '../../env'
 import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { signIn, rowAction } from '../../fixtures/admin'
 
 test.describe('experience and education pages', () => {
 	test.afterAll(() => prisma.$disconnect())
@@ -39,13 +39,13 @@ test.describe('experience and education pages', () => {
 		await row.getByRole('switch').click()
 		await expect(row.getByText('PUBLISHED')).toBeVisible()
 
-		await row.getByRole('button', { name: 'Delete Flow Test Engineer' }).click()
+		await rowAction(page, 'Flow Test Engineer', 'Delete', row)
 		const confirm = page.getByRole('alertdialog')
 		await expect(confirm).toContainText('Delete "Flow Test Engineer"?')
 		await confirm.getByRole('button', { name: 'Cancel' }).click()
 		await expect(row).toBeVisible()
 
-		await row.getByRole('button', { name: 'Delete Flow Test Engineer' }).click()
+		await rowAction(page, 'Flow Test Engineer', 'Delete', row)
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click()
 		await expect(row).toHaveCount(0)
 	})
@@ -54,7 +54,7 @@ test.describe('experience and education pages', () => {
 		page,
 	}) => {
 		await page.goto('/content/experience')
-		await page.getByRole('button', { name: `Edit ${CONTENT.experience.title}` }).click()
+		await rowAction(page, CONTENT.experience.title, 'Edit')
 		await expect(page).toHaveURL(/\/content\/experience\/[^/]+$/)
 
 		await page.getByLabel('Location').fill('Somewhere else')
@@ -65,18 +65,19 @@ test.describe('experience and education pages', () => {
 		await expect(page.getByLabel('Location')).toHaveValue('Somewhere else')
 	})
 
-	test('reopening a saved record still asks before leaving with unsaved changes', async ({ page }) => {
+	test('reopening a saved record still asks before leaving with unsaved changes', async ({
+		page,
+	}) => {
 		await page.goto('/content/experience')
 
-		const edit = page.getByRole('button', { name: `Edit ${CONTENT.experience.title}` })
 		const location = page.getByLabel('Location')
 
-		await edit.click()
+		await rowAction(page, CONTENT.experience.title, 'Edit')
 		await location.fill('Saved first')
 		await page.getByRole('button', { name: 'Save changes' }).click()
 		await expect(page).toHaveURL(/\/content\/experience(\?|$)/)
 
-		await edit.click()
+		await rowAction(page, CONTENT.experience.title, 'Edit')
 		await expect(location).toHaveValue('Saved first')
 		await location.fill('Changed again')
 		await page.getByRole('link', { name: 'Education' }).first().click()
@@ -88,9 +89,11 @@ test.describe('experience and education pages', () => {
 		await page.goto('/content/education')
 		await expect(page).toHaveURL(/sortBy=dates/)
 
-		await page.getByRole('button', { name: `Edit ${CONTENT.education.degree}` }).click()
+		await rowAction(page, CONTENT.education.degree, 'Edit')
 		await expect(page).toHaveURL(/\/content\/education\/[^/]+$/)
-		await expect(page.getByRole('textbox', { name: 'Degree', exact: true })).toHaveValue(CONTENT.education.degree)
+		await expect(page.getByRole('textbox', { name: 'Degree', exact: true })).toHaveValue(
+			CONTENT.education.degree,
+		)
 
 		await page.goto('/content/education/does-not-exist')
 		await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()

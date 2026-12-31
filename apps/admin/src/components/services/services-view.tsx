@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import type {
 	CollectionColumn,
 	ListQueryOptions,
@@ -63,6 +64,7 @@ export const ServicesView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('services', item.id)}
 				title='Services & Engineering Competencies'
 				description='Manage service offerings, advisory specialties, and architectural consulting capabilities.'
 				columns={columns}

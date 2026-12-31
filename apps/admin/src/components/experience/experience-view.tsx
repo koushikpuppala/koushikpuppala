@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
@@ -92,6 +93,7 @@ export const ExperienceView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('experience', item.id)}
 				title='Experience Timeline'
 				description='Manage professional career trajectory, engineering positions, and key technical achievements.'
 				columns={columns}

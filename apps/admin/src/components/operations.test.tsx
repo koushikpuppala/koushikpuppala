@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { chooseRowAction } from '../../test/row-menu'
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,11 +112,12 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		expect(screen.getByRole('button', { name: /^Delete admin@example.test\./ })).toBeDisabled()
-		expect(
-			screen.getByRole('button', { name: /^Delete admin@example.test\./ }),
-		).toHaveAccessibleName(/cannot change the role or state of your own account/)
-		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Actions for admin@example.test' }))
+		const own = await screen.findByRole('menuitem', { name: /^Delete\./ })
+		expect(own).toBeDisabled()
+		expect(own).toHaveAccessibleName(/cannot change the role or state of your own account/)
+		await userEvent.keyboard('{Escape}')
+		await chooseRowAction(null, 'grace@example.test', 'Delete')
 		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Grace"?' })
 		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
@@ -130,7 +132,7 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Edit grace@example.test' }))
+		await chooseRowAction(null, 'grace@example.test', 'Edit')
 		const dialog = await screen.findByRole('dialog')
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Edit user role' }))
 		await userEvent.click(await screen.findByRole('option', { name: /^ADMIN/ }))
@@ -155,7 +157,7 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Edit admin@example.test' }))
+		await chooseRowAction(null, 'admin@example.test', 'Edit')
 		const dialog = await screen.findByRole('dialog')
 
 		expect(
@@ -178,7 +180,7 @@ describe('UsersView', () => {
 		)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		await chooseRowAction(null, 'grace@example.test', 'Delete')
 		const confirm = await screen.findByRole('alertdialog')
 		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
@@ -211,8 +213,15 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('inactive-one@example.test')
 
-		expect(screen.getByRole('button', { name: /^Delete active-one@example.test\./ })).toBeDisabled()
-		expect(screen.getByRole('button', { name: 'Delete inactive-one@example.test' })).toBeEnabled()
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Actions for active-one@example.test' }),
+		)
+		expect(await screen.findByRole('menuitem', { name: /^Delete\./ })).toBeDisabled()
+		await userEvent.keyboard('{Escape}')
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Actions for inactive-one@example.test' }),
+		)
+		expect(await screen.findByRole('menuitem', { name: /^Delete/ })).toBeEnabled()
 	})
 
 	it('reloads the list on refresh', async () => {

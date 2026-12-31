@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import type {
 	AclRuleRow,
 	CollectionColumn,
@@ -96,6 +97,7 @@ export const AccessRulesView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('access-rules', item.id)}
 				title='Access Rules'
 				description='Allow or block requests to the API by IP address, CIDR block or user agent. A request that matches no rule is allowed.'
 				columns={columns}

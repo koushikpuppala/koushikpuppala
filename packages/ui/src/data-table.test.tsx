@@ -41,6 +41,40 @@ describe('DataTable', () => {
 		expect(screen.getByRole('textbox', { name: 'Search' })).toBeInTheDocument()
 	})
 
+	describe('row click', () => {
+		it('opens a row from a click or Enter, but not from a control inside it', async () => {
+			const onRowClick = vi.fn()
+			const withButton: DataTableColumnDef<Row>[] = [
+				...columns,
+				{ id: 'act', header: 'Act', cell: () => <button type='button'>Inner</button> },
+			]
+			render(
+				<DataTable
+					data={rows.slice(0, 3)}
+					columns={withButton}
+					totalCount={3}
+					onRowClick={onRowClick}
+				/>,
+			)
+
+			await userEvent.click(screen.getAllByRole('button', { name: 'Inner' })[0] as HTMLElement)
+			expect(onRowClick).not.toHaveBeenCalled()
+
+			await userEvent.click(screen.getByText('Person 02'))
+			expect(onRowClick).toHaveBeenLastCalledWith(rows[1])
+
+			bodyRows()[2]?.focus()
+			await userEvent.keyboard('{Enter}')
+			expect(onRowClick).toHaveBeenLastCalledWith(rows[2])
+		})
+
+		it('leaves rows inert when no handler is given', async () => {
+			render(<DataTable data={rows.slice(0, 3)} columns={columns} totalCount={3} />)
+
+			expect(bodyRows()[0]).not.toHaveAttribute('tabindex')
+		})
+	})
+
 	describe('server mode (default)', () => {
 		it('renders the rows it is given and leaves filtering to the API', async () => {
 			render(<DataTable data={rows} columns={columns} totalCount={rows.length} />)

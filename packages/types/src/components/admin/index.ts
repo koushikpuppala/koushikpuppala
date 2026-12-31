@@ -96,12 +96,44 @@ export type NavSection = {
 
 export type SearchRecord = Record<string, unknown>
 
+export type RecordKind =
+	'projects' | 'experience' | 'education' | 'services' | 'social' | 'users' | 'access-rules'
+
+export type RecordFieldType =
+	'text' | 'longtext' | 'date' | 'datetime' | 'bool' | 'badge' | 'list' | 'tags' | 'link' | 'image'
+
+export type RecordField = {
+	label: string
+	key: string
+	type: RecordFieldType
+	wide?: boolean
+}
+
+export type RecordViewConfig = {
+	subject: string
+	listHref: string
+	listLabel: string
+	editHref: (id: string) => string
+	get: (id: string) => Promise<FetchResult<SearchRecord>>
+	remove: (id: string) => Promise<FetchResult<unknown>>
+	title: (record: SearchRecord) => string
+	subtitle: (record: SearchRecord) => string
+	fields: RecordField[]
+}
+
+export type ViewPageProps = { params: Promise<{ kind: string; id: string }> }
+
+export type RecordViewProps = { kind: RecordKind; id: string }
+
+export type RecordFieldValueProps = { field: RecordField; record: SearchRecord }
+
 export type SearchSource = {
 	id: string
 	label: string
 	icon: IconComponent
 	listHref: string
 	editHref?: (id: string) => string
+	viewHref?: (id: string) => string
 	list: (
 		query: URLSearchParams,
 		signal?: AbortSignal,
@@ -207,11 +239,21 @@ export type CollectionManagerProps<T extends CollectionItem> = {
 	onEdit?: (item: T) => void
 	onDelete?: (item: T) => void | Promise<void>
 	onTogglePublish?: (item: T) => void | Promise<void>
+	viewHref?: (item: T) => string
 	createLabel?: string
 	actionsExtra?: (item: T) => ReactNode
 	statusLabels?: StatusLabels
 	defaultSort?: DataTableDefaultSort
 }
+
+export type RowMenuProps = {
+	label: string
+	onEdit?: () => void
+	onDelete?: () => void
+	deleteReason?: string | null
+}
+
+export type RowMenuPosition = { top: number; right: number }
 
 export type ConfirmDialogProps = {
 	open: boolean

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { http, HttpResponse } from 'msw'
+import { chooseRowAction } from '../../../test/row-menu'
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -197,6 +198,26 @@ beforeEach(() => {
 describe.each(CASES)('$name collection', c => {
 	const row = async () => (await screen.findByText(c.label)).closest('tr') as HTMLElement
 
+	it('opens the record view when the row is clicked, but not from its controls', async () => {
+		listen(c)
+		push.mockClear()
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
+
+		const target = await row()
+		await userEvent.click(within(target).getByRole('button', { name: `Actions for ${c.label}` }))
+		await userEvent.keyboard('{Escape}')
+		expect(push).not.toHaveBeenCalled()
+
+		await userEvent.click(within(target).getByText(c.label))
+		expect(push).toHaveBeenLastCalledWith(
+			`/view/${c.name === 'socials' ? 'social' : c.name}/${c.record.id}`,
+		)
+	})
+
 	it('lists the records from the API', async () => {
 		listen(c)
 		render(
@@ -217,7 +238,7 @@ describe.each(CASES)('$name collection', c => {
 				</ToastProvider>,
 			)
 
-			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+			await chooseRowAction(await row(), c.label, 'Edit')
 			expect(push).toHaveBeenLastCalledWith(`${c.pagePath}/${c.record.id}`)
 
 			await userEvent.click(
@@ -238,7 +259,7 @@ describe.each(CASES)('$name collection', c => {
 				</ToastProvider>,
 			)
 
-			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+			await chooseRowAction(await row(), c.label, 'Edit')
 			const dialog = await screen.findByRole('dialog')
 			await userEvent.type(within(dialog).getAllByRole('textbox')[0] as HTMLElement, 'x')
 			await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
@@ -261,7 +282,7 @@ describe.each(CASES)('$name collection', c => {
 			</ToastProvider>,
 		)
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+		await chooseRowAction(await row(), c.label, 'Edit')
 		const dialog = await screen.findByRole('dialog')
 		await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
 
@@ -328,7 +349,7 @@ describe.each(CASES)('$name collection', c => {
 			</ToastProvider>,
 		)
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `Delete ${c.label}` }))
+		await chooseRowAction(await row(), c.label, 'Delete')
 		const confirm = await screen.findByRole('alertdialog')
 		await userEvent.click(within(confirm).getByRole('button', { name: /^Delete$/ }))
 
@@ -352,7 +373,7 @@ describe.each(CASES)('$name collection', c => {
 			</ToastProvider>,
 		)
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `Delete ${c.label}` }))
+		await chooseRowAction(await row(), c.label, 'Delete')
 		const confirm = await screen.findByRole('alertdialog')
 		await userEvent.click(within(confirm).getByRole('button', { name: /^Delete$/ }))
 

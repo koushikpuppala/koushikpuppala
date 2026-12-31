@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT, USERS } from '../../env'
 import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { signIn, rowAction } from '../../fixtures/admin'
 
 test('deleting media that a project uses is refused with the reason', async ({ page }) => {
 	await signIn(page)
@@ -22,14 +22,13 @@ test('an admin cannot demote their own account, and the studio says why', async 
 	await signIn(page, USERS.admin)
 	await page.goto('/users')
 
-	await page.getByRole('button', { name: `Edit ${USERS.admin.email}` }).click()
+	await page.getByRole('button', { name: `Actions for ${USERS.admin.email}` }).click()
+	await expect(page.getByRole('menuitem', { name: /^Delete\./ })).toBeDisabled()
+	await page.getByRole('menuitem', { name: 'Edit' }).click()
 
 	const dialog = page.getByRole('dialog')
 	await expect(dialog).toContainText('You cannot change the role or state of your own account')
 	await expect(dialog.getByRole('button', { name: 'Edit user role' })).toBeDisabled()
-	await expect(
-		page.getByRole('button', { name: new RegExp(`^Delete ${USERS.admin.email}\\.`) }),
-	).toBeDisabled()
 })
 
 test('a file opens in a side panel where it is renamed and given alt text', async ({ page }) => {

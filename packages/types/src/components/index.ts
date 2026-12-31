@@ -35,6 +35,7 @@ export type DataTableOptions<TData> = {
 	manualSorting?: boolean
 	manualPagination?: boolean
 	renderCard?: (item: TData) => ReactNode
+	onRowClick?: (item: TData) => void
 	defaultSort?: DataTableDefaultSort
 } & DataTablePaginationProps
 

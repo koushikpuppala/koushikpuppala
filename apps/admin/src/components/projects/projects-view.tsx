@@ -1,4 +1,5 @@
 'use client'
+import { viewPath } from 'lib/view-path'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
@@ -114,6 +115,7 @@ export const ProjectsView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('projects', item.id)}
 				title='Projects & Case Studies'
 				description='Manage production showcases, case study narratives, technology badges, and deployment links.'
 				columns={columns}

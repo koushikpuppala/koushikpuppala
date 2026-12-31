@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { CLIENT_URL, CONTENT } from '../../env'
 import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { rowAction, signIn } from '../../fixtures/admin'
 
 test.describe('projects in the studio', () => {
 	test.afterAll(() => prisma.$disconnect())
@@ -39,7 +39,7 @@ test.describe('projects in the studio', () => {
 		browser,
 	}) => {
 		const row = page.getByRole('row').filter({ hasText: 'Round Trip Project' })
-		await row.getByRole('button', { name: /^Edit / }).click()
+		await rowAction(page, 'Round Trip Project', 'Edit', row)
 
 		await expect(page).toHaveURL(/\/content\/projects\/[^/]+$/)
 		await page.getByLabel('Title', { exact: true }).fill('Round Trip Project (edited)')

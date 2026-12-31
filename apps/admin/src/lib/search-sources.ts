@@ -10,6 +10,7 @@ import {
 	Users,
 	Wrench,
 } from 'components/icons'
+import { viewPath } from 'lib/view-path'
 import { contactsActions } from 'actions/contacts'
 import { educationActions } from 'actions/education'
 import { experienceActions } from 'actions/experience'
@@ -41,6 +42,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Project',
 		icon: FolderKanban,
 		listHref: '/content/projects',
+		viewHref: id => viewPath('projects', id),
 		editHref: id => `/content/projects/${id}`,
 		list: (query, signal) => projectsActions.list(query, signal),
 		remove: projectsActions.remove,
@@ -51,6 +53,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Experience',
 		icon: Briefcase,
 		listHref: '/content/experience',
+		viewHref: id => viewPath('experience', id),
 		editHref: id => `/content/experience/${id}`,
 		list: (query, signal) => experienceActions.list(query, signal),
 		remove: experienceActions.remove,
@@ -64,6 +67,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Education',
 		icon: BookOpen,
 		listHref: '/content/education',
+		viewHref: id => viewPath('education', id),
 		editHref: id => `/content/education/${id}`,
 		list: (query, signal) => educationActions.list(query, signal),
 		remove: educationActions.remove,
@@ -77,6 +81,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Skill',
 		icon: Wrench,
 		listHref: '/content/services',
+		viewHref: id => viewPath('services', id),
 		editHref: id => `/content/services?edit=${id}`,
 		list: (query, signal) => servicesActions.list(query, signal),
 		remove: servicesActions.remove,
@@ -87,6 +92,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Social',
 		icon: Share2,
 		listHref: '/content/social',
+		viewHref: id => viewPath('social', id),
 		editHref: id => `/content/social?edit=${id}`,
 		list: (query, signal) => socialsActions.list(query, signal),
 		remove: socialsActions.remove,
@@ -112,6 +118,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'User',
 		icon: Users,
 		listHref: '/users',
+		viewHref: id => viewPath('users', id),
 		editHref: id => `/users?edit=${id}`,
 		list: (query, signal) => usersActions.list<SearchRecord>(query, signal),
 		remove: usersActions.remove,
@@ -125,6 +132,7 @@ export const SEARCH_SOURCES: SearchSource[] = [
 		label: 'Access rule',
 		icon: ShieldCheck,
 		listHref: '/access-rules',
+		viewHref: id => viewPath('access-rules', id),
 		editHref: id => `/access-rules?edit=${id}`,
 		list: (query, signal) => accessRulesActions.list(query, signal),
 		remove: accessRulesActions.remove,
@@ -147,5 +155,6 @@ export const SEARCH_SOURCES: SearchSource[] = [
 	},
 ]
 
-export const viewHref = (source: SearchSource, title: string) =>
-	`${source.listHref}?search=${encodeURIComponent(title)}`
+// A result opens its view page; kinds with no view page (messages, media) open their list filtered to the match.
+export const openHref = (source: SearchSource, id: string, title: string): string =>
+	source.viewHref?.(id) ?? `${source.listHref}?search=${encodeURIComponent(title)}`
