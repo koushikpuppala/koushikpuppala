@@ -12,6 +12,7 @@ import { ConfirmDialog } from 'components/cms/confirm-dialog'
 import { Plus, Pencil, Trash2 } from 'components/icons'
 import { usersActions } from 'actions/users'
 import { useServerList } from 'lib/use-server-list'
+import { useDeepLink } from 'lib/use-deep-link'
 import { useAuth } from 'lib/auth'
 import { useToast } from 'lib/toast'
 import { userGuard } from 'lib/user-guard'
@@ -43,6 +44,16 @@ export const UsersView = () => {
 	const [isCreateOpen, setIsCreateOpen] = useState(false)
 
 	const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null)
+
+	useDeepLink({
+		onNew: () => setIsCreateOpen(true),
+		onEdit: async id => {
+			const res = await usersActions.get<UserRecord>(id)
+
+			if (res.data) setSelectedUser(res.data)
+			else notify('error', res.error ?? 'That user could not be loaded.')
+		},
+	})
 
 	const [userToDelete, setUserToDelete] = useState<UserRecord | null>(null)
 	const [isDeleting, setIsDeleting] = useState(false)

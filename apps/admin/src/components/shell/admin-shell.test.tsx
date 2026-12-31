@@ -39,7 +39,7 @@ const renderShell = () =>
 	)
 
 const palette = () => screen.getByRole('dialog', { name: 'Command palette' })
-const paletteInput = () => within(palette()).getByPlaceholderText(/type a command/i)
+const paletteInput = () => within(palette()).getByPlaceholderText(/search pages, records/i)
 
 beforeEach(() => {
 	nav.pathname = '/'
@@ -224,7 +224,7 @@ describe('AdminShell', () => {
 			fireEvent.keyDown(paletteInput(), { key: 'ArrowDown' })
 			fireEvent.keyDown(paletteInput(), { key: 'Enter' })
 
-			expect(within(palette()).getByText(/no commands found/i)).toBeInTheDocument()
+			expect(await within(palette()).findByText(/nothing found/i)).toBeInTheDocument()
 			expect(nav.push).not.toHaveBeenCalled()
 		})
 

@@ -94,6 +94,30 @@ export type NavSection = {
 	items: NavItem[]
 }
 
+export type SearchRecord = Record<string, unknown>
+
+export type SearchSource = {
+	id: string
+	label: string
+	icon: IconComponent
+	listHref: string
+	editHref?: (id: string) => string
+	list: (
+		query: URLSearchParams,
+		signal?: AbortSignal,
+	) => Promise<FetchResult<ListResult<SearchRecord>>>
+	remove: (id: string) => Promise<FetchResult<unknown>>
+	describe: (item: SearchRecord) => { title: string; subtitle: string }
+}
+
+export type SearchResult = {
+	key: string
+	id: string
+	title: string
+	subtitle: string
+	source: SearchSource
+}
+
 export type CommandItem = {
 	id: string
 	label: string
@@ -101,6 +125,13 @@ export type CommandItem = {
 	icon: IconComponent
 	action: () => void
 	shortcut?: string
+	result?: SearchResult
+}
+
+export type DeepLinkOptions = {
+	enabled?: boolean
+	onNew: () => void
+	onEdit: (id: string) => void | Promise<void>
 }
 
 export type CommandPaletteProps = {
@@ -583,6 +614,7 @@ export type CollectionViewOptions<R extends ListResult<unknown>, Row extends Col
 	save: (id: string | undefined, data: P) => Promise<FetchResult<unknown>>
 	remove: (id: string) => Promise<FetchResult<unknown>>
 	togglePublish: (row: Row) => Promise<FetchResult<unknown>>
+	fetchOne?: (id: string) => Promise<FetchResult<ItemOf<R>>>
 }
 
 export type CollectionViewState<Row extends CollectionItem, P> = {

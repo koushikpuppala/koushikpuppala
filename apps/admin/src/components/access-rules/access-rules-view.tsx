@@ -38,6 +38,7 @@ export const AccessRulesView = () => {
 		listOptions: LIST_OPTIONS,
 		toRow: (item): AclRuleRow => ({ ...item, status: toPublishState(item.enabled) }),
 		save: accessRulesActions.save,
+		fetchOne: accessRulesActions.get,
 		remove: accessRulesActions.remove,
 		togglePublish: row => accessRulesActions.setEnabled(row.id, row.status === 'DRAFT'),
 	})

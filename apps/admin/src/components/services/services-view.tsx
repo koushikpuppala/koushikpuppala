@@ -25,6 +25,7 @@ export const ServicesView = () => {
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isPublished) }),
 		save: servicesActions.save,
+		fetchOne: servicesActions.get,
 		remove: servicesActions.remove,
 		togglePublish: row => servicesActions.togglePublish(row.id),
 	})

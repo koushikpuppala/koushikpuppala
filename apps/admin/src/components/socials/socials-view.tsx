@@ -25,6 +25,7 @@ export const SocialsView = () => {
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isVisible !== false) }),
 		save: socialsActions.save,
+		fetchOne: socialsActions.get,
 		remove: socialsActions.remove,
 		togglePublish: row => socialsActions.setVisible(row.id, row.status === 'DRAFT'),
 	})
