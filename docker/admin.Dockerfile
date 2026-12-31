@@ -1,8 +1,10 @@
 # Pin the Node major on the ECR public mirror, so a floating tag cannot break the build or hit Docker Hub limits
 FROM public.ecr.aws/docker/library/node:26-alpine AS base
 
-# Install native module libraries, curl for the health check and bash for scripts
-RUN apk add --no-cache libc6-compat curl bash
+# Install native module libraries, curl for the health check and bash for scripts. busybox is upgraded
+# first because the base image ships a version with a fixable high severity CVE that fails the image scan.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client \
+    && apk add --no-cache libc6-compat curl bash
 
 # Set the working directory for every stage built on base
 WORKDIR /app
