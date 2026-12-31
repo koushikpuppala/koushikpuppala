@@ -120,8 +120,17 @@ jobs:
           node-version: lts/*
           cache: pnpm
 
+      # The public image registry rate limits anonymous pulls and clears after a short wait, so a
+      # failed start is retried with a growing pause instead of failing the whole run.
       - name: Start test infrastructure
-        run: docker compose -f docker-compose.test.yml up -d --wait
+        run: |
+          for attempt in 1 2 3 4; do
+            docker compose -f docker-compose.test.yml up -d --wait && exit 0
+            [ "$attempt" -lt 4 ] || break
+            echo "Attempt $attempt failed, retrying in $((attempt * 30)) seconds"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -151,8 +160,17 @@ jobs:
           node-version: lts/*
           cache: pnpm
 
+      # The public image registry rate limits anonymous pulls and clears after a short wait, so a
+      # failed start is retried with a growing pause instead of failing the whole run.
       - name: Start test infrastructure
-        run: docker compose -f docker-compose.test.yml up -d --wait
+        run: |
+          for attempt in 1 2 3 4; do
+            docker compose -f docker-compose.test.yml up -d --wait && exit 0
+            [ "$attempt" -lt 4 ] || break
+            echo "Attempt $attempt failed, retrying in $((attempt * 30)) seconds"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
