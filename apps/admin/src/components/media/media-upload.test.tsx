@@ -76,8 +76,18 @@ const mount = () =>
 
 describe('MediaView uploads', () => {
 	it('uploads every dropped file and announces each one', async () => {
-		server.use(http.get(`${API}/api/v1/media`, () => list([asset(1)])))
 		const confirmed = serveUploads()
+		server.use(
+			http.get(`${API}/api/v1/media`, () =>
+				list([
+					asset(1),
+					...confirmed.map((name, index) => ({
+						...asset(index + 10),
+						originalName: name,
+					})),
+				]),
+			),
+		)
 		mount()
 		await screen.findByRole('button', { name: 'Open details for file-1.png' })
 
@@ -88,7 +98,9 @@ describe('MediaView uploads', () => {
 		expect(await screen.findByText('Uploaded "first.png".')).toBeInTheDocument()
 		expect(await screen.findByText('Uploaded "second.png".')).toBeInTheDocument()
 		expect(confirmed).toEqual(['first.png', 'second.png'])
-		expect(screen.getByRole('button', { name: 'Open details for first.png' })).toBeInTheDocument()
+		expect(
+			await screen.findByRole('button', { name: 'Open details for first.png' }),
+		).toBeInTheDocument()
 	})
 
 	it('takes several files from the picker', async () => {

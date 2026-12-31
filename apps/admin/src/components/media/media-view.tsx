@@ -51,7 +51,6 @@ export const MediaView = () => {
 		hasMore,
 		loadMore,
 		reload: loadMedia,
-		prepend,
 	} = useMediaLibrary<MediaAsset>({ type: MEDIA_TYPE[filterType] })
 	const [deleteItem, setDeleteItem] = useState<MediaAsset | null>(null)
 	const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -63,20 +62,12 @@ export const MediaView = () => {
 		setUploading(true)
 		setError(null)
 
+		let uploaded = 0
+
 		for (const file of files) {
 			try {
-				const uploaded = await uploadMediaToS3(file)
-
-				prepend({
-					id: uploaded.id,
-					fileName: uploaded.fileName,
-					originalName: file.name,
-					url: uploaded.url,
-					storageKey: uploaded.storageKey,
-					mimeType: file.type,
-					size: file.size,
-					createdAt: new Date().toISOString(),
-				})
+				await uploadMediaToS3(file)
+				uploaded += 1
 				notify('success', `Uploaded "${file.name}".`)
 			} catch (err) {
 				const message = err instanceof Error ? err.message : 'Upload failed.'
@@ -85,6 +76,8 @@ export const MediaView = () => {
 				notify('error', `"${file.name}" was not uploaded. ${message}`)
 			}
 		}
+
+		if (uploaded > 0) await loadMedia()
 
 		setUploading(false)
 	}
@@ -122,7 +115,9 @@ export const MediaView = () => {
 			await navigator.clipboard.writeText(media.url)
 			setCopiedId(media.id)
 			setTimeout(() => setCopiedId(null), 2000)
-		} catch {}
+		} catch {
+			notify('error', 'The link could not be copied. Copy it from the file details instead.')
+		}
 	}
 
 	const formatBytes = (bytes?: number) => {
@@ -181,6 +176,7 @@ export const MediaView = () => {
 						<button
 							key={type}
 							type='button'
+							aria-pressed={filterType === type}
 							onClick={() => setFilterType(type)}
 							className={classNames(
 								'cursor-pointer rounded-lg px-3 py-1.5 transition-colors',
