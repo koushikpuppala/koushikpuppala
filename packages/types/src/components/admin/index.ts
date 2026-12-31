@@ -171,9 +171,7 @@ export type CommandPaletteProps = {
 	onOpenChange: (open: boolean) => void
 }
 
-export type StepState = 'done' | 'active' | 'waiting'
-
-export type BootStepProps = { state: StepState; label: string }
+export type BootStep = { title: string; step: number; progress: number }
 
 export type StudioBootProps = { stage: AuthStage }
 

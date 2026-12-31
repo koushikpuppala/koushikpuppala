@@ -73,7 +73,7 @@ describe('AdminShell', () => {
 		auth.stage = 'session'
 		renderShell()
 
-		expect(screen.getByRole('heading', { name: 'Checking your access' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Looking for your session' })).toBeInTheDocument()
 		expect(screen.queryByText('Studio page')).not.toBeInTheDocument()
 	})
 
