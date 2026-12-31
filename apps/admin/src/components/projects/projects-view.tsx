@@ -11,6 +11,7 @@ import { FolderKanban } from 'components/icons'
 import { Badge } from 'components/ui/badge'
 import { CollectionManager } from 'components/cms/collection-manager'
 import { toPublishState } from 'lib/publish-state'
+import { hideBrokenImage } from 'lib/hide-broken-image'
 import { useCollectionView } from 'lib/use-collection-view'
 import { publishFilter } from 'lib/list-query'
 import { projectsActions } from 'actions/projects'
@@ -44,6 +45,7 @@ export const ProjectsView = () => {
 			render: p => (
 				<div className='flex items-center gap-3'>
 					<div className='bg-surface-strong border-border relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border'>
+						<FolderKanban className='text-muted-foreground absolute size-4' />
 						{p.thumbnail?.url ? (
 							<Image
 								src={p.thumbnail.url}
@@ -51,10 +53,9 @@ export const ProjectsView = () => {
 								fill
 								sizes='40px'
 								className='object-cover'
+								onError={hideBrokenImage}
 							/>
-						) : (
-							<FolderKanban className='text-muted-foreground size-4' />
-						)}
+						) : null}
 					</div>
 					<div className='min-w-0'>
 						<div className='flex items-center gap-2'>
