@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { API, server } from '../../../test/msw'
 import { ToastProvider } from 'lib/toast'
@@ -71,6 +71,22 @@ describe('MediaView side panel', () => {
 		expect(await screen.findByText('Enter a file name.')).toBeInTheDocument()
 
 		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+		expect(
+			await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' }),
+		).toBeInTheDocument()
+	})
+
+	it('asks on browser Back while the panel has unsaved changes', async () => {
+		serve()
+		mount()
+
+		await userEvent.click(await screen.findByRole('button', { name: 'Open details for hero.png' }))
+		await userEvent.type(await screen.findByLabelText('Alt text'), ' x')
+
+		act(() => {
+			window.dispatchEvent(new PopStateEvent('popstate'))
+		})
+
 		expect(
 			await screen.findByRole('alertdialog', { name: 'Discard unsaved changes?' }),
 		).toBeInTheDocument()

@@ -4,6 +4,7 @@ import type { FormDialogProps } from 'types/components/admin'
 import { useCallback, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
+import { useLeaveGuard } from 'lib/use-leave-guard'
 import { classNames } from 'utils/classNames'
 import { FormError } from 'components/ui/form-error'
 import {
@@ -30,6 +31,7 @@ export const FormDialog = ({
 	children,
 }: FormDialogProps) => {
 	const [confirmOpen, setConfirmOpen] = useState(false)
+	const guard = useLeaveGuard(open && dirty)
 
 	const latest = useRef({ dirty, saving, onOpenChange })
 	latest.current = { dirty, saving, onOpenChange }
@@ -81,6 +83,16 @@ export const FormDialog = ({
 				confirmLabel='Discard changes'
 				cancelLabel='Keep editing'
 				onConfirm={() => onOpenChange(false)}
+			/>
+
+			<ConfirmDialog
+				open={guard.confirmOpen}
+				onOpenChange={next => !next && guard.stay()}
+				title='Discard unsaved changes?'
+				description='You have changes that are not saved. If you leave now they are lost.'
+				confirmLabel='Discard changes'
+				cancelLabel='Keep editing'
+				onConfirm={guard.leave}
 			/>
 		</Dialog>
 	)

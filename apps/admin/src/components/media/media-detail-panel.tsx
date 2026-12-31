@@ -19,6 +19,7 @@ import {
 } from 'components/ui/dialog'
 import { mediaActions } from 'actions/media'
 import { useToast } from 'lib/toast'
+import { useLeaveGuard } from 'lib/use-leave-guard'
 
 export const MediaDetailPanel = ({ media, onClose, onSaved, onDelete }: MediaDetailPanelProps) => {
 	const { notify } = useToast()
@@ -39,6 +40,8 @@ export const MediaDetailPanel = ({ media, onClose, onSaved, onDelete }: MediaDet
 	}, [media?.id])
 
 	const dirty = Boolean(media) && (name !== shownName || alt !== (media?.altText ?? ''))
+
+	const guard = useLeaveGuard(dirty)
 
 	const requestClose = () => (dirty ? setConfirmClose(true) : onClose())
 
@@ -146,6 +149,16 @@ export const MediaDetailPanel = ({ media, onClose, onSaved, onDelete }: MediaDet
 				confirmLabel='Discard changes'
 				cancelLabel='Keep editing'
 				onConfirm={onClose}
+			/>
+
+			<ConfirmDialog
+				open={guard.confirmOpen}
+				onOpenChange={next => !next && guard.stay()}
+				title='Discard unsaved changes?'
+				description='You have changes that are not saved. If you leave now they are lost.'
+				confirmLabel='Discard changes'
+				cancelLabel='Keep editing'
+				onConfirm={guard.leave}
 			/>
 		</>
 	)

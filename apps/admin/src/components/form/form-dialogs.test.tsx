@@ -1,5 +1,5 @@
 import userEvent from '@testing-library/user-event'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ServiceFormDialog } from 'components/services/service-form-dialog'
 import { SocialFormDialog } from 'components/socials/social-form-dialog'
@@ -51,6 +51,24 @@ describe('ServiceFormDialog', () => {
 				}),
 			),
 		)
+	})
+})
+
+describe('FormDialog leave guard', () => {
+	it('asks on browser Back only once the form has unsaved changes', async () => {
+		render(<ServiceFormDialog open onOpenChange={vi.fn()} service={null} onSave={vi.fn()} />)
+
+		act(() => {
+			window.dispatchEvent(new PopStateEvent('popstate'))
+		})
+		expect(screen.queryByText('Discard unsaved changes?')).not.toBeInTheDocument()
+
+		await type('Service Title', 'Frontend')
+		act(() => {
+			window.dispatchEvent(new PopStateEvent('popstate'))
+		})
+
+		expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
 	})
 })
 
