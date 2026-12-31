@@ -111,10 +111,10 @@ export const LoginView = () => {
 	}
 
 	return (
-		<div className='split:grid-cols-2 grid min-h-screen'>
+		<div className='split:grid-cols-2 split:h-dvh split:overflow-hidden grid min-h-dvh'>
 			<BrandPanel />
 
-			<main className='px-gutter flex items-center justify-center py-10'>
+			<main className='px-gutter flex min-h-0 items-center justify-center py-6'>
 				<div className='border-border bg-surface shadow-overlay w-full max-w-md space-y-6 rounded-md border p-8'>
 					<div className='flex items-center gap-3.5'>
 						<LogoMark className='border-border size-12 rounded-md border' />

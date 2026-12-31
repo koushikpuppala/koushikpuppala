@@ -14,7 +14,7 @@ export const LoginIllustration = () => {
 			strokeWidth={1}
 			strokeLinecap='round'
 			strokeLinejoin='round'
-			className='h-auto w-full select-none'>
+			className='size-full select-none'>
 			<g className='stroke-border-strong' opacity='0.55'>
 				<path
 					d='M275 186L75 286M337.5 217.2L137.5 317.2M400 248.5L200 348.5M462.5 279.8L262.5 379.8M525 311L325 411M275 186L525 311M225 211L475 336M175 236L425 361M125 261L375 386M75 286L325 411'
