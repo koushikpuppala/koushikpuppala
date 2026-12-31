@@ -15,6 +15,9 @@ export const useLeaveGuard = (dirty: boolean): LeaveGuardState => {
 	useEffect(() => {
 		if (!dirty) return
 
+		// Next keeps a left page's state, so reopening the same record would still carry the flag a save or discard set.
+		bypass.current = false
+
 		if (extraEntries.current === 0) {
 			history.pushState(history.state, '', location.href)
 			extraEntries.current = 1

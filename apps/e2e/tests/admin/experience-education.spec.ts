@@ -65,6 +65,25 @@ test.describe('experience and education pages', () => {
 		await expect(page.getByLabel('Location')).toHaveValue('Somewhere else')
 	})
 
+	test('reopening a saved record still asks before leaving with unsaved changes', async ({ page }) => {
+		await page.goto('/content/experience')
+
+		const edit = page.getByRole('button', { name: `Edit ${CONTENT.experience.title}` })
+		const location = page.getByLabel('Location')
+
+		await edit.click()
+		await location.fill('Saved first')
+		await page.getByRole('button', { name: 'Save changes' }).click()
+		await expect(page).toHaveURL(/\/content\/experience(\?|$)/)
+
+		await edit.click()
+		await expect(location).toHaveValue('Saved first')
+		await location.fill('Changed again')
+		await page.getByRole('link', { name: 'Education' }).first().click()
+
+		await expect(page.getByRole('alertdialog')).toContainText('Discard unsaved changes?')
+	})
+
 	test('education lists newest first and opens its page', async ({ page }) => {
 		await page.goto('/content/education')
 		await expect(page).toHaveURL(/sortBy=dates/)
