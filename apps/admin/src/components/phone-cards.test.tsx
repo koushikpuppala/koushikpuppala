@@ -43,6 +43,7 @@ describe('phone cards', () => {
 						],
 						pagination: { total: 1 },
 						adminCount: 2,
+						activeAdminCount: 2,
 						editorCount: 1,
 						activeCount: 1,
 					},

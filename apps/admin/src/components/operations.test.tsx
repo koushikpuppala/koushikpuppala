@@ -9,6 +9,7 @@ import { AuditLogsView } from 'components/audit-logs/audit-logs-view'
 import { ApiMetricsView } from 'components/api-metrics/api-metrics-view'
 import { MediaView } from 'components/media/media-view'
 import { DashboardView } from 'components/dashboard/dashboard-view'
+import { ToastProvider } from 'lib/toast'
 
 vi.mock('lib/firebase', () => ({ getIdToken: async () => 'id-token-1' }))
 vi.mock('lib/auth', () => ({
@@ -84,6 +85,7 @@ describe('UsersView', () => {
 					items: users,
 					pagination: { total: 3 },
 					adminCount: 1,
+					activeAdminCount: 1,
 					editorCount: 1,
 					activeCount: 1,
 				})
@@ -163,6 +165,56 @@ describe('UsersView', () => {
 		expect(within(dialog).getByRole('button', { name: 'Edit user status' })).toBeDisabled()
 	})
 
+	it('shows an error toast and keeps the row when a delete fails', async () => {
+		server.use(
+			http.delete(`${API}/api/v1/users/:id`, () =>
+				HttpResponse.json({ message: 'Cannot delete this user' }, { status: 400 }),
+			),
+		)
+		render(
+			<ToastProvider>
+				<UsersView />
+			</ToastProvider>,
+		)
+		await screen.findByText('grace@example.test')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		const confirm = await screen.findByRole('alertdialog')
+		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+		expect(await screen.findByText('Cannot delete this user')).toBeInTheDocument()
+		expect(screen.getByText('grace@example.test')).toBeInTheDocument()
+	})
+
+	it('blocks the only active administrator but not an inactive one', async () => {
+		const admin = (id: string, status: string) => ({
+			id,
+			email: `${id}@example.test`,
+			name: id,
+			role: 'ADMIN',
+			status,
+			createdAt: '2026-01-01T00:00:00.000Z',
+		})
+
+		server.use(
+			http.get(`${API}/api/v1/users`, () =>
+				ok({
+					items: [admin('active-one', 'ACTIVE'), admin('inactive-one', 'INACTIVE')],
+					pagination: { total: 2 },
+					adminCount: 2,
+					activeAdminCount: 1,
+					editorCount: 0,
+					activeCount: 1,
+				}),
+			),
+		)
+		render(<UsersView />)
+		await screen.findByText('inactive-one@example.test')
+
+		expect(screen.getByRole('button', { name: /^Delete active-one@example.test\./ })).toBeDisabled()
+		expect(screen.getByRole('button', { name: 'Delete inactive-one@example.test' })).toBeEnabled()
+	})
+
 	it('reloads the list on refresh', async () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
@@ -227,7 +279,7 @@ describe('MessagesView', () => {
 		expect(within(dialog).getByText('Can we talk about compilers?')).toBeInTheDocument()
 		expect(within(dialog).getByRole('link', { name: /reply/i })).toHaveAttribute(
 			'href',
-			expect.stringContaining('mailto:grace@example.test?subject=Re%3A%20Compiler%20project'),
+			expect.stringContaining('mailto:grace%40example.test?subject=Re%3A%20Compiler%20project'),
 		)
 		expect(requests.some(r => r.method === 'PATCH')).toBe(false)
 		expect(
@@ -574,9 +626,54 @@ describe('MediaView', () => {
 		)
 	})
 
+	it('says so when the link cannot be copied', async () => {
+		serve()
+		const writeText = vi.fn(async () => {
+			throw new Error('denied')
+		})
+		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+		render(
+			<ToastProvider>
+				<MediaView />
+			</ToastProvider>,
+		)
+		await screen.findByText('m1.png')
+
+		await userEvent.click(screen.getAllByTitle('Copy URL')[0] as HTMLElement)
+
+		expect(await screen.findByText(/could not be copied/)).toBeInTheDocument()
+	})
+
+	it('marks the active type filter as pressed', async () => {
+		serve()
+		render(<MediaView />)
+		await screen.findByText('m1.png')
+
+		expect(screen.getByRole('button', { name: 'All Files' })).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		)
+		expect(screen.getByRole('button', { name: 'Images' })).toHaveAttribute('aria-pressed', 'false')
+
+		await userEvent.click(screen.getByRole('button', { name: 'Images' }))
+
+		expect(screen.getByRole('button', { name: 'Images' })).toHaveAttribute('aria-pressed', 'true')
+		expect(screen.getByRole('button', { name: 'All Files' })).toHaveAttribute(
+			'aria-pressed',
+			'false',
+		)
+	})
+
 	it('uploads a file through a presigned URL and adds it to the top of the grid', async () => {
 		serve()
+		let uploaded = false
 		server.use(
+			http.get(`${API}/api/v1/media`, () =>
+				ok({
+					items: uploaded ? [asset('new', { fileName: 'new.png' })] : [asset('m1')],
+					pagination: { total: 1 },
+				}),
+			),
 			http.post(`${API}/api/v1/media/presigned-url`, () =>
 				ok({
 					uploadUrl: 'https://bucket.example.com/upload',
@@ -585,14 +682,16 @@ describe('MediaView', () => {
 				}),
 			),
 			http.put('https://bucket.example.com/upload', () => new HttpResponse(null, { status: 200 })),
-			http.post(`${API}/api/v1/media/complete`, () =>
-				ok({
+			http.post(`${API}/api/v1/media/complete`, () => {
+				uploaded = true
+
+				return ok({
 					id: 'new',
 					fileName: 'new.png',
 					url: 'https://assets.example.com/new.png',
 					storageKey: 'general/new.png',
-				}),
-			),
+				})
+			}),
 		)
 		const { container } = render(<MediaView />)
 		await screen.findByText('m1.png')
