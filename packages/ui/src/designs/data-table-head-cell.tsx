@@ -9,7 +9,8 @@ const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
 const SORT_ICON = { asc: HiChevronDown, desc: HiChevronUp } as const
 
-const STICKY_HEAD = 'sticky right-0 z-10 bg-[color-mix(in_oklab,var(--signal)_10%,var(--surface))]'
+const STICKY_HEAD =
+	'sticky right-0 z-10 bg-background bg-[linear-gradient(color-mix(in_oklab,var(--signal)_10%,var(--surface)),color-mix(in_oklab,var(--signal)_10%,var(--surface)))]'
 
 export const DataTableHeadCell = ({
 	label,
