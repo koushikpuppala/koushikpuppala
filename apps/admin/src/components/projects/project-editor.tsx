@@ -2,10 +2,11 @@
 
 import type { SelectOption } from 'types/components'
 import type { ProjectStatus } from 'types/enums'
-import type { Project as ProjectRecord } from 'types/models'
+import type { PickedMedia, Project as ProjectRecord } from 'types/models'
 import type {
 	EditorFieldErrors,
 	ProjectEditorProps,
+	RecordEditorState,
 	ProjectRow as Project,
 } from 'types/components/admin'
 import { useState } from 'react'
@@ -40,6 +41,20 @@ const toSlug = (value: string) =>
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/(^-|-$)/g, '')
+
+const text = (value?: string | null) => value ?? ''
+
+const nextSlug = (mode: ProjectEditorProps['mode'], prev: Partial<Project>, title: string) =>
+	mode === 'create' && (!prev.slug || prev.slug === toSlug(text(prev.title)))
+		? toSlug(title)
+		: prev.slug
+
+const pickedImage = ({ id, fileName, url }: PickedMedia) => ({ id, fileName, url })
+
+const describedBy = (id: string, error?: string) => (error ? `${id}-error` : undefined)
+
+const headingFor = (id: string | undefined, title?: string) =>
+	id ? text(title) || 'Edit project' : 'New project'
 
 const EMPTY: Partial<Project> = {
 	title: '',
@@ -108,6 +123,22 @@ const validate = (form: Partial<Project>): EditorFieldErrors => {
 	return errors
 }
 
+const editorStateView = (editor: RecordEditorState<Partial<Project>>) => {
+	if (editor.loading) return <EditorSkeleton label='project' />
+
+	if (editor.missing)
+		return <EditorNotFound backHref={LIST_HREF} backLabel='Back to projects' subject='project' />
+
+	if (editor.loadError)
+		return (
+			<div className='mx-auto w-full max-w-4xl'>
+				<ErrorBanner message={editor.loadError} onRetry={editor.reload} />
+			</div>
+		)
+
+	return null
+}
+
 export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 	const editor = useRecordEditor<Partial<Project>, Partial<ProjectRecord>, ProjectRecord>({
 		mode,
@@ -129,32 +160,17 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 
 	// The slug is the public URL, so an existing project keeps it when the title changes.
 	const changeTitle = (title: string) => {
-		setForm(prev => ({
-			...prev,
-			title,
-			slug:
-				mode === 'create' && (!prev.slug || prev.slug === toSlug(prev.title || ''))
-					? toSlug(title)
-					: prev.slug,
-		}))
+		setForm(prev => ({ ...prev, title, slug: nextSlug(mode, prev, title) }))
 		setField('title', title)
 	}
 
-	if (editor.loading) return <EditorSkeleton label='project' />
+	const stateView = editorStateView(editor)
 
-	if (editor.missing)
-		return <EditorNotFound backHref={LIST_HREF} backLabel='Back to projects' subject='project' />
-
-	if (editor.loadError)
-		return (
-			<div className='mx-auto w-full max-w-4xl'>
-				<ErrorBanner message={editor.loadError} onRetry={editor.reload} />
-			</div>
-		)
+	if (stateView) return stateView
 
 	return (
 		<EditorPage
-			title={id ? form.title || 'Edit project' : 'New project'}
+			title={headingFor(id, form.title)}
 			description='Title, summary, stack, links and the images the public site shows.'
 			backHref={LIST_HREF}
 			backLabel='Projects'
@@ -170,11 +186,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				onOpenChange={setPickingCover}
 				title='Select Project Cover'
 				onSelect={media =>
-					setForm(prev => ({
-						...prev,
-						thumbnailId: media.id,
-						thumbnail: { id: media.id, fileName: media.fileName, url: media.url },
-					}))
+					setForm(prev => ({ ...prev, thumbnailId: media.id, thumbnail: pickedImage(media) }))
 				}
 			/>
 			<MediaPickerModal
@@ -182,31 +194,27 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				onOpenChange={setPickingHero}
 				title='Select Project Hero'
 				onSelect={media =>
-					setForm(prev => ({
-						...prev,
-						heroImageId: media.id,
-						heroImage: { id: media.id, fileName: media.fileName, url: media.url },
-					}))
+					setForm(prev => ({ ...prev, heroImageId: media.id, heroImage: pickedImage(media) }))
 				}
 			/>
 			<div className='grid gap-4 sm:grid-cols-2'>
 				<Field id='projects-title' label='Title' required error={fieldErrors.title}>
 					<Input
 						id='projects-title'
-						value={form.title || ''}
+						value={text(form.title)}
 						onChange={e => changeTitle(e.target.value)}
 						aria-invalid={Boolean(fieldErrors.title)}
-						aria-describedby={fieldErrors.title ? 'projects-title-error' : undefined}
+						aria-describedby={describedBy('projects-title', fieldErrors.title)}
 						placeholder='e.g. ExpenseWise'
 					/>
 				</Field>
 				<Field id='projects-slug' label='Slug' required error={fieldErrors.slug}>
 					<Input
 						id='projects-slug'
-						value={form.slug || ''}
+						value={text(form.slug)}
 						onChange={e => setField('slug', e.target.value)}
 						aria-invalid={Boolean(fieldErrors.slug)}
-						aria-describedby={fieldErrors.slug ? 'projects-slug-error' : undefined}
+						aria-describedby={describedBy('projects-slug', fieldErrors.slug)}
 						placeholder='expensewise'
 					/>
 				</Field>
@@ -216,7 +224,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				<Field id='projects-subtitle' label='Subtitle'>
 					<Input
 						id='projects-subtitle'
-						value={form.subtitle || ''}
+						value={text(form.subtitle)}
 						onChange={e => setField('subtitle', e.target.value)}
 						placeholder='AI-Powered Financial Intelligence'
 					/>
@@ -224,7 +232,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				<Field id='projects-category' label='Category'>
 					<Input
 						id='projects-category'
-						value={form.category || ''}
+						value={text(form.category)}
 						onChange={e => setField('category', e.target.value)}
 						placeholder='FULL STACK & AI'
 					/>
@@ -232,7 +240,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				<Field id='projects-project-type' label='Project Type'>
 					<Input
 						id='projects-project-type'
-						value={form.projectType || ''}
+						value={text(form.projectType)}
 						onChange={e => setField('projectType', e.target.value)}
 						placeholder='Financial Platform'
 					/>
@@ -242,7 +250,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 			<Field id='projects-short-summary' label='Short Summary'>
 				<Input
 					id='projects-short-summary'
-					value={form.shortDescription || ''}
+					value={text(form.shortDescription)}
 					onChange={e => setField('shortDescription', e.target.value)}
 					placeholder='One sentence high-level summary…'
 				/>
@@ -258,7 +266,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 			<Field id='projects-case-study-narrative' label='Case Study Narrative'>
 				<Textarea
 					id='projects-case-study-narrative'
-					value={form.caseStudy || ''}
+					value={text(form.caseStudy)}
 					onChange={e => setField('caseStudy', e.target.value)}
 					rows={4}
 					placeholder='Architectural overview, key engineering decisions, throughput metrics…'
@@ -286,7 +294,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				<Field id='projects-github-repository' label='GitHub Repository'>
 					<Input
 						id='projects-github-repository'
-						value={form.github || ''}
+						value={text(form.github)}
 						onChange={e => setField('github', e.target.value)}
 						placeholder='https://github.com/…'
 					/>
@@ -294,7 +302,7 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				<Field id='projects-live-production-url' label='Live Production URL'>
 					<Input
 						id='projects-live-production-url'
-						value={form.liveUrl || ''}
+						value={text(form.liveUrl)}
 						onChange={e => setField('liveUrl', e.target.value)}
 						placeholder='https://…'
 					/>
