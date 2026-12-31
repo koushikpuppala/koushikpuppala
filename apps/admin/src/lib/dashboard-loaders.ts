@@ -39,12 +39,13 @@ export const loadProjects = async (signal: AbortSignal): Promise<FetchResult<Pro
 	return { data: { total, published: publishedTotal }, error: null }
 }
 
+// Social links have no published flag: their on and off switch is `isVisible`, which the API filters by instead.
 const DRAFT_PATHS = [
-	'/api/v1/projects',
-	'/api/v1/experience',
-	'/api/v1/education',
-	'/api/v1/services',
-	'/api/v1/socials',
+	'/api/v1/projects?isPublished=false',
+	'/api/v1/experience?isPublished=false',
+	'/api/v1/education?isPublished=false',
+	'/api/v1/services?isPublished=false',
+	'/api/v1/socials?isVisible=false',
 ]
 
 export const loadDrafts = async (signal: AbortSignal): Promise<FetchResult<number>> => {

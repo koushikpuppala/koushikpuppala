@@ -649,9 +649,17 @@ describe('DashboardView', () => {
 				})
 			}),
 			...['experience', 'education', 'services', 'socials'].map(name =>
-				http.get(`${API}/api/v1/${name}`, () =>
-					ok({ items: [], pagination: { total: name === 'socials' && drafts > 0 ? 1 : 0 } }),
-				),
+				http.get(`${API}/api/v1/${name}`, ({ request }) => {
+					// Social links filter by isVisible, and the API refuses a field it does not know.
+					const field = name === 'socials' ? 'isVisible' : 'isPublished'
+					const other = name === 'socials' ? 'isPublished' : 'isVisible'
+					const params = new URL(request.url).searchParams
+
+					if (params.has(other) || params.get(field) !== 'false')
+						return HttpResponse.json({ message: 'Bad Request' }, { status: 400 })
+
+					return ok({ items: [], pagination: { total: name === 'socials' && drafts > 0 ? 1 : 0 } })
+				}),
 			),
 			http.get(`${API}/api/v1/contacts`, () =>
 				contacts === 200
