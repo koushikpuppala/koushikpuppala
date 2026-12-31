@@ -4,6 +4,7 @@ import { Button } from 'ui/button'
 import { Label } from 'ui/label'
 import { classNames } from 'utils/classNames'
 import { Image as ImageIcon } from 'components/icons'
+import { hideBrokenImage } from 'lib/hide-broken-image'
 
 export const MediaField = ({
 	label,
@@ -31,6 +32,9 @@ export const MediaField = ({
 						'bg-surface-strong border-border relative grid shrink-0 place-items-center overflow-hidden border',
 						large ? 'size-20 rounded-2xl' : 'size-14 rounded-lg',
 					)}>
+					<ImageIcon
+						className={classNames('text-muted-foreground/40 absolute', large ? 'size-6' : 'size-5')}
+					/>
 					{url ? (
 						<Image
 							src={url}
@@ -38,12 +42,9 @@ export const MediaField = ({
 							fill
 							sizes={large ? '80px' : '56px'}
 							className='object-cover'
+							onError={hideBrokenImage}
 						/>
-					) : (
-						<ImageIcon
-							className={classNames('text-muted-foreground/40', large ? 'size-6' : 'size-5')}
-						/>
-					)}
+					) : null}
 				</div>
 				<div className='space-y-2'>
 					<Button type='button' variant='outline' size='sm' onClick={onPick}>
