@@ -20,10 +20,10 @@ export const DataTablePagination = ({
 
 	return (
 		<div className='flex flex-col items-center justify-between gap-2 pb-2 lg:flex-row'>
-			<p className='text-muted-foreground w-full text-center text-sm lg:text-left'>
+			<p className='text-muted-foreground w-full text-center text-sm lg:w-auto lg:flex-1 lg:text-left'>
 				Showing {first} to {last} of {totalCount} entries
 			</p>
-			<div className='flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:justify-end'>
+			<div className='flex w-full flex-wrap items-center justify-between gap-2 lg:w-auto lg:shrink-0 lg:justify-end'>
 				{!disablePageSizeOptions ? (
 					<div className='flex items-center gap-2'>
 						<span aria-hidden='true' className='text-muted-foreground text-sm whitespace-nowrap'>
