@@ -76,25 +76,28 @@ export const ActivityChart = ({ block }: ActivityChartProps) => {
 							))}
 						</ol>
 					</div>
-					<table className='sr-only'>
-						<caption>Activity per day</caption>
-						<thead>
-							<tr>
-								<th scope='col'>Day</th>
-								{withChanges ? <th scope='col'>Changes</th> : null}
-								<th scope='col'>Messages</th>
-							</tr>
-						</thead>
-						<tbody>
-							{days.map(day => (
-								<tr key={day.date}>
-									<th scope='row'>{day.label}</th>
-									{withChanges ? <td>{day.changes}</td> : null}
-									<td>{day.messages}</td>
+					{/* A table ignores the 1px height of sr-only and spills its rows below the page, which adds blank scroll height, so the wrapper does the clipping. */}
+					<div className='sr-only'>
+						<table>
+							<caption>Activity per day</caption>
+							<thead>
+								<tr>
+									<th scope='col'>Day</th>
+									{withChanges ? <th scope='col'>Changes</th> : null}
+									<th scope='col'>Messages</th>
 								</tr>
-							))}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{days.map(day => (
+									<tr key={day.date}>
+										<th scope='row'>{day.label}</th>
+										{withChanges ? <td>{day.changes}</td> : null}
+										<td>{day.messages}</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
 				</>
 			)}
 		</DashboardPanel>
