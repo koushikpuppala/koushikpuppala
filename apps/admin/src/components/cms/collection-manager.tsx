@@ -6,7 +6,7 @@ import type {
 	CollectionManagerProps,
 	StatusLabels,
 } from 'types/components/admin'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
 import { Pencil, Plus, Trash2 } from 'components/icons'
@@ -46,6 +46,8 @@ export const CollectionManager = <T extends CollectionItem>({
 	const [deleteItem, setDeleteItem] = useState<T | null>(null)
 	const [deleting, setDeleting] = useState(false)
 	const [switching, setSwitching] = useState<Record<string, boolean>>({})
+	// State lags a render behind a fast second click, so the guard reads a ref.
+	const pendingIds = useRef(new Set<string>())
 	const { notify } = useToast()
 
 	const statusFilterOptions: DataTableFilters[] = [
@@ -64,11 +66,15 @@ export const CollectionManager = <T extends CollectionItem>({
 	const toggle = async (item: T, next: boolean) => {
 		if (!onTogglePublish) return
 
+		if (pendingIds.current.has(item.id)) return
+
+		pendingIds.current.add(item.id)
 		setSwitching(prev => ({ ...prev, [item.id]: next }))
 
 		try {
 			await onTogglePublish(item)
 		} finally {
+			pendingIds.current.delete(item.id)
 			setSwitching(prev => {
 				const { [item.id]: _settled, ...rest } = prev
 
@@ -84,6 +90,7 @@ export const CollectionManager = <T extends CollectionItem>({
 				<Switch
 					checked={switching[item.id] ?? item.status === 'PUBLISHED'}
 					label={`${item.status === 'PUBLISHED' ? statusLabels.turnOff : statusLabels.turnOn} ${itemLabel(item)}`}
+					disabled={item.id in switching}
 					onChange={next => toggle(item, next)}
 				/>
 			)}
@@ -173,7 +180,7 @@ export const CollectionManager = <T extends CollectionItem>({
 		})
 
 		return cols
-	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete, statusLabels])
+	}, [columns, actionsExtra, onTogglePublish, onEdit, onDelete, statusLabels, switching])
 
 	const handleDeleteConfirm = async () => {
 		if (!deleteItem || !onDelete) return
@@ -184,7 +191,6 @@ export const CollectionManager = <T extends CollectionItem>({
 			setDeleteItem(null)
 		} catch (error) {
 			notify('error', errorMessage(error, 'The delete failed. Nothing was removed.'))
-			throw error
 		} finally {
 			setDeleting(false)
 		}
