@@ -20,6 +20,7 @@ import { UserCreateDialog } from 'components/users/user-create-dialog'
 import { CountCard } from 'components/cms/count-card'
 import { PageHeader } from 'components/cms/page-header'
 import { ErrorBanner } from 'components/ui/error-banner'
+import { errorMessage } from 'components/ui/form-error'
 import { RefreshButton } from 'components/cms/refresh-button'
 
 const listUsers = (query: URLSearchParams, signal: AbortSignal) =>
@@ -69,6 +70,8 @@ export const UsersView = () => {
 			notify('success', `Deleted "${userToDelete.name || userToDelete.email}".`)
 			await loadUsers()
 			setUserToDelete(null)
+		} catch (error) {
+			notify('error', errorMessage(error, 'The delete failed. Nothing was removed.'))
 		} finally {
 			setIsDeleting(false)
 		}
@@ -100,10 +103,11 @@ export const UsersView = () => {
 
 	const counts = data && !Array.isArray(data) ? data : null
 	const adminCount = counts?.adminCount ?? 0
+	const activeAdminCount = counts?.activeAdminCount ?? 0
 	const editorCount = counts?.editorCount ?? 0
 	const activeCount = counts?.activeCount ?? 0
 
-	const guardOf = (target: UserRecord) => userGuard(target, currentUser?.id, adminCount)
+	const guardOf = (target: UserRecord) => userGuard(target, currentUser?.id, activeAdminCount)
 
 	const renderCard = (u: UserRecord) => {
 		const displayName = u.name || u.email.split('@')[0] || 'User'
@@ -218,7 +222,7 @@ export const UsersView = () => {
 				},
 			},
 		],
-		[currentUser?.id, adminCount],
+		[currentUser?.id, activeAdminCount],
 	)
 
 	return (
