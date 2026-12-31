@@ -151,6 +151,11 @@ describe('flat theme tokens', () => {
 		expect(css).toContain('background-color: var(--field-bg);')
 	})
 
+	it('gives table headers 48px while body rows stay 40px', () => {
+		expect(css).toContain("[data-slot='table-head']")
+		expect(css).toContain('height: 3rem;')
+	})
+
 	it('rounds table frames at the medium corner', () => {
 		expect(css).toContain("[data-slot='table-frame']")
 	})

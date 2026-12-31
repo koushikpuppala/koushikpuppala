@@ -91,11 +91,19 @@ for (const theme of THEMES)
 
 		test('table rows are 40px', async ({ page }) => {
 			const heights = await page
-				.locator('[data-slot=table-row]')
+				.locator('tbody [data-slot=table-row]')
 				.evaluateAll(rows => rows.map(row => Math.round(row.getBoundingClientRect().height)))
 			expect(heights.length).toBeGreaterThan(1)
 			for (const height of heights) expect(height).toBeLessThanOrEqual(41)
 			for (const height of heights) expect(height).toBeGreaterThanOrEqual(40)
+		})
+
+		test('table headers are 48px', async ({ page }) => {
+			const height = await page
+				.locator('thead [data-slot=table-head]')
+				.first()
+				.evaluate(cell => Math.round(cell.getBoundingClientRect().height))
+			expect(height).toBeGreaterThanOrEqual(48)
 		})
 
 		test('keyboard focus is visible at 3:1', async ({ page }) => {

@@ -170,6 +170,12 @@ textarea,
 	background-color: var(--field-bg);
 }
 
+/* Header cells get more room than the 40px body rows so the title row reads as a header. */
+[data-slot='table-head'] {
+	height: 3rem;
+	padding-block: 0.875rem;
+}
+
 /* Table frames and their mobile row cards take the same corner as the fields. */
 [data-slot='table-frame'] {
 	border-radius: var(--radius-md);

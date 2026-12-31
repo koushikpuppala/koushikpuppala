@@ -5,7 +5,7 @@ import type {
 	PublishButtonProps,
 	SingletonEditorProps,
 } from 'types/components/admin'
-import { EyeOff, Globe, RefreshCw, ShieldCheck } from 'components/icons'
+import { EyeOff, Globe, RefreshCw } from 'components/icons'
 import { Button } from 'ui/button'
 import { Badge } from 'components/ui/badge'
 import { LoadingRegion } from 'ui/skeleton'
@@ -135,13 +135,6 @@ export const SingletonEditor = ({
 				cancelLabel='Keep editing'
 				onConfirm={guard.leave}
 			/>
-
-			<div className='text-muted-foreground flex items-center gap-2 px-1 font-mono text-xs'>
-				<ShieldCheck className='text-signal-ink size-3.5 shrink-0' />
-				<span>
-					All mutations are verified by NestJS API and persisted to PostgreSQL audit trail.
-				</span>
-			</div>
 		</div>
 	)
 }
