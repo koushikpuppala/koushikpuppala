@@ -5,6 +5,7 @@ import { createdAtRange } from 'common/utils/date-range.util'
 import { DatabaseService } from 'database/database.service'
 import { QueryAuditLogDto } from './dto/query-audit-log.dto'
 import { Prisma } from '@repo/prisma'
+import { LoggerService } from 'common/logger/logger.service'
 import { requestContextStorage } from 'common/context/request-context'
 import { ApiResponse, successResponse } from 'common/interfaces/api-response.interface'
 
@@ -18,7 +19,10 @@ const looksLikeEmail = (value?: string | null): value is string => !!value?.incl
 
 @Injectable()
 export class AuditLogService {
-	constructor(private readonly prisma: DatabaseService) {}
+	constructor(
+		private readonly prisma: DatabaseService,
+		private readonly logger: LoggerService,
+	) {}
 
 	private findActor(actorId?: string, actorName?: string) {
 		const select = { id: true, displayName: true, email: true } as const
@@ -65,7 +69,7 @@ export class AuditLogService {
 				},
 			})
 		} catch (error) {
-			console.error('Failed to create audit log in DB:', error)
+			this.logger.error('Failed to create audit log in DB', AuditLogService.name, error as Error)
 		}
 	}
 
@@ -116,7 +120,7 @@ export class AuditLogService {
 				where,
 				skip,
 				take: limit,
-				orderBy: { [sortBy]: sortOrder },
+				orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
 			}),
 			this.prisma.auditLog.count({ where }),
 		])

@@ -63,18 +63,19 @@ export const MetadataTable = ({ items, loading, total, onLoad }: MetadataTablePr
 			{
 				id: 'actions',
 				header: () => <div className='text-right'>Actions</div>,
-				cell: ({ row }) => (
-					<div className='text-right'>
-						<Button
-							variant='ghost'
-							size='sm'
-							onClick={() => onLoad(row.original)}
-							className='text-signal-ink hover:bg-foreground/5 h-auto rounded-lg px-2 py-1 text-sm font-medium'>
-							<Pencil className='mr-1 size-3.5' />
-							Load in Form
-						</Button>
-					</div>
-				),
+				cell: ({ row }) =>
+					row.original.type === 'PAGE' ? (
+						<div className='text-right'>
+							<Button
+								variant='ghost'
+								size='sm'
+								onClick={() => onLoad(row.original.key)}
+								className='text-signal-ink hover:bg-foreground/5 h-auto rounded-lg px-2 py-1 text-sm font-medium'>
+								<Pencil className='mr-1 size-3.5' />
+								Load in Form
+							</Button>
+						</div>
+					) : null,
 			},
 		],
 		[onLoad],

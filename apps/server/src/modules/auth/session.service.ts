@@ -1,15 +1,25 @@
 import type { AuthenticatedUser } from 'types/auth'
+import type { SessionCacheEntry } from 'types/server'
 
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { DecodedIdToken } from 'firebase-admin/auth'
 import { AuditAction, UserRole } from '@repo/prisma'
 import { DatabaseService } from 'database/database.service'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { CacheService } from 'redis/cache.service'
 import { RedisService } from 'redis/redis.service'
-import { FirebaseService } from 'firebase/firebase.service'
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { ApiResponse, successResponse } from 'common/interfaces/api-response.interface'
+
+// A sign in older than this cannot start a session. With sessions named by id, Firebase cannot tell
+// the refreshed token of an ended device from a new sign in, so this keeps that device out instead.
+const RECENT_SIGN_IN_SECONDS = 300
+
+const LIVE_TTL_SECONDS = 60
+const ENDED_TTL_SECONDS = 86400
+
+const revokedKey = (sessionId: string) => `session:revoked:${sessionId}`
+const seenKey = (sessionId: string) => `session:seen:${sessionId}`
 
 @Injectable()
 export class SessionService {
@@ -18,42 +28,49 @@ export class SessionService {
 		private readonly auditLog: AuditLogService,
 		private readonly cacheService: CacheService,
 		private readonly redisService: RedisService,
-		private readonly firebase: FirebaseService,
 	) {}
 
-	private hashToken(token: string): string {
-		return createHash('sha256').update(token).digest('hex')
+	// The id is mixed in so two sign ins can never share a hash, even with the very same token.
+	private hashToken(sessionId: string, token: string): string {
+		return createHash('sha256').update(`${sessionId}:${token}`).digest('hex')
 	}
 
-	private async cacheRevocation(tokenHash: string, revoked: boolean): Promise<void> {
+	private async cacheEntry(sessionId: string, entry: SessionCacheEntry): Promise<void> {
 		await this.redisService
-			// A live entry only has to outlive the one-hour ID token; a revoked one is kept for a day.
-			.set(`session:revoked:${tokenHash}`, JSON.stringify(revoked), revoked ? 86400 : 3600)
+			.set(
+				revokedKey(sessionId),
+				JSON.stringify(entry),
+				entry.revoked ? ENDED_TTL_SECONDS : LIVE_TTL_SECONDS,
+			)
 			.catch(() => undefined)
 	}
 
-	async createOrUpdateSession(
+	// Checked before anything is written, so a refused sign in leaves no trace.
+	assertRecentSignIn(decodedToken: DecodedIdToken): void {
+		if (Date.now() / 1000 - decodedToken.auth_time > RECENT_SIGN_IN_SECONDS)
+			throw new UnauthorizedException('Your sign in is too old. Please sign in again.')
+	}
+
+	async createSession(
 		userId: string,
 		token: string,
 		decodedToken: DecodedIdToken,
 		ip?: string,
 		userAgent?: string,
 	) {
-		const tokenHash = this.hashToken(token)
+		const id = randomUUID()
 
-		const expiresAt = new Date(decodedToken.exp * 1000)
-		const issuedAt = new Date(decodedToken.iat * 1000)
-
-		const activity = {
-			lastActivityAt: new Date(),
-			ipAddress: ip || null,
-			userAgent: userAgent || null,
-		}
-
-		const session = await this.prisma.session.upsert({
-			where: { tokenHash },
-			update: activity,
-			create: { tokenHash, userId, issuedAt, expiresAt, ...activity },
+		const session = await this.prisma.session.create({
+			data: {
+				id,
+				userId,
+				tokenHash: this.hashToken(id, token),
+				issuedAt: new Date(decodedToken.auth_time * 1000),
+				expiresAt: new Date(decodedToken.exp * 1000),
+				lastActivityAt: new Date(),
+				ipAddress: ip || null,
+				userAgent: userAgent || null,
+			},
 		})
 
 		await this.auditLog.log({
@@ -65,61 +82,90 @@ export class SessionService {
 			userAgent,
 		})
 
-		await this.cacheRevocation(tokenHash, false)
+		await this.cacheEntry(id, { firebaseUid: decodedToken.uid, revoked: false })
 
 		return session
 	}
 
-	// Revoking the stored session blocks one ID token; revoking refresh tokens stops Firebase issuing
-	// new ones.
-	private async revokeFirebaseTokens(userId: string): Promise<void> {
-		const user = await this.prisma.user.findUnique({
-			where: { id: userId },
-			select: { firebaseUid: true },
+	private async readEntry(sessionId: string): Promise<SessionCacheEntry | null> {
+		const session = await this.prisma.session.findUnique({
+			where: { id: sessionId },
+			select: { revoked: true, user: { select: { firebaseUid: true } } },
 		})
 
-		if (user) await this.firebase.revokeRefreshTokens(user.firebaseUid)
+		if (!session) return null
+
+		return { firebaseUid: session.user.firebaseUid, revoked: session.revoked }
 	}
 
-	async revokeSession(token: string) {
-		const tokenHash = this.hashToken(token)
+	// Who owns the session and whether it has ended, or null when no such session exists. The answer
+	// is read on every request, so an ending written to Redis is seen at once.
+	async getSessionEntry(sessionId: string): Promise<SessionCacheEntry | null> {
+		try {
+			const cached = await this.redisService.get(revokedKey(sessionId))
 
-		const existing = await this.prisma.session.findUnique({
-			where: { tokenHash },
-			select: { userId: true },
+			if (cached) return JSON.parse(cached) as SessionCacheEntry
+		} catch {}
+
+		const entry = await this.readEntry(sessionId)
+
+		if (entry) await this.cacheEntry(sessionId, entry)
+
+		return entry
+	}
+
+	// The address and device stay as they were at sign in, so only the activity and the expiry move on.
+	private async followSession(sessionId: string, decodedToken: DecodedIdToken): Promise<boolean> {
+		const session = await this.prisma.session.findUnique({
+			where: { id: sessionId },
+			select: { expiresAt: true },
 		})
 
-		if (!existing) throw new NotFoundException('Session not found.')
+		if (!session) return false
 
-		await this.revokeFirebaseTokens(existing.userId)
+		const expiresAt = new Date(decodedToken.exp * 1000)
 
-		const session = await this.prisma.session.update({
-			where: { tokenHash },
-			data: { revoked: true, revokedAt: new Date() },
+		await this.prisma.session.update({
+			where: { id: sessionId },
+			data: {
+				lastActivityAt: new Date(),
+				// An older token that arrives late must not move the session back.
+				...(expiresAt > session.expiresAt && { expiresAt }),
+			},
 		})
 
-		await this.cacheRevocation(tokenHash, true)
+		return true
+	}
+
+	// Done once a minute for each session, or on every request while Redis is down.
+	async keepSessionCurrent(sessionId: string, decodedToken: DecodedIdToken) {
+		await this.cacheService.remember(seenKey(sessionId), 60, () =>
+			this.followSession(sessionId, decodedToken),
+		)
+	}
+
+	// Ends one session and nothing else: the account stays signed in on its other devices.
+	private async endSession(
+		sessionId: string,
+		firebaseUid: string,
+		revokedBy?: string,
+	): Promise<void> {
+		await this.prisma.session.updateMany({
+			where: { id: sessionId, revoked: false },
+			data: { revoked: true, revokedAt: new Date(), ...(revokedBy && { revokedBy }) },
+		})
+
+		await this.cacheEntry(sessionId, { firebaseUid, revoked: true })
+	}
+
+	async revokeSession(sessionId: string, firebaseUid: string, userId: string) {
+		await this.endSession(sessionId, firebaseUid)
 
 		await this.auditLog.log({
 			action: AuditAction.LOGOUT,
 			entity: 'Session',
-			entityId: session.id,
-			actorId: session.userId,
-		})
-	}
-
-	async isSessionRevoked(token: string): Promise<boolean> {
-		const tokenHash = this.hashToken(token)
-
-		return this.cacheService.remember<boolean>(`session:revoked:${tokenHash}`, 60, async () => {
-			const session = await this.prisma.session.findUnique({
-				where: { tokenHash },
-				select: { revoked: true, expiresAt: true },
-			})
-
-			// Firebase has already verified the token, so a token with no session row is not treated as
-			// revoked.
-			return Boolean(session && (session.revoked || session.expiresAt < new Date()))
+			entityId: sessionId,
+			actorId: userId,
 		})
 	}
 
@@ -152,7 +198,13 @@ export class SessionService {
 		const [session, user] = await this.prisma.$transaction([
 			this.prisma.session.findUnique({
 				where: { id: sessionId },
-				select: { id: true, userId: true, revoked: true, tokenHash: true },
+				select: {
+					id: true,
+					userId: true,
+					revoked: true,
+					issuedAt: true,
+					user: { select: { firebaseUid: true } },
+				},
 			}),
 			this.prisma.user.findUnique({
 				where: { id: userId },
@@ -169,25 +221,17 @@ export class SessionService {
 			throw new UnauthorizedException('You do not have permission to revoke this session.')
 
 		if (!session.revoked) {
-			await this.revokeFirebaseTokens(session.userId)
+			await this.endSession(session.id, session.user.firebaseUid, user.id)
 
-			const updated = await this.prisma.session.update({
-				where: { id: session.id },
-				data: { revoked: true, revokedAt: new Date(), revokedBy: user.id },
-			})
-
-			await this.cacheRevocation(session.tokenHash, true)
-
-			const { tokenHash: _oldHash, ...oldData } = session
-			const { tokenHash: _newHash, ...newData } = updated
+			const { user: _owner, ...oldData } = session
 
 			await this.auditLog.log({
 				action: AuditAction.DELETE,
 				entity: 'Session',
-				entityId: updated.id,
+				entityId: session.id,
 				actorId: userId,
 				oldData,
-				newData,
+				newData: { ...oldData, revoked: true, revokedBy: user.id },
 			})
 		}
 

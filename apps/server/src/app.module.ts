@@ -14,6 +14,7 @@ import { FirebaseModule } from 'firebase/firebase.module'
 import { LoggerModule } from 'common/logger/logger.module'
 import { StorageModule } from 'common/storage/storage.module'
 
+import { AclModule } from 'modules/acl/acl.module'
 import { AuthModule } from 'modules/auth/auth.module'
 import { UserModule } from 'modules/user/user.module'
 import { HealthModule } from 'modules/health/health.module'
@@ -35,6 +36,7 @@ import { ExperienceModule } from 'modules/experience/experience.module'
 
 @Module({
 	imports: [
+		AclModule,
 		AuthModule,
 		UserModule,
 		RedisModule,

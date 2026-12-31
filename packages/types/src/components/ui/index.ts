@@ -212,11 +212,14 @@ export type VisibleColumn = { id: string; label: string; visible: boolean; toggl
 
 export type ColumnVisibilityMenuProps = { columns: VisibleColumn[]; hidden: boolean }
 
+export type DataTableDefaultSort = { id: string; desc: boolean }
+
 export type DataTableInitialStateOptions = {
 	searchParams: URLSearchParams
 	prefix: string
 	filters: DataTableFilters[] | undefined
 	pageSize: number
+	defaultSort?: DataTableDefaultSort
 }
 
 export type DataTableInitialState = {

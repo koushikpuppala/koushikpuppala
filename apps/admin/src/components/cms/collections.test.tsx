@@ -10,13 +10,15 @@ import { ExperienceView } from 'components/experience/experience-view'
 import { EducationView } from 'components/education/education-view'
 import { ServicesView } from 'components/services/services-view'
 import { SocialsView } from 'components/socials/socials-view'
+import { ToastProvider } from 'lib/toast'
 
 vi.mock('lib/firebase', () => ({ getIdToken: async () => 'id-token-1' }))
 
 const params = vi.hoisted(() => ({ current: new URLSearchParams() }))
+const push = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({
 	usePathname: () => '/content',
-	useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+	useRouter: () => ({ replace: vi.fn(), push }),
 	useSearchParams: () => params.current,
 }))
 
@@ -30,9 +32,13 @@ type Case = {
 	saveLabel: string
 	published: boolean
 	publishRequest: (id: string) => { method: string; path: string }
+	pagePath?: string
 }
 
-const collectionPublish = (base: string) => (id: string) => ({ method: 'PATCH', path: `${base}/${id}/publish` })
+const collectionPublish = (base: string) => (id: string) => ({
+	method: 'PATCH',
+	path: `${base}/${id}/publish`,
+})
 
 const CASES: Case[] = [
 	{
@@ -42,6 +48,7 @@ const CASES: Case[] = [
 		label: 'Payments Platform',
 		createLabel: 'New Project',
 		saveLabel: 'Save Project',
+		pagePath: '/content/projects',
 		published: true,
 		publishRequest: collectionPublish('/api/v1/projects'),
 		record: {
@@ -72,6 +79,7 @@ const CASES: Case[] = [
 		label: 'Software Engineer',
 		createLabel: 'Add Experience',
 		saveLabel: 'Save Experience',
+		pagePath: '/content/experience',
 		published: false,
 		publishRequest: collectionPublish('/api/v1/experience'),
 		record: {
@@ -99,6 +107,7 @@ const CASES: Case[] = [
 		label: 'B.Tech',
 		createLabel: 'Add Education',
 		saveLabel: 'Save Education',
+		pagePath: '/content/education',
 		published: true,
 		publishRequest: collectionPublish('/api/v1/education'),
 		record: {
@@ -159,7 +168,11 @@ const CASES: Case[] = [
 
 let requests: Array<{ method: string; path: string; body: unknown }>
 
-const listen = (c: Case, list: () => Response = () => HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } })) => {
+const listen = (
+	c: Case,
+	list: () => Response = () =>
+		HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } }),
+) => {
 	requests = []
 	server.use(
 		http.get(`${API}${c.base}`, list),
@@ -186,31 +199,88 @@ describe.each(CASES)('$name collection', c => {
 
 	it('lists the records from the API', async () => {
 		listen(c)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		expect(await row()).toBeInTheDocument()
 	})
 
-	it('saves an edited record through PATCH and closes the dialog', async () => {
+	if (c.pagePath) {
+		it('opens the full page editor for a record and for a new one', async () => {
+			listen(c)
+			render(
+				<ToastProvider>
+					<c.View />
+				</ToastProvider>,
+			)
+
+			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+			expect(push).toHaveBeenLastCalledWith(`${c.pagePath}/${c.record.id}`)
+
+			await userEvent.click(
+				screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement,
+			)
+			expect(push).toHaveBeenLastCalledWith(`${c.pagePath}/new`)
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		})
+	}
+
+	it.skipIf(Boolean(c.pagePath))(
+		'saves an edited record through PATCH with only the field that changed',
+		async () => {
+			listen(c)
+			render(
+				<ToastProvider>
+					<c.View />
+				</ToastProvider>,
+			)
+
+			await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
+			const dialog = await screen.findByRole('dialog')
+			await userEvent.type(within(dialog).getAllByRole('textbox')[0] as HTMLElement, 'x')
+			await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
+
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+			const patch = requests.find(
+				request => request.method === 'PATCH' && request.path === `${c.base}/${c.record.id}`,
+			)
+
+			expect(Object.keys(patch?.body as object)).toHaveLength(1)
+		},
+	)
+
+	it.skipIf(Boolean(c.pagePath))('closes without a request when nothing changed', async () => {
 		listen(c)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		await userEvent.click(within(await row()).getByRole('button', { name: `Edit ${c.label}` }))
 		const dialog = await screen.findByRole('dialog')
 		await userEvent.click(within(dialog).getByRole('button', { name: c.saveLabel }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-		expect(requests).toContainEqual(
-			expect.objectContaining({ method: 'PATCH', path: `${c.base}/${c.record.id}` }),
-		)
+		expect(requests.filter(request => request.method === 'PATCH')).toEqual([])
 	})
 
-	it('opens a blank dialog for a new record', async () => {
+	it.skipIf(Boolean(c.pagePath))('opens a blank dialog for a new record', async () => {
 		listen(c)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		await row()
 
-		await userEvent.click(screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement)
+		await userEvent.click(
+			screen.getAllByRole('button', { name: new RegExp(c.createLabel) })[0] as HTMLElement,
+		)
 
 		expect(await screen.findByRole('dialog')).toBeInTheDocument()
 		expect(screen.getByRole('button', { name: c.saveLabel })).toBeInTheDocument()
@@ -218,10 +288,14 @@ describe.each(CASES)('$name collection', c => {
 
 	it('publishes or hides a record from its row', async () => {
 		listen(c)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		const action = c.published ? 'Unpublish' : 'Publish'
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `${action} ${c.label}` }))
+		await userEvent.click(within(await row()).getByRole('switch', { name: `${action} ${c.label}` }))
 
 		const expected = c.publishRequest(String(c.record.id))
 		await waitFor(() => expect(requests).toContainEqual(expect.objectContaining(expected)))
@@ -234,27 +308,91 @@ describe.each(CASES)('$name collection', c => {
 				HttpResponse.json({ message: 'Publish refused' }, { status: 409 }),
 			),
 		)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 		const action = c.published ? 'Unpublish' : 'Publish'
 
-		await userEvent.click(within(await row()).getByRole('button', { name: `${action} ${c.label}` }))
+		await userEvent.click(within(await row()).getByRole('switch', { name: `${action} ${c.label}` }))
 
 		expect(await screen.findByText(/Publish refused/)).toBeInTheDocument()
 	})
 
 	it('deletes a record after confirmation', async () => {
 		listen(c)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		await userEvent.click(within(await row()).getByRole('button', { name: `Delete ${c.label}` }))
 		const confirm = await screen.findByRole('alertdialog')
-		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete Record' }))
+		await userEvent.click(within(confirm).getByRole('button', { name: /^Delete$/ }))
 
 		await waitFor(() =>
 			expect(requests).toContainEqual(
 				expect.objectContaining({ method: 'DELETE', path: `${c.base}/${c.record.id}` }),
 			),
 		)
+	})
+
+	it('shows a failed delete once, as a toast', async () => {
+		listen(c)
+		server.use(
+			http.delete(`${API}${c.base}/*`, () =>
+				HttpResponse.json({ message: 'Delete refused' }, { status: 409 }),
+			),
+		)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
+
+		await userEvent.click(within(await row()).getByRole('button', { name: `Delete ${c.label}` }))
+		const confirm = await screen.findByRole('alertdialog')
+		await userEvent.click(within(confirm).getByRole('button', { name: /^Delete$/ }))
+
+		await screen.findByText(/Delete refused/)
+		expect(screen.getAllByText(/Delete refused/)).toHaveLength(1)
+		expect(await row()).toBeInTheDocument()
+	})
+
+	it('sends one request when the row switch is clicked again while it is pending', async () => {
+		listen(c)
+		let release: () => void = () => undefined
+		const gate = new Promise<void>(resolve => {
+			release = resolve
+		})
+		let sent = 0
+
+		server.use(
+			http.patch(`${API}${c.base}/*`, async () => {
+				sent += 1
+				await gate
+
+				return HttpResponse.json({ result: c.record, statusCode: 200 })
+			}),
+		)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
+		const action = c.published ? 'Unpublish' : 'Publish'
+		const toggle = async () =>
+			within(await row()).getByRole('switch', { name: `${action} ${c.label}` })
+
+		await userEvent.click(await toggle())
+		await waitFor(async () => expect(await toggle()).toBeDisabled())
+		await userEvent.click(await toggle())
+		release()
+
+		await waitFor(async () => expect(await toggle()).toBeEnabled())
+		expect(sent).toBe(1)
 	})
 
 	it('shows a list error and loads again on retry', async () => {
@@ -264,7 +402,11 @@ describe.each(CASES)('$name collection', c => {
 				? HttpResponse.json({ message: 'Database unavailable' }, { status: 503 })
 				: HttpResponse.json({ result: { items: [c.record], pagination: { total: 1 } } }),
 		)
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		expect(await screen.findByText(/Database unavailable/)).toBeInTheDocument()
 
@@ -285,7 +427,11 @@ describe.each(CASES)('$name collection', c => {
 		)
 		params.current = new URLSearchParams('status=PUBLISHED&search=abc&sort=status&order=desc')
 
-		render(<c.View />)
+		render(
+			<ToastProvider>
+				<c.View />
+			</ToastProvider>,
+		)
 
 		await waitFor(() => expect(query).toContain('search=abc'))
 		expect(query).toMatch(/isPublished=true|isVisible=true/)

@@ -10,6 +10,8 @@ import type {
 	SentryConfig,
 } from 'types/server'
 
+import { parseTrustProxy } from 'common/utils/trust-proxy'
+
 export class Configuration {
 	readonly production = process.env.NODE_ENV === 'production'
 	readonly port: number
@@ -18,6 +20,7 @@ export class Configuration {
 	readonly revalidate: RevalidateConfig
 	readonly origin: string[]
 	readonly trustProxy: boolean | number | string
+	readonly aclRefreshSeconds: number
 	readonly environment: string
 	readonly redis: RedisOptions
 	readonly database: PoolConfig
@@ -47,11 +50,9 @@ export class Configuration {
 			.map(o => o.trim())
 			.filter(Boolean)
 
-		const trustProxy = this.required('TRUST_PROXY').trim()
-		if (/^\d+$/.test(trustProxy)) this.trustProxy = Number.parseInt(trustProxy, 10)
-		else if (trustProxy === 'true' || trustProxy === 'false')
-			this.trustProxy = trustProxy === 'true'
-		else this.trustProxy = trustProxy
+		this.trustProxy = parseTrustProxy(this.required('TRUST_PROXY'))
+
+		this.aclRefreshSeconds = this.number('ACL_REFRESH_SECONDS')
 
 		this.database = {
 			connectionString: this.required('DATABASE_URL'),

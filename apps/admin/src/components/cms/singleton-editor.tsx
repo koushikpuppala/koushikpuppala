@@ -3,14 +3,17 @@
 import type {
 	EditorErrorProps,
 	PublishButtonProps,
-	SaveButtonProps,
 	SingletonEditorProps,
 } from 'types/components/admin'
-import { EyeOff, Globe, RefreshCw, Save, ShieldCheck } from 'components/icons'
+import { EyeOff, Globe, RefreshCw, ShieldCheck } from 'components/icons'
 import { Button } from 'ui/button'
 import { Badge } from 'components/ui/badge'
 import { LoadingRegion } from 'ui/skeleton'
 import { FormFieldsSkeleton } from 'components/skeletons'
+import { useLeaveGuard } from 'lib/use-leave-guard'
+import { Notice } from 'components/cms/notice'
+import { SaveBar } from 'components/cms/save-bar'
+import { ConfirmDialog } from 'components/cms/confirm-dialog'
 
 const PublishButton = ({
 	isPublished,
@@ -33,13 +36,6 @@ const PublishButton = ({
 		</Button>
 	)
 }
-
-const SaveButton = ({ saving, disabled, onClick }: SaveButtonProps) => (
-	<Button type='button' variant='signal' onClick={onClick} disabled={disabled}>
-		{saving ? <RefreshCw className='size-4 animate-spin' /> : <Save className='size-4' />}
-		<span>{saving ? 'Saving…' : 'Save Changes'}</span>
-	</Button>
-)
 
 const EditorError = ({ error, onRetry }: EditorErrorProps) => (
 	<div className='border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-between rounded-xl border p-4 font-mono text-xs'>
@@ -67,12 +63,16 @@ export const SingletonEditor = ({
 	onRetry,
 	onSave,
 	onDiscard,
+	updatedAt = null,
+	notice = null,
 	isPublished = false,
 	onTogglePublish,
 	publishing = false,
 	canPublish = true,
 	children,
 }: SingletonEditorProps) => {
+	const guard = useLeaveGuard(isDirty)
+
 	return (
 		<div className='w-full space-y-6'>
 			<div className='border-border relative flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between'>
@@ -91,15 +91,6 @@ export const SingletonEditor = ({
 				</div>
 
 				<div className='flex items-center gap-2.5'>
-					{onDiscard && (
-						<Button
-							type='button'
-							variant='outline'
-							onClick={onDiscard}
-							disabled={!isDirty || saving}>
-							Discard
-						</Button>
-					)}
 					{onTogglePublish && (
 						<PublishButton
 							isPublished={isPublished}
@@ -109,21 +100,41 @@ export const SingletonEditor = ({
 							onClick={onTogglePublish}
 						/>
 					)}
-					<SaveButton saving={saving} disabled={!isDirty || saving || loading} onClick={onSave} />
 				</div>
 			</div>
 
 			{error && !loading && <EditorError error={error} onRetry={onRetry} />}
 
-			<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 shadow-2xs sm:p-8'>
-				{loading ? (
-					<LoadingRegion label={title}>
+			<Notice message={notice} />
+
+			{loading ? (
+				<LoadingRegion label={title}>
+					<div className='border-border bg-surface space-y-6 rounded-2xl border p-6 sm:p-8'>
 						{skeleton ?? <FormFieldsSkeleton rows={[2, 'tall', 2]} />}
-					</LoadingRegion>
-				) : (
-					children
-				)}
-			</div>
+					</div>
+				</LoadingRegion>
+			) : (
+				<div className='grid items-start gap-6 lg:grid-cols-2'>{children}</div>
+			)}
+
+			{isDirty && !loading && (
+				<SaveBar
+					updatedAt={updatedAt}
+					saving={saving}
+					onDiscard={onDiscard ?? (() => undefined)}
+					onSave={onSave}
+				/>
+			)}
+
+			<ConfirmDialog
+				open={guard.confirmOpen}
+				onOpenChange={open => !open && guard.stay()}
+				title='Discard unsaved changes?'
+				description='You have changes that are not saved. If you leave now they are lost.'
+				confirmLabel='Discard changes'
+				cancelLabel='Keep editing'
+				onConfirm={guard.leave}
+			/>
 
 			<div className='text-muted-foreground flex items-center gap-2 px-1 font-mono text-xs'>
 				<ShieldCheck className='text-signal-ink size-3.5 shrink-0' />

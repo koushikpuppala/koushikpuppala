@@ -10,7 +10,7 @@ export const usersActions = {
 	create: <T>(payload: CreateUserPayload) =>
 		adminFetch<T>(BASE, { method: 'POST', body: JSON.stringify(payload) }),
 
-	update: <T>(id: string, payload: UpdateUserPayload) =>
+	update: <T>(id: string, payload: Partial<UpdateUserPayload>) =>
 		adminFetch<T>(`${BASE}/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }),
 
 	remove: (id: string) => adminFetch(`${BASE}/${id}`, { method: 'DELETE' }),

@@ -1,5 +1,5 @@
 import { UserRole } from '@repo/prisma'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bootApp, createUser, resetState, type TestApp } from './helpers'
 
 describe('health, API metrics and metadata (e2e)', () => {
@@ -25,6 +25,12 @@ describe('health, API metrics and metadata (e2e)', () => {
 	})
 
 	describe('API metrics', () => {
+		// The helper's sign in is recorded after its response, so wait for it before clearing.
+		const startClean = async () => {
+			await vi.waitFor(async () => expect(await t.prisma.apiMetric.count()).toBeGreaterThan(0))
+			await t.prisma.apiMetric.deleteMany()
+		}
+
 		const seed = () =>
 			t.prisma.apiMetric.createMany({
 				data: [
@@ -44,8 +50,9 @@ describe('health, API metrics and metadata (e2e)', () => {
 		})
 
 		it('summarises durations, status classes and the busiest endpoints', async () => {
-			await seed()
 			const { auth } = await createUser(t.prisma, UserRole.EDITOR)
+			await startClean()
+			await seed()
 
 			const res = await t.http().get('/api/v1/api-metrics/stats').set(auth).expect(200)
 			const stats = res.body.result
@@ -58,7 +65,7 @@ describe('health, API metrics and metadata (e2e)', () => {
 
 		it('reports zeros when nothing has been recorded', async () => {
 			const { auth } = await createUser(t.prisma, UserRole.EDITOR)
-			await t.prisma.apiMetric.deleteMany()
+			await startClean()
 
 			const res = await t.http().get('/api/v1/api-metrics/stats').set(auth).expect(200)
 

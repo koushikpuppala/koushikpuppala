@@ -11,6 +11,21 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - 'dependencies'
+    # Packages that must move together arrive as one pull request, so the lockfile never holds a half
+    # upgraded set.
+    groups:
+      nestjs:
+        patterns: ['@nestjs/*']
+      next-react:
+        patterns: ['next', '@next/*', 'react', 'react-dom', '@types/react', '@types/react-dom']
+      sentry:
+        patterns: ['@sentry/*']
+      prisma:
+        patterns: ['prisma', '@prisma/*']
+      testing:
+        patterns: ['vitest', '@vitest/*', '@playwright/*', '@axe-core/*', '@testing-library/*', 'jsdom', 'msw', 'supertest']
+      aws-sdk:
+        patterns: ['@aws-sdk/*']
 
   - package-ecosystem: 'github-actions'
     directory: '/'

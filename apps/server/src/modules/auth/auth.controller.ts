@@ -17,10 +17,12 @@ import {
 import type { Request } from 'express'
 import { UserRole } from '@repo/prisma'
 import { ApiTags } from '@nestjs/swagger'
+import { Throttle } from '@nestjs/throttler'
+import { perMinute, THROTTLE_TTL_MS } from 'common/utils/throttle'
 import { AuthService } from './auth.service'
 import { SessionService } from './session.service'
 import { Roles } from 'common/decorators/roles.decorator'
-import { AuthenticatedUserResponse } from './dto/auth.dto'
+import { AuthenticatedUserResponse, LoginResponse } from './dto/auth.dto'
 import { ApiEndpoint } from 'common/decorators/swagger.decorator'
 import { CurrentUser } from 'common/decorators/current-user.decorator'
 import { AllowUnregisteredUser } from 'common/decorators/allow-unregistered-user.decorator'
@@ -34,13 +36,16 @@ export class AuthController {
 	) {}
 
 	@Post('login')
+	@Throttle({ default: { limit: perMinute('THROTTLE_LOGIN_LIMIT', 20), ttl: THROTTLE_TTL_MS } })
 	@AllowUnregisteredUser()
 	@ApiEndpoint({
 		method: 'POST',
 		endpoint: 'POST /api/v1/auth/login',
 		summary: 'Login with Firebase ID Token',
-		description: 'Authenticates the Firebase user and returns the authenticated user.',
-		type: AuthenticatedUserResponse,
+		description:
+			'Authenticates the Firebase user and starts a session. Only a token from a sign in made in the last 5 minutes is accepted. Send the returned sessionId as X-Session-Id on every other request.',
+		type: LoginResponse,
+		sessionHeader: false,
 	})
 	login(@CurrentUser() user: AuthenticatedUser, @Meta() meta: RequestMeta, @Req() req: Request) {
 		return this.authService.login(user, meta, {
@@ -69,10 +74,14 @@ export class AuthController {
 		method: 'POST',
 		endpoint: 'POST /api/v1/auth/logout',
 		summary: 'Logout current user',
-		description: 'Revokes the current user session.',
+		description: 'Ends the session named by X-Session-Id.',
 	})
-	async logout(@Req() req: Request) {
-		if (req.token) await this.sessionService.revokeSession(req.token)
+	async logout(@CurrentUser() user: AuthenticatedUser, @Req() req: Request) {
+		if (!user.id) throw new UnauthorizedException('Not authenticated')
+
+		// The guard sets both on every route except login.
+		if (req.sessionId && req.decodedToken)
+			await this.sessionService.revokeSession(req.sessionId, req.decodedToken.uid, user.id)
 	}
 
 	@Get('sessions')

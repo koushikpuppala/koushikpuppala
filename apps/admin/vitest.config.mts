@@ -9,7 +9,7 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{
-				find: /^(actions|components|constants|lib|styles|validations)(\/.*)?$/,
+				find: /^(actions|assets|components|constants|lib|styles|validations)(\/.*)?$/,
 				replacement: `${src}/$1$2`,
 			},
 		],

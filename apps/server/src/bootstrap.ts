@@ -4,6 +4,9 @@ import helmet from 'helmet'
 import compression from 'compression'
 import { Reflector } from '@nestjs/core'
 import { Configuration } from 'config/configuration'
+import { AclService } from 'modules/acl/acl.service'
+import { LoggerService } from 'common/logger/logger.service'
+import { createAclMiddleware } from 'modules/acl/acl.middleware'
 import { ValidationPipe, VersioningType } from '@nestjs/common'
 import { ResponseInterceptor } from 'common/interceptors/response.interceptor'
 import { RequestIdMiddleware } from 'common/middlewares/request-id.middleware'
@@ -21,6 +24,8 @@ export const configureApp = (app: INestApplication): INestApplication => {
 
 	app.use(new RequestIdMiddleware().use)
 	app.use(new RequestContextMiddleware().use)
+
+	app.use(createAclMiddleware(app.get(AclService), app.get(LoggerService)))
 
 	// Auth is a bearer header rather than a cookie, so credentials are deliberately not enabled.
 	app.enableCors({

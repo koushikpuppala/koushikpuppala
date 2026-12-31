@@ -113,6 +113,7 @@ export const DTO_FIELDS = {
 		'sortOrder',
 		'isPublished',
 	],
+	aclRule: ['type', 'value', 'action', 'pathPattern', 'priority', 'exceptIps', 'enabled', 'note'],
 	social: ['platform', 'url', 'label', 'handle', 'icon', 'featured', 'isVisible', 'sortOrder'],
 	resume: [
 		'title',

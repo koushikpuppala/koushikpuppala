@@ -12,3 +12,6 @@ export const formatDate = (date: Date | string, locale: string = 'en-US'): strin
 		month: 'short',
 		day: '2-digit',
 	})
+
+export const formatDateTime = (date: Date | string, locale: string = 'en-US'): string =>
+	new Date(date).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })

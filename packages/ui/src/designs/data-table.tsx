@@ -35,11 +35,14 @@ import {
 } from '@tanstack/react-table'
 import { DataTableBody } from './data-table-body'
 import { useTableUrlSync } from './use-table-url-sync'
+import { usePhone } from './use-phone'
 import { DataTableToolbar } from './data-table-toolbar'
 import { DataTableHeadCell } from './data-table-head-cell'
 import { DataTablePagination } from './data-table-pagination'
 import { columnLabel, readInitialTableState } from './data-table-state'
 import { Table, TableHeader, TableRow } from './table'
+
+const SEARCH_DELAY = 300
 
 const dataTableFeatures: DataTableFeatures = tableFeatures({
 	columnFilteringFeature,
@@ -68,7 +71,7 @@ const dataTableFeatures: DataTableFeatures = tableFeatures({
 
 export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) => {
 	const searchParams = useSearchParams()
-	const isInitialRender = useRef(true)
+	const phone = usePhone()
 
 	const { columns, data, filters, totalCount, emptyState } = props
 	const {
@@ -93,12 +96,14 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			prefix,
 			filters,
 			pageSize: disablePagination ? totalCount : defaultPageSize,
+			defaultSort: props.defaultSort,
 		}),
 	)
 	const [sorting, setSorting] = useState(initial.sorting)
 	const [columnVisibility, setColumnVisibility] = useState(initial.columnVisibility)
 	const [columnFilters, setColumnFilters] = useState(initial.columnFilters)
 	const [search, setSearch] = useState(initial.search)
+	const [searchInput, setSearchInput] = useState(initial.search)
 	const [date, setDate] = useState(initial.date)
 	const [pagination, setPagination] = useState(initial.pagination)
 
@@ -125,15 +130,37 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			setPagination(prev => (typeof updater === 'function' ? updater(prev) : updater)),
 	})
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reset to first page only on filters change
-	useEffect(() => {
-		if (isInitialRender.current) {
-			isInitialRender.current = false
-			return
-		}
+	// A server search costs a request, so it waits for typing to pause. A local filter does not.
+	const searchDelay = (props.manualFiltering ?? true) ? SEARCH_DELAY : 0
 
+	useEffect(() => {
+		if (!searchDelay) return setSearch(searchInput)
+
+		const timer = setTimeout(() => setSearch(searchInput), searchDelay)
+
+		return () => clearTimeout(timer)
+	}, [searchInput, searchDelay])
+
+	// Compared rather than skipping the first run, so a linked page survives React running effects
+	// twice in development.
+	const view = JSON.stringify([search, date.from, date.to, columnFilters, sorting])
+	const lastView = useRef(view)
+
+	useEffect(() => {
+		if (lastView.current === view) return
+
+		lastView.current = view
 		setPagination(prev => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }))
-	}, [search, date.from, date.to, columnFilters, sorting])
+	}, [view])
+
+	// Rows can be removed from under the page on show, so move back to the last page there is.
+	const lastPage = Math.max(0, Math.ceil(totalCount / pagination.pageSize) - 1)
+	const pastTheEnd =
+		!disablePagination && !loading && totalCount > 0 && pagination.pageIndex > lastPage
+
+	useEffect(() => {
+		if (pastTheEnd) setPagination(prev => ({ ...prev, pageIndex: lastPage }))
+	}, [pastTheEnd, lastPage])
 
 	useTableUrlSync({
 		prefix,
@@ -151,6 +178,7 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 
 	const clearFilters = () => {
 		setSearch('')
+		setSearchInput('')
 		setDate({ from: '', to: '' })
 		setPagination({ pageIndex: 0, pageSize: disablePagination ? totalCount : pageSize })
 
@@ -199,8 +227,8 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 	return (
 		<div className='relative flex w-full flex-col gap-4'>
 			<DataTableToolbar
-				search={search}
-				onSearch={setSearch}
+				search={searchInput}
+				onSearch={setSearchInput}
 				disableSearch={disableSearch}
 				filters={filters}
 				filterValue={id => table.getColumn(id)?.getFilterValue()?.toString()}
@@ -218,41 +246,51 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 				{loading ? 'Loading rows…' : ''}
 			</p>
 
-			<div className='border-border bg-surface overflow-hidden rounded-lg border'>
-				<Table aria-busy={loading}>
-					<TableHeader>
-						{table.getHeaderGroups().map(headerGroup => (
-							<TableRow
-								key={headerGroup.id}
-								className='cursor-default border-b-0 hover:bg-transparent'>
-								{headerGroup.headers
-									.filter(header => header.column.getIsVisible())
-									.map(header => (
-										<DataTableHeadCell
-											key={header.id}
-											label={columnLabel(header.column.columnDef.header, header.id)}
-											sortable={header.column.getCanSort() && !disableSorting}
-											sorted={header.column.getIsSorted()}
-											onSort={header.column.getToggleSortingHandler()}
-											sticky={header.column.id === 'actions'}>
-											{header.isPlaceholder
-												? null
-												: flexRender(header.column.columnDef.header, header.getContext())}
-										</DataTableHeadCell>
-									))}
-							</TableRow>
-						))}
-					</TableHeader>
-					<DataTableBody
-						loading={loading}
-						skeletonRows={pagination.pageSize || 5}
-						columnIds={visibleColumnIds}
-						rows={rows}
-						emptyState={emptyState}
-						hasActiveFilters={hasActiveFilters}
-					/>
-				</Table>
-			</div>
+			{phone && props.renderCard && !loading && table.getRowModel().rows.length > 0 ? (
+				<ul className='flex flex-col gap-3'>
+					{table.getRowModel().rows.map(row => (
+						<li key={row.id} className='border-border bg-surface rounded-lg border p-4'>
+							{props.renderCard?.(row.original)}
+						</li>
+					))}
+				</ul>
+			) : (
+				<div className='border-border bg-surface overflow-hidden rounded-lg border'>
+					<Table aria-busy={loading}>
+						<TableHeader>
+							{table.getHeaderGroups().map(headerGroup => (
+								<TableRow
+									key={headerGroup.id}
+									className='cursor-default border-b-0 hover:bg-transparent'>
+									{headerGroup.headers
+										.filter(header => header.column.getIsVisible())
+										.map(header => (
+											<DataTableHeadCell
+												key={header.id}
+												label={columnLabel(header.column.columnDef.header, header.id)}
+												sortable={header.column.getCanSort() && !disableSorting}
+												sorted={header.column.getIsSorted()}
+												onSort={header.column.getToggleSortingHandler()}
+												sticky={header.column.id === 'actions'}>
+												{header.isPlaceholder
+													? null
+													: flexRender(header.column.columnDef.header, header.getContext())}
+											</DataTableHeadCell>
+										))}
+								</TableRow>
+							))}
+						</TableHeader>
+						<DataTableBody
+							loading={loading}
+							skeletonRows={pagination.pageSize || 5}
+							columnIds={visibleColumnIds}
+							rows={rows}
+							emptyState={emptyState}
+							hasActiveFilters={hasActiveFilters}
+						/>
+					</Table>
+				</div>
+			)}
 
 			{!disablePagination && (
 				<DataTablePagination

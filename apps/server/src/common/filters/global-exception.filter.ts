@@ -6,6 +6,7 @@ import { Catch, HttpException } from '@nestjs/common'
 import { Configuration } from 'config/configuration'
 import { LoggerService } from '../logger/logger.service'
 import { describeException, toMessage } from './describe-exception'
+import { isDatabaseUnavailableError } from 'database/database-errors'
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -55,6 +56,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 			timestamp: new Date().toISOString(),
 			endpoint: `${request.method} ${request.originalUrl}`,
 		}
+
+		if (isDatabaseUnavailableError(exception)) response.setHeader('Retry-After', '30')
 
 		response.status(status).json(payload)
 	}

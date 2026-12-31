@@ -15,6 +15,16 @@ describe('toMessage', () => {
 })
 
 describe('describeException', () => {
+	it.each(['P1000', 'P1001', 'P1017'])(
+		'answers 503 when the database cannot be used (%s)',
+		code => {
+			expect(describeException(known(code), true)).toMatchObject({
+				status: HttpStatus.SERVICE_UNAVAILABLE,
+				clientMessage: 'Service temporarily unavailable. Please try again shortly.',
+			})
+		},
+	)
+
 	it('uses the status and message of an HTTP exception', () => {
 		expect(describeException(new NotFoundException('Missing'), true)).toEqual({
 			status: 404,
@@ -24,11 +34,16 @@ describe('describeException', () => {
 	})
 
 	it('joins validation messages and reads string or error bodies', () => {
-		expect(describeException(new BadRequestException(['a is bad', 'b is bad']), true).clientMessage).toBe(
-			'a is bad, b is bad',
+		expect(
+			describeException(new BadRequestException(['a is bad', 'b is bad']), true).clientMessage,
+		).toBe('a is bad, b is bad')
+		expect(describeException(new HttpException('Teapot', 418), true)).toMatchObject({
+			status: 418,
+			clientMessage: 'Teapot',
+		})
+		expect(describeException(new HttpException({ error: 'Gone' }, 410), true).clientMessage).toBe(
+			'Gone',
 		)
-		expect(describeException(new HttpException('Teapot', 418), true)).toMatchObject({ status: 418, clientMessage: 'Teapot' })
-		expect(describeException(new HttpException({ error: 'Gone' }, 410), true).clientMessage).toBe('Gone')
 	})
 
 	it('explains a unique constraint conflict with its fields', () => {
@@ -50,9 +65,14 @@ describe('describeException', () => {
 	})
 
 	it('hides query validation details', () => {
-		const error = new Prisma.PrismaClientValidationError('Unknown arg `x`', { clientVersion: 'test' })
+		const error = new Prisma.PrismaClientValidationError('Unknown arg `x`', {
+			clientVersion: 'test',
+		})
 
-		expect(describeException(error, false)).toMatchObject({ status: 400, clientMessage: 'Invalid database query parameters.' })
+		expect(describeException(error, false)).toMatchObject({
+			status: 400,
+			clientMessage: 'Invalid database query parameters.',
+		})
 	})
 
 	it('hides unexpected errors in production only', () => {

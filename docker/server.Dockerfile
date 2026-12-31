@@ -11,7 +11,7 @@ WORKDIR /app
 FROM base AS tooling
 
 # Install pnpm from npm at the packageManager version, because Node 25+ no longer bundles Corepack
-RUN npm install --global pnpm@12.16.1
+RUN npm install --global pnpm@12.23.0
 
 # Start the stage that reduces the monorepo to what the server needs
 FROM tooling AS dependencies
@@ -21,7 +21,7 @@ COPY . .
 
 # Prune the monorepo to the server, running Turbo through pnpm dlx because node_modules is not in the context
 # Keep in step with the turbo version in the root package.json.
-RUN pnpm dlx turbo@2.11.10 prune server --docker
+RUN pnpm dlx turbo@2.11.13 prune server --docker
 
 # Start the stage that installs dependencies and builds the app
 FROM tooling AS builder

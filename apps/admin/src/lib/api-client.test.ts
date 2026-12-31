@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { adminFetch } from 'lib/api-client'
+import { clearSessionId, writeSessionId } from 'lib/session-cookie'
 import { API, server } from '../../test/msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +8,27 @@ const getIdToken = vi.fn<() => Promise<string | null>>()
 vi.mock('lib/firebase', () => ({ getIdToken: () => getIdToken() }))
 
 describe('adminFetch', () => {
-	beforeEach(() => getIdToken.mockResolvedValue('id-token-1'))
+	beforeEach(() => {
+		getIdToken.mockResolvedValue('id-token-1')
+		clearSessionId()
+	})
+
+	it('copies the session cookie into X-Session-Id, and sends none without one', async () => {
+		const seen: Array<string | null> = []
+		server.use(
+			http.get(`${API}/api/v1/auth/me`, ({ request }) => {
+				seen.push(request.headers.get('x-session-id'))
+
+				return HttpResponse.json({ result: {}, statusCode: 200 })
+			}),
+		)
+
+		await adminFetch('/api/v1/auth/me')
+		writeSessionId('3f0c6d7e-2a41-4c1c-9d8e-5b2f7a9c1e10')
+		await adminFetch('/api/v1/auth/me')
+
+		expect(seen).toEqual([null, '3f0c6d7e-2a41-4c1c-9d8e-5b2f7a9c1e10'])
+	})
 
 	it('sends the signed in user token and unwraps the API envelope', async () => {
 		let authorization: string | null = null

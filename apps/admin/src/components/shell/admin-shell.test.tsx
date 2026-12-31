@@ -1,8 +1,9 @@
 import userEvent from '@testing-library/user-event'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from 'lib/theme'
 import { AdminShell } from 'components/shell/admin-shell'
+import { useLeaveGuard } from 'lib/use-leave-guard'
 
 const nav = vi.hoisted(() => ({ pathname: '/', replace: vi.fn(), push: vi.fn() }))
 vi.mock('next/navigation', () => ({
@@ -72,7 +73,7 @@ describe('AdminShell', () => {
 		auth.stage = 'session'
 		renderShell()
 
-		expect(screen.getByText('Checking your session')).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Checking your access' })).toBeInTheDocument()
 		expect(screen.queryByText('Studio page')).not.toBeInTheDocument()
 	})
 
@@ -200,6 +201,21 @@ describe('AdminShell', () => {
 			expect(nav.push).toHaveBeenCalledWith('/content/home')
 		})
 
+		it('asks before leaving a form with unsaved changes, then goes after a confirm', async () => {
+			const { result } = renderHook(() => useLeaveGuard(true))
+			renderShell()
+			fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+
+			await userEvent.type(paletteInput(), 'dashboard')
+			fireEvent.keyDown(paletteInput(), { key: 'Enter' })
+
+			expect(nav.push).not.toHaveBeenCalled()
+			expect(result.current.confirmOpen).toBe(true)
+
+			act(() => result.current.leave())
+			await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/'))
+		})
+
 		it('says when nothing matches and does nothing on Enter', async () => {
 			renderShell()
 			fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
@@ -226,6 +242,7 @@ describe('AdminShell', () => {
 			['Audit Logs', '/audit-logs'],
 			['API Telemetry', '/api-metrics'],
 			['Users & Permissions', '/users'],
+			['Access Rules', '/access-rules'],
 			['Site Metadata & SEO', '/settings'],
 		])('goes to %s', async (label, href) => {
 			renderShell()

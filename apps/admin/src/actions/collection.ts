@@ -12,6 +12,8 @@ export const createCollectionActions = <T extends object>(
 	list: (query: URLSearchParams, signal?: AbortSignal) =>
 		adminFetch<ListResult<T>>(`${base}?${query.toString()}`, { signal }),
 
+	get: (id: string) => adminFetch<T>(`${base}/${id}`),
+
 	save: (id: string | undefined, data: Partial<T>) => {
 		const body = JSON.stringify(pickFields(data, fields))
 

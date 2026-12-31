@@ -8,6 +8,7 @@ import { CreateProjectDto } from 'modules/project/project.dto'
 import { CreateServiceDto } from 'modules/service/service.dto'
 import { CreateEducationDto } from 'modules/education/education.dto'
 import { CreateExperienceDto } from 'modules/experience/experience.dto'
+import { CreateAclRuleDto } from 'modules/acl/acl.dto'
 import { CreateSocialDto } from 'modules/social/social.dto'
 import { CreateResumeDto } from 'modules/resume/resume.dto'
 import { CreateMetadataDto } from 'modules/metadata/metadata.dto'
@@ -21,6 +22,7 @@ const DTOS: Record<DtoEntity, new () => object> = {
 	service: CreateServiceDto,
 	education: CreateEducationDto,
 	experience: CreateExperienceDto,
+	aclRule: CreateAclRuleDto,
 	social: CreateSocialDto,
 	resume: CreateResumeDto,
 	metadata: CreateMetadataDto,

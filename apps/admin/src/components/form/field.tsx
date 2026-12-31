@@ -28,6 +28,10 @@ export const Field = ({
 			)}
 		</div>
 		{children}
-		{error && <p className='text-destructive text-xs'>{error}</p>}
+		{error && (
+			<p id={id ? `${id}-error` : undefined} className='text-destructive text-xs'>
+				{error}
+			</p>
+		)}
 	</div>
 )

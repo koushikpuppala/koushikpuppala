@@ -38,6 +38,7 @@ export {
 	LuMoon as Moon,
 	LuShield as Shield,
 	LuShieldCheck as ShieldCheck,
+	LuArrowLeft as ArrowLeft,
 	LuArrowUpRight as ArrowUpRight,
 	LuSave as Save,
 	LuFile as File,

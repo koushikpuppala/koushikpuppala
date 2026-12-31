@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Input } from 'ui/input'
 import { Plus, X } from 'components/icons'
+import { EditorPanel } from 'components/cms/editor-panel'
 
 export const KeywordsCard = ({ form, setField }: MetadataFieldsProps) => {
 	const [draft, setDraft] = useState('')
@@ -19,10 +20,7 @@ export const KeywordsCard = ({ form, setField }: MetadataFieldsProps) => {
 	}
 
 	return (
-		<div className='border-border bg-surface space-y-4 rounded-2xl border p-6 shadow-xs'>
-			<h2 className='text-foreground text-base font-semibold tracking-tight'>
-				Meta Keywords & Discoverability
-			</h2>
+		<EditorPanel title='Keywords'>
 			<div className='flex gap-2'>
 				<Input
 					placeholder='Add keyword tag (e.g. Next.js)...'
@@ -63,6 +61,6 @@ export const KeywordsCard = ({ form, setField }: MetadataFieldsProps) => {
 					</span>
 				))}
 			</div>
-		</div>
+		</EditorPanel>
 	)
 }
