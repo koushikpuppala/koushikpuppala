@@ -247,6 +247,8 @@ export type ProjectEditorProps = { mode: EditorMode }
 
 export type RecordRouteParams = { id: string }
 
+export type LeaveInterceptor = (action: () => void) => void
+
 export type LeaveGuardState = {
 	confirmOpen: boolean
 	stay: () => void
@@ -419,7 +421,7 @@ export type SingletonSkeletonProps = { layout: SingletonLayout; label: string }
 
 export type ListSkeletonProps = { label: string; columns?: number }
 
-export type FormDialogOptions<T, P = Partial<T>> = {
+export type FormDialogOptions<T, P extends object = Partial<T>> = {
 	open: boolean
 	record: Partial<T> | null
 	empty: Partial<T>
@@ -766,6 +768,7 @@ export type SwitchProps = {
 	checked: boolean
 	onChange: (checked: boolean) => void
 	label: string
+	disabled?: boolean
 }
 
 export type PageHeaderProps = {
