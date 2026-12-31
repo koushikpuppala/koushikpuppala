@@ -40,6 +40,7 @@ const fromRecord = (record: MetadataRecord): MetadataForm => ({
 
 export const useMetadataForm = (onSaved: () => void): MetadataFormState => {
 	const nextSignal = useLatestRequest()
+	const nextLookupSignal = useLatestRequest()
 	const { notify } = useToast()
 	const [form, setForm] = useState<MetadataForm>(blankFor('/'))
 	const [baseline, setBaseline] = useState<MetadataForm>(blankFor('/'))
@@ -143,7 +144,7 @@ export const useMetadataForm = (onSaved: () => void): MetadataFormState => {
 	useEffect(() => {
 		if (!form.ogImage || libraryUrl === form.ogImage) return
 
-		const signal = nextSignal()
+		const signal = nextLookupSignal()
 		const fileName = form.ogImage.split('/').pop() ?? ''
 		const query = new URLSearchParams({ search: decodeURIComponent(fileName), limit: '50' })
 
