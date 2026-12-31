@@ -127,12 +127,18 @@ describe('admin list filters (e2e)', () => {
 		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
 		await createUser(t.prisma, UserRole.EDITOR)
 		await createUser(t.prisma, UserRole.EDITOR, 'SUSPENDED')
+		await createUser(t.prisma, UserRole.ADMIN, 'INACTIVE')
 
 		const res = await t.http().get('/api/v1/users?role=ADMIN').set(auth).expect(200)
 
-		expect(res.body.result.items).toHaveLength(1)
-		expect(res.body.result).toMatchObject({ adminCount: 1, editorCount: 2, activeCount: 2 })
-		expect(res.body.result.pagination.total).toBe(1)
+		expect(res.body.result.items).toHaveLength(2)
+		expect(res.body.result).toMatchObject({
+			adminCount: 2,
+			activeAdminCount: 1,
+			editorCount: 2,
+			activeCount: 2,
+		})
+		expect(res.body.result.pagination.total).toBe(2)
 	})
 
 	it('searches social links', async () => {

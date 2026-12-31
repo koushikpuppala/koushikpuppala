@@ -49,22 +49,25 @@ export class UserAdminService {
 				{ displayName: { contains: keyword, mode: 'insensitive' } },
 			]
 
-		const [users, total, adminCount, editorCount, activeCount] = await this.prisma.$transaction([
-			this.prisma.user.findMany({
-				where,
-				skip: (page - 1) * limit,
-				take: limit,
-				orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
-			}),
-			this.prisma.user.count({ where }),
-			this.prisma.user.count({ where: { role: UserRole.ADMIN } }),
-			this.prisma.user.count({ where: { role: UserRole.EDITOR } }),
-			this.prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
-		])
+		const [users, total, adminCount, activeAdminCount, editorCount, activeCount] =
+			await this.prisma.$transaction([
+				this.prisma.user.findMany({
+					where,
+					skip: (page - 1) * limit,
+					take: limit,
+					orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
+				}),
+				this.prisma.user.count({ where }),
+				this.prisma.user.count({ where: { role: UserRole.ADMIN } }),
+				this.prisma.user.count({ where: { role: UserRole.ADMIN, status: UserStatus.ACTIVE } }),
+				this.prisma.user.count({ where: { role: UserRole.EDITOR } }),
+				this.prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
+			])
 
 		return {
 			items: users.map(toUserRecord),
 			adminCount,
+			activeAdminCount,
 			editorCount,
 			activeCount,
 			pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
