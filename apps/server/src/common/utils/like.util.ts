@@ -1,4 +1,4 @@
-// Prisma 8 has no `contains`, so the wildcards are written by hand. PostgreSQL's LIKE reads a
-// backslash as its escape character, so `%`, `_` and `\` in the search text are escaped to match
-// literally, as the old `contains` did.
+// Prisma 8 has no `contains`, so the wildcards are written by hand. `%`, `_` and backslash in the
+// search text are escaped so they match literally. Prisma 7's `contains` passed them through, so a
+// search for `100%` used to match every text that starts with `100`.
 export const containsPattern = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&')}%`

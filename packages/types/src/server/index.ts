@@ -32,6 +32,10 @@ export type SqlError = {
 	column?: string
 }
 
+// The shape the Prisma 8 client accepts for a Json column.
+export type JsonValue =
+	string | number | boolean | null | JsonValue[] | { readonly [key: string]: JsonValue }
+
 export type CodedError = {
 	code?: string
 	message?: string
