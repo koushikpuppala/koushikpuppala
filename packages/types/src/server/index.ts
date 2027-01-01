@@ -141,6 +141,8 @@ export type MediaRecord = Omit<
 
 export type ApiMetricInput = Omit<Models.public_ApiMetric, 'id' | 'createdAt'>
 
+export type WithGalleryCount = { gallery: number }
+
 export type WithMediaRelation = { media: unknown }
 
 export type ResumeRecord = Omit<Models.public_Resume, 'media'>
