@@ -27,6 +27,7 @@ import { getSocialsData } from 'lib/social-data'
 import { resolveMetadataByPath } from 'lib/metadata-data'
 import { emailAddress } from 'lib/email'
 import { SITE_NAME } from 'constants/site'
+import { HOME_FEATURED_LIMIT, HOME_SUPPORTING_LIMIT } from 'constants/home'
 import { JsonLd } from 'components/json-ld'
 import { buildPageGraph, buildPerson } from 'lib/structured-data'
 
@@ -55,8 +56,10 @@ const HomePage = async () => {
 		getSocialsData(),
 	])
 
-	const featured = projects.filter(project => project.featured)
-	const supporting = projects.filter(project => !project.featured)
+	const featured = projects.filter(project => project.featured).slice(0, HOME_FEATURED_LIMIT)
+	const supporting = projects
+		.filter(project => !featured.includes(project))
+		.slice(0, HOME_SUPPORTING_LIMIT)
 	const current = experience.find(item => item.isCurrent || !item.endDate) ?? experience[0]
 	const email = emailAddress(socials)
 
@@ -94,7 +97,10 @@ const HomePage = async () => {
 						action={
 							<Button asChild variant='outline' className='group'>
 								<Link href='/projects'>
-									All projects <ArrowRight className='arrow-slide size-4' />
+									{projects.length > featured.length + supporting.length
+										? `All ${projects.length} projects`
+										: 'All projects'}{' '}
+									<ArrowRight className='arrow-slide size-4' />
 								</Link>
 							</Button>
 						}
