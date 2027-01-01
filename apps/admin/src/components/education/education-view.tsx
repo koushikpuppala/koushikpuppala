@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
@@ -40,7 +41,7 @@ export const EducationView = () => {
 			header: 'Degree & Institution',
 			render: edu => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-md border'>
 						<BookOpen className='text-signal-ink size-4' />
 					</div>
 					<div>
@@ -77,6 +78,7 @@ export const EducationView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('education', item.id)}
 				title='Academic Qualifications'
 				description='Manage universities, degrees, engineering coursework, honors, and certifications.'
 				columns={columns}

@@ -20,12 +20,12 @@ model AclRule {
 }
 
 enum AclRuleType {
-  IP         @map("ip")
-  CIDR       @map("cidr")
-  USER_AGENT @map("user_agent")
+  IP
+  CIDR
+  USER_AGENT
 }
 
 enum AclRuleAction {
-  ALLOW @map("allow")
-  BLOCK @map("block")
+  ALLOW
+  BLOCK
 }

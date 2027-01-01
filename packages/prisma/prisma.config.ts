@@ -1,21 +1,14 @@
-import { config } from 'dotenv'
-import { resolve } from 'node:path'
-import { defineConfig, env } from 'prisma/config'
+import 'dotenv/config'
+import { definePrismaConfig } from 'prisma/config'
+import { defineConfig, postgres17, postgresDriver, prisma7Schema } from '@prisma/orm-postgres/config'
 
-if (!process.env.VERCEL) config({ path: resolve(process.cwd(), '.env') })
-else
-	console.log(
-		'Running on Vercel, skipping dotenv configuration - using platform environment variables instead.',
-	)
-
-if (!process.env.DATABASE_URL)
-	throw new Error(
-		'One or more required Prisma environment variables are not set. Please set them in your .env file or as platform environment variables.',
-	)
-
-export default defineConfig({
-	schema: 'prisma',
-	datasource: { url: env('DATABASE_URL') },
-	migrations: { path: 'prisma/migrations' },
-	experimental: { extensions: true, externalTables: true },
+// The capability list names the oldest PostgreSQL version run in any environment.
+export default definePrismaConfig({
+	orm: defineConfig({
+		contract: prisma7Schema('prisma', {
+			requiredCapabilities: [...postgres17, ...postgresDriver],
+		}),
+		output: 'src/prisma',
+		db: { connection: process.env.DATABASE_URL },
+	}),
 })

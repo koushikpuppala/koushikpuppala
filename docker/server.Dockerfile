@@ -13,7 +13,7 @@ WORKDIR /app
 FROM base AS tooling
 
 # Install pnpm from npm at the packageManager version, because Node 25+ no longer bundles Corepack
-RUN npm install --global pnpm@12.23.0
+RUN npm install --global pnpm@12.31.0
 
 # Start the stage that reduces the monorepo to what the server needs
 FROM tooling AS dependencies
@@ -43,10 +43,9 @@ RUN mkdir -p .claude/skills .agents/skills && pnpm install --frozen-lockfile
 # Copy the pruned source code after the install, so code changes keep the install layer cached
 COPY --from=dependencies /app/out/full/ .
 
-# Generate the Prisma client and build the server, with the settings mounted as a secret because prisma.config.ts needs DATABASE_URL
+# Build the server, with the settings mounted as a secret because prisma.config.ts needs DATABASE_URL
 RUN --mount=type=secret,id=env,target=/app/apps/server/.env,required=true \
   --mount=type=secret,id=env,target=/app/packages/prisma/.env,required=true \
-  pnpm --filter @repo/prisma db:generate && \
   pnpm exec turbo build --filter=server... && \
   rm -rf .turbo
 
@@ -80,7 +79,7 @@ USER portfolio
 EXPOSE 8080
 
 # Mark the container unhealthy when the API stops answering
-# start-period covers prisma migrate deploy, which runs before the API listens.
+# start-period covers prisma db migrate, which runs before the API listens.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD curl -fsS http://127.0.0.1:${PORT}/api/health || exit 1
 

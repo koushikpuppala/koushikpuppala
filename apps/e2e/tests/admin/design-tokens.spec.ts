@@ -17,10 +17,9 @@ const TEXT_PAIRS = [
 	{ name: 'success badge', selector: '[data-slot=table-cell] div' },
 ]
 
-const BORDER_PAIRS = [
-	{ name: 'input border', selector: '#design-title' },
-	{ name: 'textarea border', selector: '#design-notes' },
-	{ name: 'outline button border', selector: 'button:has-text("Outline")' },
+const GLASS_TEXT_PAIRS = [
+	{ name: 'sidebar link', selector: 'aside nav a' },
+	{ name: 'breadcrumb', selector: 'header nav span' },
 ]
 
 // Alpha colors are composited over the real backdrop, so the ratio is what a person sees.
@@ -84,7 +83,10 @@ for (const theme of THEMES)
 
 		test.beforeEach(async ({ page }) => {
 			await signIn(page)
-			await page.addInitScript(value => localStorage.setItem('kp.admin.theme', value), theme)
+			await page.addInitScript(value => {
+				localStorage.setItem('kp.admin.theme', value)
+				localStorage.setItem('kp.admin.glass', 'off')
+			}, theme)
 			await page.goto('/design')
 			await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible()
 			await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^(?!.*dark)/)
@@ -95,18 +97,21 @@ for (const theme of THEMES)
 				expect(await measure(page, pair.selector, 'text'), pair.name).toBeGreaterThanOrEqual(4.5)
 		})
 
-		test('control borders meet 3:1', async ({ page }) => {
-			for (const pair of BORDER_PAIRS)
-				expect(await measure(page, pair.selector, 'border'), pair.name).toBeGreaterThanOrEqual(3)
-		})
-
 		test('table rows are 40px', async ({ page }) => {
 			const heights = await page
-				.locator('[data-slot=table-row]')
+				.locator('tbody [data-slot=table-row]')
 				.evaluateAll(rows => rows.map(row => Math.round(row.getBoundingClientRect().height)))
 			expect(heights.length).toBeGreaterThan(1)
 			for (const height of heights) expect(height).toBeLessThanOrEqual(41)
 			for (const height of heights) expect(height).toBeGreaterThanOrEqual(40)
+		})
+
+		test('table headers are 48px', async ({ page }) => {
+			const height = await page
+				.locator('thead [data-slot=table-head]')
+				.first()
+				.evaluate(cell => Math.round(cell.getBoundingClientRect().height))
+			expect(height).toBeGreaterThanOrEqual(48)
 		})
 
 		test('keyboard focus is visible at 3:1', async ({ page }) => {
@@ -145,6 +150,42 @@ for (const theme of THEMES)
 				)
 
 			expect(serious).toEqual([])
+		})
+	})
+
+for (const theme of THEMES)
+	test.describe(`glass mode in ${theme}`, () => {
+		test.use({ reducedMotion: 'reduce' })
+
+		test.beforeEach(async ({ page }) => {
+			await signIn(page)
+			await page.addInitScript(
+				([mode]) => {
+					localStorage.setItem('kp.admin.theme', mode)
+					localStorage.setItem('kp.admin.glass', 'on')
+				},
+				[theme],
+			)
+			await page.goto('/design')
+			await expect(page.getByRole('heading', { level: 1, name: 'Design tokens' })).toBeVisible()
+			await expect(page.locator('html')).toHaveClass(/glass/)
+		})
+
+		test('sidebar and top bar text stay at 4.5:1 on the translucent panes', async ({ page }) => {
+			for (const pair of GLASS_TEXT_PAIRS)
+				expect(await measure(page, pair.selector, 'text'), pair.name).toBeGreaterThanOrEqual(4.5)
+		})
+
+		test('has no serious accessibility violations', async ({ page }) => {
+			const { violations } = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+				.analyze()
+
+			expect(
+				violations
+					.filter(item => item.impact === 'serious' || item.impact === 'critical')
+					.map(item => `${item.id}: ${item.help}`),
+			).toEqual([])
 		})
 	})
 

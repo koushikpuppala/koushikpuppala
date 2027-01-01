@@ -2,32 +2,32 @@
 
 ## Overview
 
-Database integration package. It manages the PostgreSQL database schema, migrations, seed scripts, and the generated Prisma 7 database client.
+Database integration package. It manages the PostgreSQL database schema, migrations, seed scripts, and the Prisma 8 client, contract and enum values.
 
 ## Key files
 
-| File                                   | Owns                                                    |
-| -------------------------------------- | ------------------------------------------------------- |
-| packages/prisma/prisma/schema.prisma   | Prisma client configuration and datasource              |
-| packages/prisma/prisma/schema/*.prisma | Domain-separated Prisma models and relations            |
-| packages/prisma/src/client.ts          | Prisma client export and client instantiation           |
-| packages/prisma/src/seed.ts            | Seed entry: reads env, runs the seed in one transaction |
-| packages/prisma/src/seed/              | Seed data (`content.ts`) and upsert steps (`steps.ts`)  |
-| packages/prisma/prisma/migrations/     | Versioned SQL migration history                         |
+| File                                   | Owns                                                     |
+| -------------------------------------- | -------------------------------------------------------- |
+| packages/prisma/prisma/schema.prisma   | Datasource settings; the models live in `schema/`        |
+| packages/prisma/prisma/schema/*.prisma | Domain-separated Prisma models and relations             |
+| packages/prisma/src/client.ts          | Package entry: the client helpers and the enum values    |
+| packages/prisma/src/orm.ts             | `contract`, `openDatabase` and the query helpers         |
+| packages/prisma/src/enums.ts           | Generated enum values (`db:contract`), never hand edited |
+| packages/prisma/src/seed.ts            | Seed entry: reads env, runs the seed in one transaction  |
+| packages/prisma/src/seed/              | Seed data (`content.ts`) and upsert steps (`steps.ts`)   |
+| packages/prisma/prisma/migrations/     | Prisma 7 SQL history, kept for the record                |
+| packages/prisma/migrations/            | Prisma 8 migrations, refs and contract snapshots         |
 
 ## Commands
 
 ```bash
-# Push schema changes to development database
-pnpm --filter @repo/prisma db:push
+# Emit the Prisma 8 contract after a schema change
+pnpm --filter @repo/prisma db:contract
 
-# Generate Prisma client
-pnpm --filter @repo/prisma db:generate
+# Plan the migration for that change
+pnpm --filter @repo/prisma db:migrate:plan -- --name <change>
 
-# Create migration
-pnpm --filter @repo/prisma db:migrate:dev
-
-# Deploy migrations
+# Apply migrations (local, CI and production)
 pnpm --filter @repo/prisma db:migrate:deploy
 ```
 
@@ -42,7 +42,8 @@ pnpm --filter @repo/prisma db:migrate:deploy
 ## Gotchas
 
 - Always inspect existing consumers before renaming columns or changing relation models.
-- Verify generated client output before importing in backend services.
+- `db:contract` rewrites `src/enums.ts` unformatted; run Prettier on it before committing.
+- A database that Prisma 7 migrated must be signed once with `prisma db sign` before `db:migrate:deploy` runs against it.
 
 ## Agent skills
 

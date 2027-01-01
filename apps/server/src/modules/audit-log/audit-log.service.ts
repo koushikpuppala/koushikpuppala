@@ -2,9 +2,11 @@ import type { AuditLogCreateParams, AuditLogEntry, AuditLogParams } from 'types/
 
 import { Injectable } from '@nestjs/common'
 import { createdAtRange } from 'common/utils/date-range.util'
-import { DatabaseService } from 'database/database.service'
+import { OrmService } from 'database/orm.service'
+import { asJson } from 'common/utils/json.util'
+import { containsPattern, escapeLike } from 'common/utils/like.util'
 import { QueryAuditLogDto } from './dto/query-audit-log.dto'
-import { Prisma } from '@repo/prisma'
+import { or } from '@repo/prisma'
 import { LoggerService } from 'common/logger/logger.service'
 import { requestContextStorage } from 'common/context/request-context'
 import { ApiResponse, successResponse } from 'common/interfaces/api-response.interface'
@@ -20,21 +22,28 @@ const looksLikeEmail = (value?: string | null): value is string => !!value?.incl
 @Injectable()
 export class AuditLogService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly logger: LoggerService,
 	) {}
 
-	private findActor(actorId?: string, actorName?: string) {
-		const select = { id: true, displayName: true, email: true } as const
+	private get users() {
+		return this.orm.db.orm.public.User
+	}
 
-		if (actorId) return this.prisma.user.findUnique({ where: { id: actorId }, select })
+	private async findActor(actorId?: string, actorName?: string) {
+		if (actorId)
+			return await this.users
+				.whereUnique({ id: actorId })
+				.select('id', 'displayName', 'email')
+				.first()
+
 		if (looksLikeEmail(actorName))
-			return this.prisma.user.findFirst({
-				where: { email: { equals: actorName, mode: 'insensitive' } },
-				select,
-			})
+			return await this.users
+				.where(u => u.email.ilike(escapeLike(actorName)))
+				.select('id', 'displayName', 'email')
+				.first()
 
-		return Promise.resolve(null)
+		return null
 	}
 
 	async log(params: AuditLogParams) {
@@ -54,19 +63,17 @@ export class AuditLogService {
 			const userAgent = params.userAgent || contextStore?.userAgent || undefined
 			const requestId = params.requestId || contextStore?.requestId || undefined
 
-			await this.prisma.auditLog.create({
-				data: {
-					action: params.action,
-					entity: params.entity,
-					entityId: String(params.entityId),
-					oldData: params.oldData ? JSON.parse(JSON.stringify(params.oldData)) : undefined,
-					newData: params.newData ? JSON.parse(JSON.stringify(params.newData)) : undefined,
-					actorId: user?.id ?? validActorId,
-					actor: actorDisplayName,
-					ipAddress,
-					userAgent,
-					requestId,
-				},
+			await this.orm.db.orm.public.AuditLog.create({
+				action: params.action,
+				entity: params.entity,
+				entityId: String(params.entityId),
+				oldData: params.oldData ? asJson(JSON.parse(JSON.stringify(params.oldData))) : undefined,
+				newData: params.newData ? asJson(JSON.parse(JSON.stringify(params.newData))) : undefined,
+				actorId: user?.id ?? validActorId,
+				actor: actorDisplayName,
+				ipAddress,
+				userAgent,
+				requestId,
 			})
 		} catch (error) {
 			this.logger.error('Failed to create audit log in DB', AuditLogService.name, error as Error)
@@ -80,60 +87,69 @@ export class AuditLogService {
 	async findAll(query: QueryAuditLogDto): Promise<ApiResponse<AuditLogEntry[]>> {
 		const { page, limit, search, action, entity, from, to, sortBy, sortOrder } = query
 		const skip = (page - 1) * limit
-		const where: Prisma.AuditLogWhereInput = {}
-
-		if (action) where.action = action
-		if (entity) where.entity = { contains: entity, mode: 'insensitive' }
-
 		const createdAt = createdAtRange(from, to)
-		if (createdAt) where.createdAt = createdAt
-
 		const keyword = search?.trim()
 
-		if (keyword) {
-			const matchingUsers = await this.prisma.user.findMany({
-				where: {
-					OR: [
-						{ displayName: { contains: keyword, mode: 'insensitive' } },
-						{ email: { contains: keyword, mode: 'insensitive' } },
-					],
-				},
-				select: { id: true, email: true },
-				take: 50,
-			})
+		const matchingUsers = keyword
+			? await this.users
+					.where(u =>
+						or(
+							u.displayName.ilike(containsPattern(keyword)),
+							u.email.ilike(containsPattern(keyword)),
+						),
+					)
+					.select('id', 'email')
+					.limit(50)
+					.all()
+			: []
 
-			where.OR = [
-				{ entity: { contains: keyword, mode: 'insensitive' } },
-				{ entityId: { contains: keyword, mode: 'insensitive' } },
-				{ actor: { contains: keyword, mode: 'insensitive' } },
-				...(matchingUsers.length
-					? [
-							{ actorId: { in: matchingUsers.map(u => u.id) } },
-							{ actor: { in: matchingUsers.map(u => u.email), mode: 'insensitive' as const } },
-						]
-					: []),
-			]
-		}
+		const pattern = keyword ? containsPattern(keyword) : undefined
 
-		const [logs, total] = await this.prisma.$transaction([
-			this.prisma.auditLog.findMany({
-				where,
-				skip,
-				take: limit,
-				orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
-			}),
-			this.prisma.auditLog.count({ where }),
-		])
+		const [logs, { total }] = await this.orm.db.transaction(async tx => {
+			const matching = tx.orm.public.AuditLog.with(q => action && q.where({ action }))
+				.with(q => entity && q.where(l => l.entity.ilike(containsPattern(entity))))
+				.with(q => createdAt?.gte && q.where(l => l.createdAt.gte(createdAt.gte as Date)))
+				.with(q => createdAt?.lte && q.where(l => l.createdAt.lte(createdAt.lte as Date)))
+				.with(
+					q =>
+						pattern !== undefined &&
+						q.where(l =>
+							or(
+								l.entity.ilike(pattern),
+								l.entityId.ilike(pattern),
+								l.actor.ilike(pattern),
+								...(matchingUsers.length
+									? [
+											l.actorId.in(matchingUsers.map(u => u.id)),
+											or(...matchingUsers.map(u => l.actor.ilike(escapeLike(u.email)))),
+										]
+									: []),
+							),
+						),
+				)
+
+			return [
+				await matching
+					.orderBy([
+						l => (sortOrder === 'desc' ? l[sortBy].desc() : l[sortBy].asc()),
+						l => l.id.asc(),
+					])
+					.offset(skip)
+					.limit(limit)
+					.all(),
+				await matching.aggregate(a => ({ total: a.count() })),
+			] as const
+		})
 
 		const actorIds = [...new Set(logs.flatMap(l => (l.actorId ? [l.actorId] : [])))]
 		const actorEmails = [...new Set(logs.flatMap(l => (looksLikeEmail(l.actor) ? [l.actor] : [])))]
 
 		const users =
 			actorIds.length || actorEmails.length
-				? await this.prisma.user.findMany({
-						where: { OR: [{ id: { in: actorIds } }, { email: { in: actorEmails } }] },
-						select: { id: true, displayName: true, email: true },
-					})
+				? await this.users
+						.where(u => or(u.id.in(actorIds), u.email.in(actorEmails)))
+						.select('id', 'displayName', 'email')
+						.all()
 				: []
 
 		const byId = new Map(users.map(u => [u.id, u]))

@@ -11,9 +11,8 @@ import {
 	Post,
 	Query,
 } from '@nestjs/common'
-import type { Resume } from '@repo/prisma'
 import type { PaginatedList, ResumeDownload } from 'types/api'
-import type { DeletedRecord, LatestResume, ResumeWithMedia } from 'types/server'
+import type { DeletedRecord, LatestResume, ResumeRecord, ResumeWithMedia } from 'types/server'
 import { UserRole } from '@repo/prisma'
 import { ApiTags } from '@nestjs/swagger'
 import { Actor } from 'common/decorators/actor.decorator'
@@ -118,7 +117,7 @@ export class ResumeController {
 	async togglePublish(
 		@Param('id', ParseUUIDPipe) id: string,
 		@Actor() actor: string,
-	): Promise<Resume> {
+	): Promise<ResumeRecord> {
 		return this.resumeService.togglePublish(id, actor)
 	}
 

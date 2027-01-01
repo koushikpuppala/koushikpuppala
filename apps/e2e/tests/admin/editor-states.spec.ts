@@ -1,19 +1,17 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT } from '../../env'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db, found } from '../../fixtures/db'
 import { signIn } from '../../fixtures/admin'
 
 test.describe('editor states', () => {
-	test.afterAll(() => prisma.$disconnect())
+	test.afterAll(() => closeDb())
 
 	test.beforeEach(async ({ page }) => {
 		await signIn(page)
 	})
 
 	test('the edit page shows a shimmering skeleton while the project loads', async ({ page }) => {
-		const project = await prisma.project.findUniqueOrThrow({
-			where: { slug: CONTENT.publishedProject.slug },
-		})
+		const project = found(await db().Project.where({ slug: CONTENT.publishedProject.slug }).first())
 		await page.route(`**/projects/${project.id}`, async route => {
 			await new Promise(resolve => setTimeout(resolve, 1_500))
 			await route.continue()

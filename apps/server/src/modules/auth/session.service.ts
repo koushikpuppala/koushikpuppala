@@ -4,7 +4,7 @@ import type { SessionCacheEntry } from 'types/server'
 import { createHash, randomUUID } from 'node:crypto'
 import { DecodedIdToken } from 'firebase-admin/auth'
 import { AuditAction, UserRole } from '@repo/prisma'
-import { DatabaseService } from 'database/database.service'
+import { OrmService } from 'database/orm.service'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { CacheService } from 'redis/cache.service'
 import { RedisService } from 'redis/redis.service'
@@ -24,11 +24,15 @@ const seenKey = (sessionId: string) => `session:seen:${sessionId}`
 @Injectable()
 export class SessionService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly auditLog: AuditLogService,
 		private readonly cacheService: CacheService,
 		private readonly redisService: RedisService,
 	) {}
+
+	private get sessions() {
+		return this.orm.db.orm.public.Session
+	}
 
 	// The id is mixed in so two sign ins can never share a hash, even with the very same token.
 	private hashToken(sessionId: string, token: string): string {
@@ -60,17 +64,15 @@ export class SessionService {
 	) {
 		const id = randomUUID()
 
-		const session = await this.prisma.session.create({
-			data: {
-				id,
-				userId,
-				tokenHash: this.hashToken(id, token),
-				issuedAt: new Date(decodedToken.auth_time * 1000),
-				expiresAt: new Date(decodedToken.exp * 1000),
-				lastActivityAt: new Date(),
-				ipAddress: ip || null,
-				userAgent: userAgent || null,
-			},
+		const session = await this.sessions.create({
+			id,
+			userId,
+			tokenHash: this.hashToken(id, token),
+			issuedAt: new Date(decodedToken.auth_time * 1000),
+			expiresAt: new Date(decodedToken.exp * 1000),
+			lastActivityAt: new Date(),
+			ipAddress: ip || null,
+			userAgent: userAgent || null,
 		})
 
 		await this.auditLog.log({
@@ -88,12 +90,13 @@ export class SessionService {
 	}
 
 	private async readEntry(sessionId: string): Promise<SessionCacheEntry | null> {
-		const session = await this.prisma.session.findUnique({
-			where: { id: sessionId },
-			select: { revoked: true, user: { select: { firebaseUid: true } } },
-		})
+		const session = await this.sessions
+			.whereUnique({ id: sessionId })
+			.select('revoked')
+			.include('user', user => user.select('firebaseUid'))
+			.first()
 
-		if (!session) return null
+		if (!session?.user) return null
 
 		return { firebaseUid: session.user.firebaseUid, revoked: session.revoked }
 	}
@@ -116,22 +119,16 @@ export class SessionService {
 
 	// The address and device stay as they were at sign in, so only the activity and the expiry move on.
 	private async followSession(sessionId: string, decodedToken: DecodedIdToken): Promise<boolean> {
-		const session = await this.prisma.session.findUnique({
-			where: { id: sessionId },
-			select: { expiresAt: true },
-		})
+		const session = await this.sessions.whereUnique({ id: sessionId }).select('expiresAt').first()
 
 		if (!session) return false
 
 		const expiresAt = new Date(decodedToken.exp * 1000)
 
-		await this.prisma.session.update({
-			where: { id: sessionId },
-			data: {
-				lastActivityAt: new Date(),
-				// An older token that arrives late must not move the session back.
-				...(expiresAt > session.expiresAt && { expiresAt }),
-			},
+		await this.sessions.where({ id: sessionId }).updateFirst({
+			lastActivityAt: new Date(),
+			// An older token that arrives late must not move the session back.
+			...(expiresAt > session.expiresAt && { expiresAt }),
 		})
 
 		return true
@@ -150,10 +147,9 @@ export class SessionService {
 		firebaseUid: string,
 		revokedBy?: string,
 	): Promise<void> {
-		await this.prisma.session.updateMany({
-			where: { id: sessionId, revoked: false },
-			data: { revoked: true, revokedAt: new Date(), ...(revokedBy && { revokedBy }) },
-		})
+		await this.sessions
+			.where({ id: sessionId, revoked: false })
+			.updateAll({ revoked: true, revokedAt: new Date(), ...(revokedBy && { revokedBy }) })
 
 		await this.cacheEntry(sessionId, { firebaseUid, revoked: true })
 	}
@@ -171,48 +167,47 @@ export class SessionService {
 
 	async getSessionsForUser(user: AuthenticatedUser): Promise<ApiResponse<unknown[]>> {
 		const isElevated = user.role === UserRole.ADMIN
+		const ownerId = user.id
 
-		const sessions = await this.prisma.session.findMany({
-			where: isElevated ? {} : { userId: user.id },
-			orderBy: { lastActivityAt: 'desc' },
-			select: {
-				id: true,
-				userId: true,
-				revoked: true,
-				revokedBy: true,
-				revokedAt: true,
-				issuedAt: true,
-				expiresAt: true,
-				lastActivityAt: true,
-				ipAddress: true,
-				userAgent: true,
-				createdAt: true,
-				user: { select: { email: true, displayName: true } },
-			},
-		})
+		// A filter on a missing id would match every session, so a caller without one sees none.
+		if (!isElevated && !ownerId) return successResponse([], 'Sessions fetched successfully.', 0)
+
+		const sessions = await this.sessions
+			.with(q => (!isElevated && ownerId ? q.where({ userId: ownerId }) : undefined))
+			.select(
+				'id',
+				'userId',
+				'revoked',
+				'revokedBy',
+				'revokedAt',
+				'issuedAt',
+				'expiresAt',
+				'lastActivityAt',
+				'ipAddress',
+				'userAgent',
+				'createdAt',
+			)
+			.include('user', owner => owner.select('email', 'displayName'))
+			.orderBy(s => s.lastActivityAt.desc())
+			.all()
 
 		return successResponse(sessions, 'Sessions fetched successfully.', sessions.length)
 	}
 
 	async revokeSessionById(sessionId: string, userId: string): Promise<ApiResponse<null>> {
-		const [session, user] = await this.prisma.$transaction([
-			this.prisma.session.findUnique({
-				where: { id: sessionId },
-				select: {
-					id: true,
-					userId: true,
-					revoked: true,
-					issuedAt: true,
-					user: { select: { firebaseUid: true } },
-				},
-			}),
-			this.prisma.user.findUnique({
-				where: { id: userId },
-				select: { id: true, role: true },
-			}),
-		])
+		const [session, user] = await this.orm.db.transaction(async tx => {
+			const found = await tx.orm.public.Session.whereUnique({ id: sessionId })
+				.select('id', 'userId', 'revoked', 'issuedAt')
+				.include('user', owner => owner.select('firebaseUid'))
+				.first()
+			const caller = await tx.orm.public.User.whereUnique({ id: userId })
+				.select('id', 'role')
+				.first()
 
-		if (!session) throw new NotFoundException('Session not found.')
+			return [found, caller] as const
+		})
+
+		if (!session?.user) throw new NotFoundException('Session not found.')
 		if (!user) throw new NotFoundException('User not found.')
 
 		const isElevated = user.role === UserRole.ADMIN

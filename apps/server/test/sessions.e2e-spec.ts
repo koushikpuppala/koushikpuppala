@@ -1,4 +1,4 @@
-import { UserRole } from '@repo/prisma'
+import { UserRole, all } from '@repo/prisma'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	authHeaders,
@@ -23,7 +23,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		t = await bootApp()
 	})
 	afterAll(() => t.app.close())
-	beforeEach(() => resetState(t.prisma))
+	beforeEach(() => resetState(t.db))
 	afterEach(() => vi.useRealTimers())
 
 	const me = (auth: Record<string, string>) => t.http().get('/api/v1/auth/me').set(auth)
@@ -32,11 +32,13 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		t.http().post('/api/v1/auth/logout').set(auth).expect(204)
 
 	const rows = (userId: string) =>
-		t.prisma.session.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } })
+		t.db.Session.where({ userId })
+			.orderBy(s => s.createdAt.asc())
+			.all()
 
 	const writes = async () => ({
-		sessions: await t.prisma.session.count(),
-		audit: await t.prisma.auditLog.count(),
+		sessions: (await t.db.Session.aggregate(a => ({ count: a.count() }))).count,
+		audit: (await t.db.AuditLog.aggregate(a => ({ count: a.count() }))).count,
 	})
 
 	const refusedWith = async (auth: Record<string, string>, sentence = REFUSED) => {
@@ -49,14 +51,14 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 
 	// Two sign ins by one account, with no pause between them.
 	const onTwoDevices = async () => {
-		const account = await createUser(t.prisma, UserRole.EDITOR)
+		const account = await createUser(t.db, UserRole.EDITOR)
 		const second = await signIn(account.user.email)
 
 		return { account, second }
 	}
 
 	it('makes a new session for every login, even with the very same token', async () => {
-		const account = await createUser(t.prisma, UserRole.EDITOR)
+		const account = await createUser(t.db, UserRole.EDITOR)
 
 		const first = await startSession(account.token)
 		const second = await startSession(account.token)
@@ -75,7 +77,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 	})
 
 	it('answers a login with the account and a flat sessionId', async () => {
-		const account = await createUser(t.prisma, UserRole.EDITOR)
+		const account = await createUser(t.db, UserRole.EDITOR)
 
 		const res = await t
 			.http()
@@ -89,7 +91,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 
 	it('lists two sign ins of one second as two sessions and ends only one', async () => {
 		const { account, second } = await onTwoDevices()
-		const admin = await createUser(t.prisma, UserRole.ADMIN)
+		const admin = await createUser(t.db, UserRole.ADMIN)
 
 		const listed = (await t.http().get('/api/v1/auth/sessions').set(admin.auth).expect(200)).body
 			.result as Array<{ id: string; user: { email: string } }>
@@ -103,7 +105,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 	})
 
 	it('lets the same account sign out and sign in again at once', async () => {
-		const account = await createUser(t.prisma, UserRole.EDITOR)
+		const account = await createUser(t.db, UserRole.EDITOR)
 
 		await logout(account.auth)
 		const next = await signIn(account.user.email)
@@ -118,14 +120,14 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 			['an id that is not a UUID', () => ({ 'X-Session-Id': "1' OR '1'='1" })],
 			['an id with no session', () => ({ 'X-Session-Id': '3f0c6d7e-2a41-4c1c-9d8e-5b2f7a9c1e10' })],
 		])('refuses %s with the one sentence and writes nothing', async (_, extra) => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 
 			await refusedWith({ Authorization: account.auth.Authorization, ...extra() })
 		})
 
 		it('refuses the id of another account, even when it is warm in the cache', async () => {
-			const mine = await createUser(t.prisma, UserRole.EDITOR)
-			const theirs = await createUser(t.prisma, UserRole.EDITOR)
+			const mine = await createUser(t.db, UserRole.EDITOR)
+			const theirs = await createUser(t.db, UserRole.EDITOR)
 
 			// Their own request warms the cache entry for their id.
 			await me(theirs.auth).expect(200)
@@ -135,7 +137,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		})
 
 		it('still needs a token that Firebase accepts', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 
 			await me({ 'X-Session-Id': account.sessionId ?? '' }).expect(401)
 		})
@@ -143,7 +145,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 
 	describe('login takes only a recent sign in', () => {
 		it('refuses an old sign in and writes nothing, so an ended device cannot start over', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 			await logout(account.auth)
 			const before = await writes()
 
@@ -163,7 +165,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		})
 
 		it('accepts a sign in just under the limit', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 
 			vi.useFakeTimers({ toFake: ['Date'] })
 			vi.setSystemTime(Date.now() + 4 * 60_000)
@@ -174,9 +176,9 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 
 	describe('a session continues when Firebase renews the token', () => {
 		it('keeps the id, moves expiry forward and does not refuse an idle session', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 			const [before] = await rows(account.user.id)
-			await t.prisma.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } })
+			await t.db.Session.where(all()).updateAll({ expiresAt: new Date(Date.now() - 1000) })
 
 			const token = await refreshIdToken(account.refreshToken)
 			if (!token) throw new Error('The emulator refused to refresh the token')
@@ -192,9 +194,9 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		})
 
 		it('never moves expiry back', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 			const later = new Date(Date.now() + 10 * 3_600_000)
-			await t.prisma.session.updateMany({ data: { expiresAt: later } })
+			await t.db.Session.where(all()).updateAll({ expiresAt: later })
 
 			await me(account.auth).expect(200)
 
@@ -202,7 +204,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		})
 
 		it('ends the session for a renewed token too', async () => {
-			const account = await createUser(t.prisma, UserRole.EDITOR)
+			const account = await createUser(t.db, UserRole.EDITOR)
 			const token = await refreshIdToken(account.refreshToken)
 			if (!token) throw new Error('The emulator refused to refresh the token')
 
@@ -226,7 +228,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 
 	it('ends only the session an admin revokes, so a newer sign in is not affected', async () => {
 		const { account, second } = await onTwoDevices()
-		const admin = await createUser(t.prisma, UserRole.ADMIN)
+		const admin = await createUser(t.db, UserRole.ADMIN)
 
 		await t.http().delete(`/api/v1/auth/sessions/${account.sessionId}`).set(admin.auth).expect(204)
 
@@ -239,7 +241,7 @@ describe('a session is one sign in, named by its own id (e2e)', () => {
 		['an admin changing the password', { password: 'another-pass-1' }],
 	])('%s ends every device', async (_, change) => {
 		const { account, second } = await onTwoDevices()
-		const admin = await createUser(t.prisma, UserRole.ADMIN)
+		const admin = await createUser(t.db, UserRole.ADMIN)
 		await aMomentLater()
 
 		await t

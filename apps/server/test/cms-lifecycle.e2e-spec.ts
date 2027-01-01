@@ -102,16 +102,15 @@ describe('CMS collection lifecycle (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
-		auth = (await createUser(t.prisma, UserRole.EDITOR)).auth
+		await resetState(t.db)
+		auth = (await createUser(t.db, UserRole.EDITOR)).auth
 	})
 
 	const actions = async (entity: string, entityId: string) =>
 		(
-			await t.prisma.auditLog.findMany({
-				where: { entity, entityId },
-				orderBy: { createdAt: 'asc' },
-			})
+			await t.db.AuditLog.where({ entity, entityId })
+				.orderBy(log => log.createdAt.asc())
+				.all()
 		).map(log => log.action)
 
 	it.each(COLLECTIONS)('$entity: create, update, publish and delete are audited', async c => {
@@ -229,16 +228,14 @@ describe('CMS collection lifecycle (e2e)', () => {
 	})
 
 	it('creates, publishes and deletes a resume', async () => {
-		const media = await t.prisma.media.create({
-			data: {
-				fileName: 'cv.pdf',
-				originalName: 'cv.pdf',
-				size: 10,
-				mimeType: 'application/pdf',
-				extension: '.pdf',
-				bucket: 'test',
-				storageKey: 'docs/cv.pdf',
-			},
+		const media = await t.db.Media.create({
+			fileName: 'cv.pdf',
+			originalName: 'cv.pdf',
+			size: 10,
+			mimeType: 'application/pdf',
+			extension: '.pdf',
+			bucket: 'test',
+			storageKey: 'docs/cv.pdf',
 		})
 
 		const created = await t

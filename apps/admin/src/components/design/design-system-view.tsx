@@ -73,7 +73,7 @@ export const DesignSystemView = () => {
 						</div>
 					))}
 					<div className='flex flex-col items-center gap-1.5'>
-						<div className='border-border bg-surface shadow-overlay size-16 rounded-lg border' />
+						<div className='border-border bg-surface shadow-overlay size-16 rounded-md border' />
 						<span className='text-caption'>shadow-overlay</span>
 					</div>
 				</div>
@@ -123,7 +123,7 @@ export const DesignSystemView = () => {
 			</DesignSection>
 
 			<DesignSection title='Table' description='Rows are 40px. Counts use tabular digits.'>
-				<div className='border-border rounded-lg border'>
+				<div className='border-border rounded-md border'>
 					<Table>
 						<TableHeader>
 							<TableRow>

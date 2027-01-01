@@ -22,6 +22,7 @@ export {
 	LuTrash2 as Trash2,
 	LuPencil as Pencil,
 	LuEye as Eye,
+	LuEllipsis as MoreHorizontal,
 	LuEyeOff as EyeOff,
 	LuExternalLink as ExternalLink,
 	LuCopy as Copy,
@@ -33,6 +34,7 @@ export {
 	LuDownload as Download,
 	LuUpload as Upload,
 	LuSearch as Search,
+	LuLogIn as LogIn,
 	LuLogOut as LogOut,
 	LuSun as Sun,
 	LuMoon as Moon,
@@ -48,4 +50,6 @@ export {
 	LuRadio as Radio,
 	LuGlobe as Globe,
 	LuMail as Mail,
+	LuLayers as Layers,
+	LuTrophy as Trophy,
 } from 'react-icons/lu'

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { closeDb, db } from '../../fixtures/db'
+import { rowAction, signIn } from '../../fixtures/admin'
 
 const EDITOR_PATH = /\/content\/projects\/[^/]+$/
 const LIST_PATH = /\/content\/projects$/
@@ -8,11 +8,12 @@ const CREATED_SLUG = 'leave-guard-created'
 
 const openRoundTrip = async (page: Page) => {
 	await page.goto('/content/projects')
-	await page
-		.getByRole('row')
-		.filter({ hasText: 'Round Trip Project' })
-		.getByRole('button', { name: /^Edit / })
-		.click()
+	await rowAction(
+		page,
+		'Round Trip Project',
+		'Edit',
+		page.getByRole('row').filter({ hasText: 'Round Trip Project' }),
+	)
 	await expect(page).toHaveURL(EDITOR_PATH)
 	await expect(page.getByLabel('Title', { exact: true })).not.toHaveValue('')
 }
@@ -24,8 +25,8 @@ const openPalette = async (page: Page) => {
 
 test.describe('leaving a changed form', () => {
 	test.afterAll(async () => {
-		await prisma.project.deleteMany({ where: { slug: CREATED_SLUG } })
-		await prisma.$disconnect()
+		await db().Project.where({ slug: CREATED_SLUG }).deleteAll()
+		await closeDb()
 	})
 
 	test.beforeEach(async ({ page }) => {
@@ -61,16 +62,14 @@ test.describe('leaving a changed form', () => {
 		await openRoundTrip(page)
 		await page.getByLabel('Title', { exact: true }).fill('Changed before signing out')
 
-		await page.getByRole('button', { name: /E2E editor/ }).click()
-		await page.getByRole('button', { name: 'Sign Out' }).click()
+		await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 
 		const confirm = page.getByRole('alertdialog')
 		await expect(confirm).toContainText('Discard unsaved changes?')
 		await confirm.getByRole('button', { name: 'Keep editing' }).click()
 		await expect(page).toHaveURL(EDITOR_PATH)
 
-		await page.getByRole('button', { name: /E2E editor/ }).click()
-		await page.getByRole('button', { name: 'Sign Out' }).click()
+		await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 		await page.getByRole('alertdialog').getByRole('button', { name: 'Discard changes' }).click()
 		await expect(page).toHaveURL(/\/login/)
 	})
@@ -142,6 +141,8 @@ test.describe('leaving a changed form', () => {
 		await page.goBack()
 		await expect(page).not.toHaveURL(EDITOR_PATH)
 
-		await prisma.project.updateMany({ where: { title: `${original}!` }, data: { title: original } })
+		await db()
+			.Project.where({ title: `${original}!` })
+			.updateAll({ title: original })
 	})
 })

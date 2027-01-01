@@ -19,14 +19,17 @@ import type { AuthNotice, AuthStage, SessionUser } from '../../auth/index'
 import type { ContactStatus, UserRole, UserStatus } from '../../enums/index'
 import type { UserRecord } from '../../api/users'
 import type {
+	AboutContent,
 	AboutStat,
 	AclRule,
 	Education,
 	MetadataRecord,
 	Experience,
+	HomeContent,
 	MediaAsset,
 	PickedMedia,
 	Project,
+	ResumeRecord,
 	Service,
 	Social,
 } from '../../models/index'
@@ -76,6 +79,9 @@ export type ThemeContextValue = {
 	theme: Theme
 	toggleTheme: () => void
 	setTheme: (t: Theme) => void
+	glass: boolean
+	toggleGlass: () => void
+	setGlass: (on: boolean) => void
 }
 
 export type IconComponent = ComponentType<ClassNameProps>
@@ -91,6 +97,62 @@ export type NavSection = {
 	items: NavItem[]
 }
 
+export type SearchRecord = Record<string, unknown>
+
+export type RecordKind =
+	'projects' | 'experience' | 'education' | 'services' | 'social' | 'users' | 'access-rules'
+
+export type RecordFieldType =
+	'text' | 'longtext' | 'date' | 'datetime' | 'bool' | 'badge' | 'list' | 'tags' | 'link' | 'image'
+
+export type RecordField = {
+	label: string
+	key: string
+	type: RecordFieldType
+	wide?: boolean
+}
+
+export type RecordViewConfig = {
+	subject: string
+	listHref: string
+	listLabel: string
+	editHref: (id: string) => string
+	get: (id: string) => Promise<FetchResult<SearchRecord>>
+	remove: (id: string) => Promise<FetchResult<unknown>>
+	title: (record: SearchRecord) => string
+	subtitle: (record: SearchRecord) => string
+	fields: RecordField[]
+}
+
+export type ViewPageProps = { params: Promise<{ kind: string; id: string }> }
+
+export type RecordViewProps = { kind: RecordKind; id: string }
+
+export type RecordFieldValueProps = { field: RecordField; record: SearchRecord }
+
+export type SearchSource = {
+	id: string
+	label: string
+	icon: IconComponent
+	listHref: string
+	editHref?: (id: string) => string
+	viewHref?: (id: string) => string
+	list: (
+		query: URLSearchParams,
+		signal?: AbortSignal,
+	) => Promise<FetchResult<ListResult<SearchRecord>>>
+	remove: (id: string) => Promise<FetchResult<unknown>>
+	describe: (item: SearchRecord) => { title: string; subtitle: string }
+}
+
+export type SearchResult = {
+	key: string
+	id: string
+	title: string
+	subtitle: string
+	source: SearchSource
+}
+
 export type CommandItem = {
 	id: string
 	label: string
@@ -98,6 +160,13 @@ export type CommandItem = {
 	icon: IconComponent
 	action: () => void
 	shortcut?: string
+	result?: SearchResult
+}
+
+export type DeepLinkOptions = {
+	enabled?: boolean
+	onNew: () => void
+	onEdit: (id: string) => void | Promise<void>
 }
 
 export type CommandPaletteProps = {
@@ -105,9 +174,7 @@ export type CommandPaletteProps = {
 	onOpenChange: (open: boolean) => void
 }
 
-export type StepState = 'done' | 'active' | 'waiting'
-
-export type BootStepProps = { state: StepState; label: string }
+export type BootStep = { title: string; step: number; progress: number }
 
 export type StudioBootProps = { stage: AuthStage }
 
@@ -173,11 +240,21 @@ export type CollectionManagerProps<T extends CollectionItem> = {
 	onEdit?: (item: T) => void
 	onDelete?: (item: T) => void | Promise<void>
 	onTogglePublish?: (item: T) => void | Promise<void>
+	viewHref?: (item: T) => string
 	createLabel?: string
 	actionsExtra?: (item: T) => ReactNode
 	statusLabels?: StatusLabels
 	defaultSort?: DataTableDefaultSort
 }
+
+export type RowMenuProps = {
+	label: string
+	onEdit?: () => void
+	onDelete?: () => void
+	deleteReason?: string | null
+}
+
+export type RowMenuPosition = { top: number; right: number }
 
 export type ConfirmDialogProps = {
 	open: boolean
@@ -215,8 +292,28 @@ export type SingletonEditorProps = {
 	onTogglePublish?: () => void | Promise<void>
 	publishing?: boolean
 	canPublish?: boolean
+	// A fact shown in the publishing card, such as the download count of a resume.
+	meta?: string
+	// Extra cards for the right rail, above the preview (the image picker).
+	rail?: ReactNode
+	preview?: ReactNode
 	children: ReactNode
 }
+
+export type PublishingCardProps = {
+	isPublished: boolean
+	updatedAt?: Date | string | null
+	meta?: string
+	showStatus: boolean
+}
+
+export type PreviewCardProps = { children: ReactNode }
+
+export type HomePreviewProps = { content: HomeContent }
+
+export type AboutPreviewProps = { content: AboutContent }
+
+export type ResumePreviewProps = { resume: ResumeRecord }
 
 export type PublishButtonProps = {
 	isPublished: boolean
@@ -464,7 +561,6 @@ export type FieldProps = {
 	label: string
 	required?: boolean
 	error?: string
-	variant?: 'form' | 'editor'
 	className?: string
 	children: ReactNode
 }
@@ -549,6 +645,7 @@ export type NoticeProps = { message: string | null }
 
 export type EditorPanelProps = {
 	title?: string
+	description?: string
 	className?: string
 	children: ReactNode
 }
@@ -581,6 +678,7 @@ export type CollectionViewOptions<R extends ListResult<unknown>, Row extends Col
 	save: (id: string | undefined, data: P) => Promise<FetchResult<unknown>>
 	remove: (id: string) => Promise<FetchResult<unknown>>
 	togglePublish: (row: Row) => Promise<FetchResult<unknown>>
+	fetchOne?: (id: string) => Promise<FetchResult<ItemOf<R>>>
 }
 
 export type CollectionViewState<Row extends CollectionItem, P> = {
@@ -617,17 +715,64 @@ export type ProjectTotals = { total: number; published: number }
 
 export type ContactSummary = { total: number; unread: number; recent: RecentContact[] }
 
+export type ChangeRow = {
+	id: string
+	action: string
+	title: string
+	detail: string
+	createdAt: string
+}
+
 export type AuditSummary = { total: number; recent: RecentAudit[] }
 
 export type HealthSnapshot = { health: HealthStatusData; checkedAt: Date }
 
+// `changes` is null when the audit log is closed to the signed in role (editors).
+export type ActivityDay = {
+	date: string
+	label: string
+	changes: number | null
+	messages: number
+}
+
+export type InboxMessage = Pick<
+	ContactMessage,
+	'id' | 'name' | 'email' | 'subject' | 'createdAt' | 'status' | 'priority'
+>
+
+export type FinishItem = {
+	id: string
+	label: string
+	detail: string
+	href: string
+	tone: 'draft' | 'empty'
+}
+
+export type FinishState = { items: FinishItem[]; more: number }
+
+export type TitledRecord = { id: string } & Record<string, unknown>
+
+export type FreshnessProject = { id: string; title: string; updatedAt?: string }
+
+export type UpdatedAtSource = { updatedAt?: Date | string } | null | undefined
+
+export type FreshnessItem = { id: string; label: string; href: string; updatedAt: string | null }
+
+// `total` and `errorRate` and `avgMs` cover everything the API has recorded, `last24h` only the last day.
+export type TrafficSnapshot = { last24h: number; total: number; errorRate: number; avgMs: number }
+
 export type DashboardBlocks = {
 	projects: DashboardBlock<ProjectTotals>
 	contacts: DashboardBlock<ContactSummary>
+	inbox: DashboardBlock<InboxMessage[]>
 	media: DashboardBlock<number>
 	drafts: DashboardBlock<number>
 	audits: DashboardBlock<AuditSummary>
 	health: DashboardBlock<HealthSnapshot>
+	traffic: DashboardBlock<TrafficSnapshot>
+	activity: DashboardBlock<ActivityDay[]>
+	finish: DashboardBlock<FinishState>
+	freshness: DashboardBlock<FreshnessItem[]>
 }
 
 export type AttentionItem = {
@@ -647,12 +792,33 @@ export type AttentionState = {
 	clear: boolean
 }
 
-export type DashboardHeaderProps = {
+export type DashboardHeroProps = {
+	blocks: DashboardBlocks
 	refreshing: boolean
 	onRefresh: () => void
 }
 
+export type GreetingParts = { greeting: string; name: string }
+
+export type KpiTileProps = {
+	label: string
+	status: DashboardBlockState<unknown>['status']
+	value: number | null
+	detail?: string
+	emphasis?: boolean
+	href: string
+	linkLabel: string
+	trend?: number[]
+	share?: number
+}
+
+export type SparklineProps = { values: number[]; label: string }
+
+export type ActivityChartProps = { block: DashboardBlock<ActivityDay[]> }
+
 export type DashboardPanelProps = {
+	// The last card of a column stretches to the column's height so no gap is left under it.
+	fill?: boolean
 	title: string
 	icon: ReactNode
 	action?: ReactNode
@@ -665,23 +831,25 @@ export type DashboardPanelProps = {
 	children: ReactNode
 }
 
-export type LedgerRowProps = {
-	label: string
-	status: DashboardBlockState<unknown>['status']
-	value: number | null
-	detail?: string
-	emphasis?: boolean
-	href: string
-	linkLabel: string
-}
-
 export type AttentionStripProps = { state: AttentionState }
 
-export type RecentInquiriesProps = { block: DashboardBlock<ContactSummary> }
+export type InboxPanelProps = {
+	inbox: DashboardBlock<InboxMessage[]>
+	contacts: DashboardBlock<ContactSummary>
+}
+
+export type FinishListProps = { block: DashboardBlock<FinishState> }
+
+export type FreshnessPanelProps = { block: DashboardBlock<FreshnessItem[]> }
 
 export type RecentMutationsProps = { block: DashboardBlock<AuditSummary> }
 
-export type HealthPanelProps = { block: DashboardBlock<HealthSnapshot> }
+export type TrafficStatProps = { label: string; value: string; alert?: boolean }
+
+export type HealthPanelProps = {
+	block: DashboardBlock<HealthSnapshot>
+	traffic: DashboardBlock<TrafficSnapshot>
+}
 
 export type HealthRowsProps = {
 	api: boolean | null
@@ -690,7 +858,7 @@ export type HealthRowsProps = {
 	apiDetail?: string
 }
 
-export type DashboardCardsProps = { blocks: DashboardBlocks }
+export type KpiTilesProps = { blocks: DashboardBlocks }
 
 export type MetadataForm = {
 	id: string | null
@@ -843,9 +1011,9 @@ export type TopBarProps = {
 	onOpenPalette: () => void
 }
 
-export type UserMenuProps = { user: SessionUser | null; onSignOut: () => void }
+export type UserMenuProps = { user: SessionUser | null }
 
-export type SidebarProps = { pathname: string }
+export type SidebarProps = { pathname: string; onSignOut: () => void }
 
 export type DesignSwatch = { name: string; swatchClassName: string; note?: string }
 

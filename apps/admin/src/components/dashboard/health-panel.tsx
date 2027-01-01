@@ -1,4 +1,9 @@
-import type { HealthPanelProps, HealthRowProps, HealthRowsProps } from 'types/components/admin'
+import type {
+	HealthPanelProps,
+	HealthRowProps,
+	HealthRowsProps,
+	TrafficStatProps,
+} from 'types/components/admin'
 import Link from 'next/link'
 import { classNames } from 'utils/classNames'
 import { Activity, ArrowUpRight, Database, Gauge, Server } from 'components/icons'
@@ -45,7 +50,20 @@ const HealthRows = ({ api, database, redis, apiDetail }: HealthRowsProps) => (
 	</div>
 )
 
-export const HealthPanel = ({ block }: HealthPanelProps) => {
+const TrafficStat = ({ label, value, alert }: TrafficStatProps) => (
+	<div>
+		<dt className='text-caption text-muted-foreground'>{label}</dt>
+		<dd
+			className={classNames(
+				'text-subheading font-semibold tabular-nums',
+				alert ? 'text-destructive-ink' : 'text-foreground',
+			)}>
+			{value}
+		</dd>
+	</div>
+)
+
+export const HealthPanel = ({ block, traffic }: HealthPanelProps) => {
 	const snapshot = block.data
 	const healthy = snapshot?.health.status === 'ok'
 
@@ -90,6 +108,17 @@ export const HealthPanel = ({ block }: HealthPanelProps) => {
 					database={snapshot.health.services.database === 'up'}
 					redis={snapshot.health.services.redis === 'up'}
 				/>
+			)}
+			{traffic.data && (
+				<dl className='border-border mt-2 grid grid-cols-3 gap-3 border-t pt-4'>
+					<TrafficStat label='Requests, 24h' value={traffic.data.last24h.toLocaleString()} />
+					<TrafficStat
+						label='Error rate, all time'
+						value={`${traffic.data.errorRate}%`}
+						alert={traffic.data.errorRate >= 5}
+					/>
+					<TrafficStat label='Avg response, all time' value={`${traffic.data.avgMs}ms`} />
+				</dl>
 			)}
 		</DashboardPanel>
 	)

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { bootApp, resetState, type TestApp } from './helpers'
+import { bootApp, resetState, type TestApp, found } from './helpers'
 
 const message = {
 	name: 'Ada Lovelace',
@@ -17,7 +17,7 @@ describe('public contact form (e2e)', () => {
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
 		t.ses.send.mockClear()
-		await resetState(t.prisma)
+		await resetState(t.db)
 	})
 
 	const send = (ip: string, body: object = message) =>
@@ -26,7 +26,7 @@ describe('public contact form (e2e)', () => {
 	it('stores a message with the sender IP', async () => {
 		await send('203.0.113.1').expect(201)
 
-		expect(await t.prisma.contact.findFirst()).toMatchObject({
+		expect(await t.db.Contact.first()).toMatchObject({
 			email: 'ada@example.test',
 			ipAddress: '203.0.113.1',
 		})
@@ -35,7 +35,7 @@ describe('public contact form (e2e)', () => {
 	it('emails the owner a link to the message and acknowledges the sender', async () => {
 		await send('203.0.113.5').expect(201)
 
-		const stored = await t.prisma.contact.findFirstOrThrow()
+		const stored = found(await t.db.Contact.first())
 		const [notification, acknowledgement] = t.ses.send.mock.calls.map(([email]) => email)
 
 		expect(t.ses.send).toHaveBeenCalledTimes(2)
@@ -59,14 +59,14 @@ describe('public contact form (e2e)', () => {
 
 		await send('203.0.113.6').expect(201)
 
-		expect(await t.prisma.contact.count()).toBe(1)
+		expect((await t.db.Contact.aggregate(a => ({ count: a.count() }))).count).toBe(1)
 		t.ses.send.mockReset()
 	})
 
 	it('silently drops honeypot submissions', async () => {
 		await send('203.0.113.2', { ...message, url: 'http://spam.example' }).expect(201)
 
-		expect(await t.prisma.contact.count()).toBe(0)
+		expect((await t.db.Contact.aggregate(a => ({ count: a.count() }))).count).toBe(0)
 		expect(t.ses.send).not.toHaveBeenCalled()
 	})
 

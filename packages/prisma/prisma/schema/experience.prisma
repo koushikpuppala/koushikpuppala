@@ -37,9 +37,9 @@ model Experience {
 }
 
 enum EmploymentType {
-  FULL_TIME @map("full_time")
-  PART_TIME @map("part_time")
-  INTERN    @map("intern")
-  CONTRACT  @map("contract")
-  FREELANCE @map("freelance")
+  FULL_TIME
+  PART_TIME
+  INTERN
+  CONTRACT
+  FREELANCE
 }

@@ -13,7 +13,7 @@ WORKDIR /app
 FROM base AS tooling
 
 # Install pnpm from npm at the packageManager version, because Node 25+ no longer bundles Corepack
-RUN npm install --global pnpm@12.23.0
+RUN npm install --global pnpm@12.31.0
 
 # Start the stage that reduces the monorepo to what the client needs
 FROM tooling AS dependencies
@@ -51,9 +51,6 @@ ARG DEPLOYMENT_ID
 
 # Stamp the release ID into every asset and navigation request
 ENV NEXT_DEPLOYMENT_ID=$DEPLOYMENT_ID
-
-# Generate the Prisma client the shared types import, with a throwaway URL because generate never connects
-RUN DATABASE_URL=postgresql://unused:unused@localhost:5432/unused pnpm --filter @repo/prisma db:generate
 
 # Build with the settings mounted as a secret, then remove the .env copies from the output and the Turbo cache
 RUN --mount=type=secret,id=env,target=/app/apps/client/.env,required=true \

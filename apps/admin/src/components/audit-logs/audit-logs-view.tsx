@@ -197,7 +197,7 @@ export const AuditLogsView = () => {
 							variant='ghost'
 							size='sm'
 							onClick={() => setSelectedLog(row.original)}
-							className='text-signal-ink hover:bg-foreground/5 h-auto rounded-lg px-2 py-1 text-sm font-medium'>
+							className='text-signal-ink hover:bg-foreground/5 h-auto rounded-md px-2 py-1 text-sm font-medium'>
 							<Eye className='mr-1 size-3.5' />
 							Payload
 						</Button>

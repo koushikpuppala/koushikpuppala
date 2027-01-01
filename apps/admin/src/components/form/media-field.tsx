@@ -19,18 +19,12 @@ export const MediaField = ({
 
 	return (
 		<div className='space-y-2'>
-			<Label
-				className={classNames(
-					'text-xs',
-					large && 'text-muted-foreground block font-mono uppercase',
-				)}>
-				{label}
-			</Label>
+			<Label className='text-small block h-5'>{label}</Label>
 			<div className={classNames('flex items-center', large ? 'gap-4' : 'gap-3')}>
 				<div
 					className={classNames(
 						'bg-surface-strong border-border relative grid shrink-0 place-items-center overflow-hidden border',
-						large ? 'size-20 rounded-2xl' : 'size-14 rounded-lg',
+						large ? 'size-20 rounded-md' : 'size-14 rounded-md',
 					)}>
 					<ImageIcon
 						className={classNames('text-muted-foreground/40 absolute', large ? 'size-6' : 'size-5')}

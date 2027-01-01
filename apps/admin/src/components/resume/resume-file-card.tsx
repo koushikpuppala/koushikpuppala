@@ -11,28 +11,24 @@ export const ResumeFileCard = ({
 	uploading,
 	onUpload,
 }: ResumeFileCardProps) => (
-	<div className='border-border bg-surface-strong/40 space-y-4 rounded-2xl border p-5'>
+	<div className='border-border bg-surface-strong/40 space-y-4 rounded-md border p-5'>
 		<div className='flex items-center justify-between'>
-			<span className='text-foreground font-mono text-xs font-semibold uppercase'>
-				Active S3 PDF Binary
-			</span>
+			<span className='text-foreground text-small font-semibold'>Current file</span>
 			<Badge variant='success'>{downloads} Total Downloads</Badge>
 		</div>
 
-		<div className='border-border bg-background flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center'>
+		<div className='border-border bg-background flex flex-col justify-between gap-4 rounded-md border p-4 sm:flex-row sm:items-center'>
 			<div className='flex min-w-0 items-center gap-3.5'>
-				<div className='bg-destructive/15 text-destructive grid size-11 shrink-0 place-items-center rounded-xl'>
+				<div className='bg-destructive/15 text-destructive grid size-11 shrink-0 place-items-center rounded-md'>
 					<File className='size-6' />
 				</div>
 				<div className='min-w-0'>
-					<p className='text-foreground truncate font-mono text-xs font-semibold'>
+					<p className='text-foreground text-small truncate font-semibold'>
 						{fileUrl.split('/').pop() || 'No file uploaded'}
 					</p>
-					<p className='text-muted-foreground text-caption truncate font-mono'>
-						{fileUrl || 'No file URL'}
-					</p>
+					<p className='text-muted-foreground text-caption truncate'>{fileUrl || 'No file URL'}</p>
 					{downloadFileName ? (
-						<p className='text-muted-foreground text-caption truncate font-mono'>
+						<p className='text-muted-foreground text-caption truncate'>
 							Visitors download it as <span className='text-foreground'>{downloadFileName}</span>
 						</p>
 					) : null}
@@ -45,7 +41,7 @@ export const ResumeFileCard = ({
 						href={fileUrl}
 						target='_blank'
 						rel='noopener noreferrer'
-						className='border-border bg-surface text-foreground hover:bg-accent inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition-colors'>
+						className='border-border bg-surface text-foreground hover:bg-accent h-control-sm text-small inline-flex items-center gap-1.5 rounded-md border px-3 transition-colors'>
 						<Download className='size-3.5' />
 						<span>Download</span>
 					</Link>

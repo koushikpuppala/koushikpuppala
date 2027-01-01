@@ -11,27 +11,27 @@
 		}
 	},
 	"scripts": {
-		"build": "tsc",
-		"db:push": "prisma db push",
+		"build": "tsc && cp src/prisma/contract.d.ts dist/prisma/contract.d.ts",
 		"db:seed": "tsx src/seed.ts",
-		"db:studio": "prisma studio",
-		"db:format": "prisma format",
-		"db:generate": "prisma generate",
-		"db:migrate:dev": "prisma migrate dev",
-		"db:migrate:deploy": "prisma migrate deploy"
+		"db:contract": "prisma contract emit && tsx scripts/emit-enums.ts",
+		"db:migrate:plan": "prisma migration plan",
+		"db:migrate:deploy": "prisma db migrate --no-advance-ref"
 	},
 	"dependencies": {
-		"@prisma/adapter-pg": "~7.10.1",
-		"@prisma/client": "~7.10.1",
-		"@prisma/client-runtime-utils": "~7.10.1",
+		"@prisma/orm-family-sql": "~8.0.1",
+		"@prisma/orm-framework": "~8.0.1",
+		"@prisma/orm-postgres": "~8.0.1",
+		"@prisma/orm-target-postgres": "~8.0.1",
+		"@prisma/orm-toolchain": "~8.0.1",
 		"dotenv": "~18.0.10",
 		"pg": "~8.23.1",
-		"prisma": "~7.10.1"
+		"prisma": "~8.0.1",
+		"temporal-polyfill": "~1.0.9",
+		"tsx": "~4.23.16"
 	},
 	"devDependencies": {
 		"@repo/config": "workspace:*",
 		"@types/pg": "~8.23.1",
-		"tsx": "~4.23.15",
-		"typescript": "7.0.2"
+		"typescript": "7.1.2"
 	}
 }

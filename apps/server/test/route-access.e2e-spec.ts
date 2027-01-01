@@ -73,8 +73,8 @@ describe('route access (e2e)', () => {
 	})
 
 	it('refuses a signed in caller who sends no session id on any kind of guarded route', async () => {
-		await resetState(t.prisma)
-		const { token } = await createUser(t.prisma, UserRole.ADMIN)
+		await resetState(t.db)
+		const { token } = await createUser(t.db, UserRole.ADMIN)
 
 		for (const path of [
 			'/api/v1/auth/me',

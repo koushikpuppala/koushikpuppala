@@ -1,14 +1,6 @@
 import type { Type } from '@nestjs/common'
 import type { DecodedIdToken } from 'firebase-admin/auth'
-import type {
-	AclRule,
-	AclRuleAction,
-	AclRuleType,
-	AuditAction,
-	AuditLog,
-	MediaType,
-	Prisma,
-} from '@repo/prisma'
+import type { AclRuleAction, AclRuleType, AuditAction, MediaType, Models } from '@repo/prisma'
 
 export type RequestContextData = {
 	userId?: string
@@ -21,6 +13,30 @@ export type RequestMeta = {
 	requestId: string
 	endpoint: string
 }
+
+// The two failures the Prisma 8 client raises for the database: a rejected query (with the
+// PostgreSQL state code) and a connection that could not be made.
+export type SqlError = {
+	kind: 'sql_query' | 'sql_connection'
+	sqlState?: string
+	constraint?: string
+	table?: string
+	column?: string
+}
+
+// The shape the Prisma 8 client accepts for a Json column.
+export type JsonValue =
+	string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue }
+
+export type BooleanPageOptions<Row> = {
+	descending: boolean
+	skip: number
+	take: number
+	count: (value: boolean) => Promise<number>
+	fetch: (value: boolean, offset: number, size: number) => Promise<Row[]>
+}
+
+export type BooleanPage<Row> = { items: Row[]; total: number }
 
 export type CodedError = {
 	code?: string
@@ -101,12 +117,45 @@ export type ResumeNaming = { title: string; versionName: string | null }
 
 export type WithDownloadFileName<T> = T & { downloadFileName: string }
 
-export type ResumeWithMedia = WithDownloadFileName<
-	Prisma.ResumeGetPayload<{ include: { media: true } }>
+// A users row as the Prisma 8 client returns it, without its relations.
+export type UserRow = Omit<Models.public_User, 'assignedContacts' | 'medias' | 'sessions'>
+
+export type MediaRecord = Omit<
+	Models.public_Media,
+	| 'about'
+	| 'education'
+	| 'experiences'
+	| 'homes'
+	| 'projectGalleries'
+	| 'projectsHero'
+	| 'projectsThumbnail'
+	| 'resume'
+	| 'services'
+	| 'skills'
+	| 'uploadedBy'
 >
 
+export type ApiMetricInput = Omit<Models.public_ApiMetric, 'id' | 'createdAt'>
+
+export type UserCountFilter =
+	| Pick<Models.public_User, 'role'>
+	| Pick<Models.public_User, 'status'>
+	| Pick<Models.public_User, 'role' | 'status'>
+
+export type UserUpdateData = Partial<
+	Pick<Models.public_User, 'displayName' | 'firstName' | 'lastName' | 'role' | 'status'>
+>
+
+export type WithGalleryCount = { gallery: number }
+
+export type WithMediaRelation = { media: unknown }
+
+export type ResumeRecord = Omit<Models.public_Resume, 'media'>
+
+export type ResumeWithMedia = WithDownloadFileName<ResumeRecord & { media: MediaRecord }>
+
 export type LatestResume = WithDownloadFileName<
-	Prisma.ResumeGetPayload<{ include: { media: { select: { size: true; mimeType: true } } } }>
+	ResumeRecord & { media: Pick<MediaRecord, 'size' | 'mimeType'> }
 > & { hasFile: boolean }
 
 export type StoredObject = { contentType?: string; size?: number }
@@ -127,7 +176,21 @@ export type StorageService = {
 
 export type AllowedUpload = { extensions: string[]; type: MediaType }
 
-export type AuditLogEntry = AuditLog & { actorEmail: string | null }
+export type AuditLogEntry = {
+	id: string
+	action: AuditAction
+	entity: string
+	entityId: string
+	oldData: JsonValue | null
+	newData: JsonValue | null
+	actor: string
+	actorId: string | null
+	ipAddress: string | null
+	userAgent: string | null
+	requestId: string | null
+	createdAt: Date
+	actorEmail: string | null
+}
 
 export type AuditLogParams = {
 	action: AuditAction
@@ -207,11 +270,18 @@ export type AclDecision = 'allow' | 'block'
 export type AclRequest = { ip: string; userAgent: string; path: string }
 
 export type AclRuleInput = Pick<
-	AclRule,
-	'type' | 'value' | 'action' | 'pathPattern' | 'priority' | 'exceptIps'
->
+	Models.public_AclRule,
+	'type' | 'value' | 'action' | 'pathPattern' | 'priority'
+> & { exceptIps: string[] }
 
 export type AclStoredRule = AclRuleInput & { id: string }
+
+// A stored rule as the Prisma 8 client returns it: its list column is nullable and read only.
+export type AclRuleRow = Omit<AclStoredRule, 'exceptIps'> & {
+	exceptIps: readonly (string | null)[] | null
+	enabled: boolean
+	note: string | null
+}
 
 export type AclRuleDraft = AclRuleInput & { enabled: boolean }
 

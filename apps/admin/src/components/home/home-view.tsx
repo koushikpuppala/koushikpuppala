@@ -8,6 +8,7 @@ import { DTO_FIELDS } from 'types/api'
 import { pickFields } from 'lib/utils'
 import { asList } from 'lib/form-values'
 import { homeActions } from 'actions/home'
+import { HomePreview } from 'components/home/home-preview'
 import { EditorPanel } from 'components/cms/editor-panel'
 import { Field } from 'components/form/field'
 import { MediaField } from 'components/form/media-field'
@@ -69,8 +70,8 @@ export const HomeView = () => {
 	return (
 		<SingletonEditor
 			skeleton={<SingletonFormSkeleton layout='home' />}
-			title='Homepage Editorial Studio'
-			description='Authoritative display title, subtitles, separator, hero bio narrative, CTA routes, and featured skills.'
+			title='Home page'
+			description='The hero, featured skills and buttons on your home page.'
 			isDirty={editor.isDirty}
 			loading={editor.loading}
 			saving={editor.saving}
@@ -83,15 +84,24 @@ export const HomeView = () => {
 			isPublished={Boolean(content.isPublished)}
 			canPublish={Boolean(content.id)}
 			publishing={editor.publishing}
-			onTogglePublish={editor.togglePublish}>
-			<EditorPanel title='Hero'>
+			onTogglePublish={editor.togglePublish}
+			preview={<HomePreview content={content} />}
+			rail={
+				<EditorPanel title='Hero image'>
+					<MediaField
+						variant='large'
+						label='Profile image'
+						url={content.profileImageUrl}
+						alt='Hero profile'
+						buttonLabel='Choose image'
+						hint='Square, PNG or WebP'
+						onPick={() => setPickingImage(true)}
+					/>
+				</EditorPanel>
+			}>
+			<EditorPanel title='Hero' description='The first thing visitors see on the home page.'>
 				<div className='grid gap-6 sm:grid-cols-3'>
-					<Field
-						variant='editor'
-						id='home-title'
-						label='Hero Display Name / Title'
-						required
-						className='sm:col-span-2'>
+					<Field id='home-title' label='Hero title' required className='sm:col-span-2'>
 						<Input
 							id='home-title'
 							value={content.title}
@@ -100,7 +110,7 @@ export const HomeView = () => {
 							placeholder='e.g. KOUSHIK PUPPALA'
 						/>
 					</Field>
-					<Field variant='editor' id='home-separator' label='Status Separator'>
+					<Field id='home-separator' label='Separator'>
 						<Input
 							id='home-separator'
 							value={content.separator ?? '|'}
@@ -111,86 +121,68 @@ export const HomeView = () => {
 				</div>
 
 				<StringListField
-					label='Role Subtitles / Rotating Badges'
+					label='Role subtitles'
 					items={content.subtitles}
 					onChange={items => change('subtitles', items)}
-					placeholder='Add a new role subtitle…'
+					placeholder='Add a role…'
 				/>
 
-				<Field
-					variant='editor'
-					id='home-content'
-					label='Hero Main Bio / Systems Philosophy Content'>
+				<Field id='home-content' label='Bio'>
 					<Textarea
 						id='home-content'
 						value={content.content}
 						onChange={e => change('content', e.target.value)}
 						rows={4}
-						placeholder='Architecting resilient distributed platforms…'
+						placeholder='A short introduction under your name…'
 					/>
 				</Field>
 			</EditorPanel>
 
-			<div className='space-y-6'>
-				<EditorPanel title='Hero visual'>
-					<MediaField
-						variant='large'
-						label='Hero Profile Visual'
-						url={content.profileImageUrl}
-						alt='Hero Profile'
-						buttonLabel='Select from S3 Media Library'
-						hint='Square aspect ratio (PNG / WebP)'
-						onPick={() => setPickingImage(true)}
-					/>
-				</EditorPanel>
-
-				<EditorPanel title='Featured stack'>
-					<StringListField
-						variant='chips'
-						label='Featured Stack Badges'
-						items={content.featuredSkills}
-						onChange={items => change('featuredSkills', items)}
-						placeholder='Add featured skill (e.g. Next.js 16)…'
-					/>
-				</EditorPanel>
-			</div>
-
-			<EditorPanel title='Primary call to action'>
-				<Field id='home-cta-label' label='Label'>
-					<Input
-						id='home-cta-label'
-						value={content.ctaLabel}
-						onChange={e => change('ctaLabel', e.target.value)}
-						placeholder='Explore Selected Work'
-					/>
-				</Field>
-				<Field id='home-cta-url' label='Target URL / Route'>
-					<Input
-						id='home-cta-url'
-						value={content.ctaUrl}
-						onChange={e => change('ctaUrl', e.target.value)}
-						placeholder='#projects'
-					/>
-				</Field>
+			<EditorPanel title='Featured stack' description='Badges shown under the hero text.'>
+				<StringListField
+					variant='chips'
+					label='Featured skills'
+					items={content.featuredSkills}
+					onChange={items => change('featuredSkills', items)}
+					placeholder='Add a skill (e.g. Next.js)…'
+				/>
 			</EditorPanel>
 
-			<EditorPanel title='Secondary call to action'>
-				<Field id='home-secondary-cta-label' label='Label'>
-					<Input
-						id='home-secondary-cta-label'
-						value={content.secondaryCtaLabel ?? ''}
-						onChange={e => change('secondaryCtaLabel', e.target.value)}
-						placeholder='Get In Touch'
-					/>
-				</Field>
-				<Field id='home-secondary-cta-url' label='Target URL / Route'>
-					<Input
-						id='home-secondary-cta-url'
-						value={content.secondaryCtaUrl ?? ''}
-						onChange={e => change('secondaryCtaUrl', e.target.value)}
-						placeholder='#contact'
-					/>
-				</Field>
+			<EditorPanel title='Calls to action' description='The two buttons under the hero text.'>
+				<div className='grid gap-6 sm:grid-cols-2'>
+					<Field id='home-cta-label' label='Primary label'>
+						<Input
+							id='home-cta-label'
+							value={content.ctaLabel}
+							onChange={e => change('ctaLabel', e.target.value)}
+							placeholder='Explore Selected Work'
+						/>
+					</Field>
+					<Field id='home-cta-url' label='Primary link'>
+						<Input
+							id='home-cta-url'
+							value={content.ctaUrl}
+							onChange={e => change('ctaUrl', e.target.value)}
+							placeholder='#projects'
+						/>
+					</Field>
+					<Field id='home-secondary-cta-label' label='Secondary label'>
+						<Input
+							id='home-secondary-cta-label'
+							value={content.secondaryCtaLabel ?? ''}
+							onChange={e => change('secondaryCtaLabel', e.target.value)}
+							placeholder='Get In Touch'
+						/>
+					</Field>
+					<Field id='home-secondary-cta-url' label='Secondary link'>
+						<Input
+							id='home-secondary-cta-url'
+							value={content.secondaryCtaUrl ?? ''}
+							onChange={e => change('secondaryCtaUrl', e.target.value)}
+							placeholder='#contact'
+						/>
+					</Field>
+				</div>
 			</EditorPanel>
 
 			<MediaPickerModal

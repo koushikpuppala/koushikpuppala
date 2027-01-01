@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 import { useServerList } from 'lib/use-server-list'
 import { useToast } from 'lib/toast'
 import { itemLabel } from 'lib/item-label'
+import { useDeepLink } from 'lib/use-deep-link'
 
 export const useCollectionView = <R extends ListResult<unknown>, Row extends CollectionItem, P>({
 	list,
@@ -18,6 +19,7 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 	save,
 	remove,
 	togglePublish,
+	fetchOne,
 }: CollectionViewOptions<R, Row, P>): CollectionViewState<Row, P> => {
 	const { items, total, loading, error, reload } = useServerList(list, listOptions)
 	const { notify } = useToast()
@@ -30,6 +32,18 @@ export const useCollectionView = <R extends ListResult<unknown>, Row extends Col
 		setRecord(row)
 		setOpen(true)
 	}
+
+	// Only views whose form is a dialog opt in with `fetchOne`; the others edit on their own page.
+	useDeepLink({
+		enabled: Boolean(fetchOne),
+		onNew: () => openDialog(null),
+		onEdit: async id => {
+			const res = await fetchOne?.(id)
+
+			if (res?.data) openDialog(toRow(res.data))
+			else notify('error', res?.error ?? 'That record could not be loaded.')
+		},
+	})
 
 	const onSave = async (data: P) => {
 		const res = await save(record?.id, data)

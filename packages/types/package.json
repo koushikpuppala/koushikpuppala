@@ -21,15 +21,15 @@
 		"lint": "biome lint"
 	},
 	"devDependencies": {
-		"@nestjs/common": "~12.6.3",
+		"@nestjs/common": "~12.8.0",
 		"@repo/config": "workspace:*",
 		"@repo/prisma": "workspace:*",
-		"@tanstack/react-table": "~9.3.1",
-		"@types/node": "~26.6.11",
-		"@types/react": "~19.3.3",
-		"firebase-admin": "~14.5.1",
-		"next": "~16.4.6",
+		"@tanstack/react-table": "~9.3.8",
+		"@types/node": "~26.6.12",
+		"@types/react": "~19.3.4",
+		"firebase-admin": "~14.7.0",
+		"next": "~16.5.3",
 		"schema-dts": "~2.1.0",
-		"typescript": "7.0.2"
+		"typescript": "7.1.2"
 	}
 }

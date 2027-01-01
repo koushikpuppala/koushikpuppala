@@ -44,7 +44,7 @@ export const KeywordsCard = ({ form, setField }: MetadataFieldsProps) => {
 				{form.keywords.map(keyword => (
 					<span
 						key={keyword}
-						className='border-border bg-background text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium'>
+						className='border-border bg-background text-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium'>
 						{keyword}
 						<button
 							type='button'

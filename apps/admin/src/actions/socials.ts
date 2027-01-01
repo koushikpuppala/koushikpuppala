@@ -19,6 +19,8 @@ export const socialsActions = {
 			: adminFetch<Social>(BASE, { method: 'POST', body })
 	},
 
+	get: (id: string) => adminFetch<Social>(`${BASE}/${id}`),
+
 	remove: (id: string) => adminFetch(`${BASE}/${id}`, { method: 'DELETE' }),
 
 	setVisible: (id: string, isVisible: boolean) =>

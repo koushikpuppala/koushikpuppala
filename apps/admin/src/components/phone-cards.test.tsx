@@ -60,7 +60,9 @@ describe('phone cards', () => {
 		expect(screen.queryByRole('table')).not.toBeInTheDocument()
 		expect(within(card).getByText('INACTIVE')).toBeInTheDocument()
 		expect(within(card).getByText('EDITOR')).toBeInTheDocument()
-		expect(within(card).getByRole('button', { name: /^Edit grace@example\.test/ })).toBeVisible()
+		expect(
+			within(card).getByRole('button', { name: 'Actions for grace@example.test' }),
+		).toBeVisible()
 	})
 
 	it('shows each access rule as a card with its value, state, action and match type', async () => {

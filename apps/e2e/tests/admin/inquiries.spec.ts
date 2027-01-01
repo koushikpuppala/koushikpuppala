@@ -1,26 +1,24 @@
 import { expect, test } from '@playwright/test'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db, found } from '../../fixtures/db'
 import { signIn } from '../../fixtures/admin'
 
 const SENDER = 'Inbox Flow Sender'
 
 test.describe('inquiries', () => {
 	test.beforeEach(async ({ page }) => {
-		await prisma.contact.deleteMany({ where: { name: SENDER } })
-		await prisma.contact.create({
-			data: {
-				name: SENDER,
-				email: 'inbox@e2e.test',
-				subject: 'Inbox flow',
-				message: 'Hello from the inbox flow test.',
-			},
+		await db().Contact.where({ name: SENDER }).deleteAll()
+		await db().Contact.create({
+			name: SENDER,
+			email: 'inbox@e2e.test',
+			subject: 'Inbox flow',
+			message: 'Hello from the inbox flow test.',
 		})
 		await signIn(page)
 	})
 
 	test.afterAll(async () => {
-		await prisma.contact.deleteMany({ where: { name: SENDER } })
-		await prisma.$disconnect()
+		await db().Contact.where({ name: SENDER }).deleteAll()
+		await closeDb()
 	})
 
 	test('opening a message keeps it unread, and its status changes from the reading panel', async ({
@@ -31,14 +29,12 @@ test.describe('inquiries', () => {
 
 		const panel = page.getByRole('dialog', { name: 'Inquiry' })
 		await expect(panel).toContainText('Hello from the inbox flow test.')
-		expect((await prisma.contact.findFirstOrThrow({ where: { name: SENDER } })).status).toBe(
-			'UNREAD',
-		)
+		expect(found(await db().Contact.where({ name: SENDER }).first()).status).toBe('UNREAD')
 
 		await panel.getByRole('button', { name: 'Resolve' }).click()
 		await expect(panel.getByRole('button', { name: 'Reopen' })).toBeVisible()
 		await expect
-			.poll(async () => (await prisma.contact.findFirstOrThrow({ where: { name: SENDER } })).status)
+			.poll(async () => found(await db().Contact.where({ name: SENDER }).first()).status)
 			.toBe('RESOLVED')
 	})
 

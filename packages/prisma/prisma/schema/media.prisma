@@ -45,9 +45,9 @@ model Media {
 }
 
 enum MediaType {
-  IMAGE    @map("image")
-  VIDEO    @map("video")
-  AUDIO    @map("audio")
-  DOCUMENT @map("document")
-  OTHER    @map("other")
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  OTHER
 }

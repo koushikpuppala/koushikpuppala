@@ -50,7 +50,7 @@ model Project {
 }
 
 enum ProjectStatus {
-  COMPLETED   @map("completed")
-  IN_PROGRESS @map("in_progress")
-  ARCHIVED    @map("archived")
+  COMPLETED
+  IN_PROGRESS
+  ARCHIVED
 }

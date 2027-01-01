@@ -1,7 +1,8 @@
 {
 	"extends": "@repo/config/tsconfig.next",
 	"compilerOptions": {
-		"outDir": "dist"
+		"outDir": "dist",
+		"types": ["node"]
 	},
 	"include": ["src"],
 	"exclude": ["node_modules", "dist", "src/designs"]

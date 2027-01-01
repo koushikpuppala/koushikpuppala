@@ -18,6 +18,8 @@ afterEach(() => {
 })
 afterAll(() => server.close())
 
+Element.prototype.scrollIntoView ??= () => undefined
+
 globalThis.ResizeObserver ??= class {
 	observe() {}
 	unobserve() {}

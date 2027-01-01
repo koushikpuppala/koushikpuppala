@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import type {
 	CollectionColumn,
 	ListQueryOptions,
@@ -25,6 +26,7 @@ export const ServicesView = () => {
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isPublished) }),
 		save: servicesActions.save,
+		fetchOne: servicesActions.get,
 		remove: servicesActions.remove,
 		togglePublish: row => servicesActions.togglePublish(row.id),
 	})
@@ -37,7 +39,7 @@ export const ServicesView = () => {
 			header: 'Service / Offering',
 			render: svc => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-md border'>
 						<Wrench className='text-signal-ink size-4' />
 					</div>
 					<div>
@@ -62,6 +64,7 @@ export const ServicesView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('services', item.id)}
 				title='Services & Engineering Competencies'
 				description='Manage service offerings, advisory specialties, and architectural consulting capabilities.'
 				columns={columns}

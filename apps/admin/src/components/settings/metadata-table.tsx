@@ -70,7 +70,7 @@ export const MetadataTable = ({ items, loading, total, onLoad }: MetadataTablePr
 								variant='ghost'
 								size='sm'
 								onClick={() => onLoad(row.original.key)}
-								className='text-signal-ink hover:bg-foreground/5 h-auto rounded-lg px-2 py-1 text-sm font-medium'>
+								className='text-signal-ink hover:bg-foreground/5 h-auto rounded-md px-2 py-1 text-sm font-medium'>
 								<Pencil className='mr-1 size-3.5' />
 								Load in Form
 							</Button>

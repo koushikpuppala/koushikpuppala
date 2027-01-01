@@ -1,5 +1,7 @@
-import { DatabaseService } from 'database'
-import { Prisma, type Resume } from '@repo/prisma'
+import { OrmService } from 'database'
+import { or } from '@repo/prisma'
+import { asJson } from 'common/utils/json.util'
+import { containsPattern } from 'common/utils/like.util'
 import type { PaginatedList, ResumeDownload } from 'types/api'
 import type {
 	DeletedRecord,
@@ -8,6 +10,7 @@ import type {
 	ResumeWithMedia,
 	StorageService,
 	WithDownloadFileName,
+	WithMediaRelation,
 } from 'types/server'
 import { STORAGE_SERVICE } from 'common/storage/storage.token'
 import { BaseService } from 'common/services/base-cms.service'
@@ -22,10 +25,17 @@ import { DOWNLOAD_LINK_SECONDS, RESUME_MAX_BYTES, RESUME_MIME_TYPE } from './res
 
 const ENTITY = 'Resume'
 
-const LIVE_RESUME = {
-	where: { isPublished: true, deletedAt: null },
-	orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
-} satisfies Prisma.ResumeFindFirstArgs
+const NOT_FOUND = 'Resume record not found'
+
+// The media column is required, so a missing relation would be a broken row; the client still types
+// an included relation as nullable.
+const withMedia = <T extends WithMediaRelation>(row: T) => {
+	const { media } = row
+
+	if (!media) throw new NotFoundException('The resume file is not available')
+
+	return { ...row, media }
+}
 
 const withFileName = <T extends ResumeNaming>(resume: T): WithDownloadFileName<T> => ({
 	...resume,
@@ -35,7 +45,7 @@ const withFileName = <T extends ResumeNaming>(resume: T): WithDownloadFileName<T
 @Injectable()
 export class ResumeService extends BaseService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly audit: CmsAuditService,
 		private readonly media: MediaService,
 		private readonly logger: LoggerService,
@@ -44,21 +54,32 @@ export class ResumeService extends BaseService {
 		super()
 	}
 
+	private get resumes() {
+		return this.orm.db.orm.public.Resume
+	}
+
+	private get live() {
+		return this.resumes
+			.where({ isPublished: true, deletedAt: null })
+			.orderBy([r => r.sortOrder.asc(), r => r.createdAt.desc()])
+	}
+
 	async getLatest(): Promise<LatestResume> {
-		const resume = await this.prisma.resume.findFirst({
-			...LIVE_RESUME,
-			include: { media: { select: { size: true, mimeType: true } } },
-		})
+		const resume = await this.live
+			.include('media', media => media.select('size', 'mimeType'))
+			.first()
 
 		if (!resume) throw new NotFoundException('No active resume published')
 
-		return { ...withFileName(resume), hasFile: true }
+		return { ...withFileName(withMedia(resume)), hasFile: true }
 	}
 
 	async download(): Promise<ResumeDownload> {
-		const resume = await this.prisma.resume.findFirst({ ...LIVE_RESUME, include: { media: true } })
+		const found = await this.live.include('media').first()
 
-		if (!resume) throw new NotFoundException('No active resume available for download')
+		if (!found) throw new NotFoundException('No active resume available for download')
+
+		const resume = withMedia(found)
 
 		const fileName = resumeFileName(resume.title, resume.versionName)
 
@@ -80,69 +101,63 @@ export class ResumeService extends BaseService {
 			throw new NotFoundException('The resume file is not available')
 		}
 
-		await this.prisma.resume.update({
-			where: { id: resume.id },
-			data: { downloads: { increment: 1 } },
-		})
+		await this.resumes
+			.where({ id: resume.id })
+			.updateFirst((row, { fns }) => ({ downloads: fns.add(row.downloads, 1) }))
 
 		return { url, fileName }
 	}
 
 	async adminFindAll(query: QueryResumeDto): Promise<PaginatedList<ResumeWithMedia>> {
 		const { page, limit, take, skip } = this.getPagination(query.page, query.limit)
-		const where: Prisma.ResumeWhereInput = { deletedAt: null }
+		const { isPublished } = query
+		const search = query.search ? containsPattern(query.search) : undefined
 
-		if (query.search)
-			where.OR = [
-				{ title: { contains: query.search, mode: 'insensitive' } },
-				{ versionName: { contains: query.search, mode: 'insensitive' } },
-			]
+		const matching = this.resumes
+			.where({ deletedAt: null })
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(r => or(r.title.ilike(search), r.versionName.ilike(search))),
+			)
+			.with(q => isPublished !== undefined && q.where({ isPublished }))
 
-		if (query.isPublished !== undefined) where.isPublished = query.isPublished
-
-		const [items, total] = await Promise.all([
-			this.prisma.resume.findMany({
-				where,
-				skip,
-				take,
-				orderBy: LIVE_RESUME.orderBy,
-				include: { media: true },
-			}),
-			this.prisma.resume.count({ where }),
+		const [items, { total }] = await Promise.all([
+			matching
+				.include('media')
+				.orderBy([r => r.sortOrder.asc(), r => r.createdAt.desc()])
+				.offset(skip)
+				.limit(take)
+				.all(),
+			matching.aggregate(a => ({ total: a.count() })),
 		])
 
 		return {
-			items: items.map(withFileName),
+			items: items.map(row => withFileName(withMedia(row))),
 			pagination: this.getPaginationMeta(page, limit, total),
 		}
 	}
 
 	async findOne(id: string): Promise<ResumeWithMedia> {
-		const resume = await this.prisma.resume.findFirst({
-			where: { id, deletedAt: null },
-			include: { media: true },
-		})
+		const resume = await this.resumes.where({ id, deletedAt: null }).include('media').first()
 
-		return withFileName(this.ensureExists(resume, 'Resume record not found'))
+		return withFileName(withMedia(this.ensureExists(resume, NOT_FOUND)))
 	}
 
 	async create(dto: CreateResumeDto, actor = 'admin'): Promise<ResumeWithMedia> {
 		const media = await this.assertResumeMedia(dto.mediaId)
 
-		const resume = await this.prisma.resume.create({
-			data: {
-				...dto,
-				...this.jsonFields(dto),
-				competencies: dto.competencies ?? [],
-				fileSize: dto.fileSize ?? media.size,
-				fileType: dto.fileType ?? media.mimeType,
-				sortOrder: dto.sortOrder ?? 0,
-				...publishFields(dto.isPublished ?? false),
-			},
-			include: { media: true },
+		const resume = await this.resumes.include('media').create({
+			...dto,
+			...this.jsonFields(dto),
+			competencies: dto.competencies ?? [],
+			fileSize: dto.fileSize ?? media.size,
+			fileType: dto.fileType ?? media.mimeType,
+			sortOrder: dto.sortOrder ?? 0,
+			...publishFields(dto.isPublished ?? false),
 		})
 
-		return withFileName(await this.audit.created(ENTITY, actor, resume))
+		return withFileName(withMedia(await this.audit.created(ENTITY, actor, resume)))
 	}
 
 	async update(id: string, dto: UpdateResumeDto, actor = 'admin'): Promise<ResumeWithMedia> {
@@ -150,42 +165,48 @@ export class ResumeService extends BaseService {
 
 		if (dto.mediaId) await this.assertResumeMedia(dto.mediaId)
 
-		const resume = await this.prisma.resume.update({
-			where: { id },
-			data: {
+		const resume = await this.resumes
+			.where({ id })
+			.include('media')
+			.updateFirst({
 				...dto,
 				...this.jsonFields(dto),
 				...publishUpdate(dto.isPublished, existing.publishedAt),
-			},
-			include: { media: true },
-		})
+			})
 
-		const saved = await this.audit.updated(ENTITY, actor, existing, resume)
+		const saved = await this.audit.updated(
+			ENTITY,
+			actor,
+			existing,
+			this.ensureExists(resume, NOT_FOUND),
+		)
 
 		if (dto.mediaId && dto.mediaId !== existing.mediaId)
 			await this.removeReplacedMedia(existing.mediaId, actor)
 
-		return withFileName(saved)
+		return withFileName(withMedia(saved))
 	}
 
-	async togglePublish(id: string, actor = 'admin'): Promise<Resume> {
+	async togglePublish(id: string, actor = 'admin') {
 		const existing = await this.findOne(id)
 
-		return this.audit.togglePublish(ENTITY, actor, existing, data =>
-			this.prisma.resume.update({ where: { id }, data }),
-		)
+		return this.audit.togglePublish(ENTITY, actor, existing, data => this.write(id, data))
 	}
 
 	async remove(id: string, actor = 'admin'): Promise<DeletedRecord> {
 		const existing = await this.findOne(id)
 
 		return this.audit.softDeleted(ENTITY, actor, existing, () =>
-			this.prisma.resume.update({ where: { id }, data: { deletedAt: new Date() } }),
+			this.write(id, { deletedAt: new Date() }),
 		)
 	}
 
+	private async write(id: string, data: Parameters<typeof this.resumes.updateFirst>[0]) {
+		return this.ensureExists(await this.resumes.where({ id }).updateFirst(data), NOT_FOUND)
+	}
+
 	private async assertResumeMedia(mediaId: string) {
-		const media = await this.prisma.media.findUnique({ where: { id: mediaId } })
+		const media = await this.orm.db.orm.public.Media.whereUnique({ id: mediaId }).first()
 
 		if (!media) throw new NotFoundException('Specified Media document does not exist')
 
@@ -215,8 +236,8 @@ export class ResumeService extends BaseService {
 
 	private jsonFields(dto: UpdateResumeDto) {
 		return {
-			highlights: dto.highlights as Prisma.InputJsonValue | undefined,
-			stats: dto.stats as Prisma.InputJsonValue | undefined,
+			highlights: asJson(dto.highlights),
+			stats: asJson(dto.stats),
 		}
 	}
 }

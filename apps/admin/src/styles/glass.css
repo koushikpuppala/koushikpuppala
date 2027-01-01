@@ -1,0 +1,75 @@
+/* Optional glass mode: the `glass` class on <html> (set by the top bar switch) turns the floating and
+   fixed surfaces translucent. Cards, tables and fields stay solid so text and data stay easy to read. */
+.glass {
+	--glass-blur: 24px;
+	--glass-blur-raised: 32px;
+	--glass-bg: rgba(255, 255, 255, 0.72);
+	--glass-raised: rgba(255, 255, 255, 0.86);
+	--glass-highlight: rgba(255, 255, 255, 0.9);
+	--glow-warm: rgba(225, 29, 72, 0.1);
+	--glow-lift: rgba(30, 58, 138, 0.1);
+}
+
+.glass.dark {
+	--glass-bg: rgba(15, 21, 38, 0.62);
+	--glass-raised: rgba(21, 28, 51, 0.8);
+	--glass-highlight: rgba(255, 255, 255, 0.1);
+	--glow-warm: rgba(255, 51, 102, 0.16);
+	--glow-lift: rgba(37, 99, 235, 0.18);
+}
+
+/* A soft red light at the top left and a navy lift at the bottom, fixed to the viewport so the blur has
+   something behind it while the page scrolls. */
+.glass body {
+	background-image:
+		radial-gradient(60rem 42rem at 6% -8%, var(--glow-warm), transparent 70%),
+		radial-gradient(70rem 30rem at 60% 118%, var(--glow-lift), transparent 70%);
+	background-attachment: fixed;
+}
+
+.glass [data-glass] {
+	background-color: var(--glass-bg);
+	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+	-webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+	backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+}
+
+/* Menus, dropdown panels, dialogs and toasts sit above everything, so they are brighter and blurrier. */
+.glass [data-glass='raised'],
+.glass [role='listbox'],
+.glass [role='menu'],
+.glass [data-slot='popover-panel'] {
+	background-color: var(--glass-raised);
+	background-image: linear-gradient(to bottom, var(--glass-highlight), transparent 1px);
+	-webkit-backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+	backdrop-filter: blur(var(--glass-blur-raised)) saturate(1.4);
+}
+
+/* Solid panes for people who ask for less transparency, and for browsers without backdrop blur. */
+@media (prefers-reduced-transparency: reduce) {
+	.glass [data-glass],
+	.glass [data-glass='raised'],
+	.glass [role='listbox'],
+	.glass [role='menu'],
+	.glass [data-slot='popover-panel'] {
+		background-color: var(--surface);
+		background-image: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+
+	.glass body {
+		background-image: none;
+	}
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+	.glass [data-glass],
+	.glass [data-glass='raised'],
+	.glass [role='listbox'],
+	.glass [role='menu'],
+	.glass [data-slot='popover-panel'] {
+		background-color: var(--surface);
+		background-image: none;
+	}
+}
