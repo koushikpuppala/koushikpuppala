@@ -1,4 +1,4 @@
-import type { User } from '@repo/prisma'
+import type { UserRow } from 'types/server'
 import type { AuthenticatedUser } from 'types/auth'
 import type { OrmService } from 'database'
 import type { LoggerService } from 'common/logger/logger.service'
@@ -25,7 +25,7 @@ const stored = {
 	displayName: 'Ada',
 	role: UserRole.EDITOR,
 	status: UserStatus.ACTIVE,
-} as User
+} as UserRow
 
 const uniqueViolation = Object.assign(new Error('Unique constraint failed'), { code: 'P2002' })
 const sqlUniqueViolation = Object.assign(new Error('duplicate key'), {

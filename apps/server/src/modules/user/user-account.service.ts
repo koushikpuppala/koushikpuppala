@@ -1,6 +1,5 @@
-import type { User } from '@repo/prisma'
 import type { AuthenticatedUser } from 'types/auth'
-import type { CodedError, RequestMeta } from 'types/server'
+import type { CodedError, RequestMeta, UserRow } from 'types/server'
 
 import { OrmService } from 'database'
 import { sqlStateOf } from 'database/sql-error'
@@ -25,7 +24,7 @@ export class UserAccountService {
 		return this.orm.db.orm.public.User
 	}
 
-	findByFirebaseUid(firebaseUid: string, meta?: RequestMeta): Promise<User | null> {
+	findByFirebaseUid(firebaseUid: string, meta?: RequestMeta): Promise<UserRow | null> {
 		return this.logger.timed(
 			'User lookup',
 			UserAccountService.name,
@@ -59,19 +58,19 @@ export class UserAccountService {
 
 	// The row was read a moment ago, so a missing one means it was deleted in between. Prisma 7 raised
 	// its not found error here, which the API answered with 404.
-	private ensureFound(user: User | null): User {
+	private ensureFound(user: UserRow | null): UserRow {
 		if (!user) throw new NotFoundException('Requested record was not found.')
 
 		return user
 	}
 
 	// Same status and sentence as FirebaseAuthGuard, so the admin shows one message for both.
-	private assertActive(user: User): void {
+	private assertActive(user: UserRow): void {
 		if (user.status !== UserStatus.ACTIVE)
 			throw new UnauthorizedException('Your account is inactive.')
 	}
 
-	private async createFromFirebase(user: AuthenticatedUser, meta?: RequestMeta): Promise<User> {
+	private async createFromFirebase(user: AuthenticatedUser, meta?: RequestMeta): Promise<UserRow> {
 		const fields = { ...requestFields(meta), firebaseUid: user.firebaseUid }
 		const { firstName, lastName } = splitName(user.displayName)
 
@@ -116,10 +115,10 @@ export class UserAccountService {
 	}
 
 	private updateFromFirebase(
-		existing: User,
+		existing: UserRow,
 		user: AuthenticatedUser,
 		meta?: RequestMeta,
-	): Promise<User> {
+	): Promise<UserRow> {
 		const displayName = user.displayName?.trim()
 		const name = displayName ? splitName(displayName) : undefined
 

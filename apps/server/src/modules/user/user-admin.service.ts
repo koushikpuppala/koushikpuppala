@@ -1,6 +1,11 @@
-import type { User } from '@repo/prisma'
 import type { ApiResponse, PaginatedList, UserListCounts, UserRecord } from 'types/api'
-import type { CodedError, RequestMeta, UserCountFilter, UserUpdateData } from 'types/server'
+import type {
+	CodedError,
+	RequestMeta,
+	UserCountFilter,
+	UserRow,
+	UserUpdateData,
+} from 'types/server'
 import type { UpdateRequest } from 'firebase-admin/auth'
 
 import { OrmService } from 'database'
@@ -203,7 +208,7 @@ export class UserAdminService {
 		return successResponse(toUserRecord(updatedUser), 'User updated successfully.')
 	}
 
-	async adminDelete(id: string, actorId?: string): Promise<User> {
+	async adminDelete(id: string, actorId?: string): Promise<UserRow> {
 		if (actorId && id === actorId)
 			throw new BadRequestException('Administrators cannot delete their own account')
 
@@ -239,7 +244,7 @@ export class UserAdminService {
 	}
 
 	private async assertRoleChangeAllowed(
-		user: User,
+		user: UserRow,
 		dto: AdminUpdateUserDto,
 		actorId?: string,
 	): Promise<void> {
@@ -279,11 +284,11 @@ export class UserAdminService {
 		}
 	}
 
-	private async findByIdOrThrow(id: string): Promise<User> {
+	private async findByIdOrThrow(id: string): Promise<UserRow> {
 		return this.ensureFound(await this.users.where({ id }).first())
 	}
 
-	private ensureFound(user: User | null): User {
+	private ensureFound(user: UserRow | null): UserRow {
 		if (!user) throw new NotFoundException('User not found')
 
 		return user

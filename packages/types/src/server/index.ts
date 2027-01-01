@@ -1,13 +1,6 @@
 import type { Type } from '@nestjs/common'
 import type { DecodedIdToken } from 'firebase-admin/auth'
-import type {
-	AclRule,
-	AclRuleAction,
-	AclRuleType,
-	AuditAction,
-	MediaType,
-	Models,
-} from '@repo/prisma'
+import type { AclRuleAction, AclRuleType, AuditAction, MediaType, Models } from '@repo/prisma'
 
 export type RequestContextData = {
 	userId?: string
@@ -123,6 +116,9 @@ export type SignedDownload = { fileName: string; contentType?: string }
 export type ResumeNaming = { title: string; versionName: string | null }
 
 export type WithDownloadFileName<T> = T & { downloadFileName: string }
+
+// A users row as the Prisma 8 client returns it, without its relations.
+export type UserRow = Omit<Models.public_User, 'assignedContacts' | 'medias' | 'sessions'>
 
 export type MediaRecord = Omit<
 	Models.public_Media,
@@ -274,9 +270,9 @@ export type AclDecision = 'allow' | 'block'
 export type AclRequest = { ip: string; userAgent: string; path: string }
 
 export type AclRuleInput = Pick<
-	AclRule,
-	'type' | 'value' | 'action' | 'pathPattern' | 'priority' | 'exceptIps'
->
+	Models.public_AclRule,
+	'type' | 'value' | 'action' | 'pathPattern' | 'priority'
+> & { exceptIps: string[] }
 
 export type AclStoredRule = AclRuleInput & { id: string }
 

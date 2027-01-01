@@ -1,10 +1,9 @@
-import type { User } from '@repo/prisma'
 import type { DecodedIdToken } from 'firebase-admin/auth'
 
 import { AuthProvider } from '@repo/prisma'
 import type { UserRecord } from 'types/api'
 import type { AuthenticatedUser } from 'types/auth'
-import type { NameParts } from 'types/server'
+import type { NameParts, UserRow } from 'types/server'
 
 export const splitName = (name?: string): NameParts => {
 	if (!name) return { firstName: '', lastName: '' }
@@ -14,7 +13,7 @@ export const splitName = (name?: string): NameParts => {
 	return { firstName: parts[0] ?? '', lastName: parts.slice(1).join(' ') }
 }
 
-export const toUserRecord = (user: User): UserRecord => ({
+export const toUserRecord = (user: UserRow): UserRecord => ({
 	id: user.id,
 	email: user.email,
 	name: user.displayName,
@@ -23,7 +22,7 @@ export const toUserRecord = (user: User): UserRecord => ({
 	createdAt: user.createdAt,
 })
 
-export const toAuthenticatedUser = (user: User): AuthenticatedUser => ({
+export const toAuthenticatedUser = (user: UserRow): AuthenticatedUser => ({
 	id: user.id,
 	role: user.role,
 	email: user.email,

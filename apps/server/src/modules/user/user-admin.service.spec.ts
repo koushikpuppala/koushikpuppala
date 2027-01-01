@@ -1,4 +1,4 @@
-import type { User } from '@repo/prisma'
+import type { UserRow } from 'types/server'
 import type { OrmService } from 'database'
 import type { LoggerService } from 'common/logger/logger.service'
 import type { FirebaseService } from 'firebase/firebase.service'
@@ -15,7 +15,7 @@ const admin = {
 	email: 'admin@example.test',
 	role: UserRole.ADMIN,
 	status: UserStatus.ACTIVE,
-} as User
+} as UserRow
 
 describe('UserAdminService.adminUpdate', () => {
 	let users: { first: Mock; count: Mock; updateFirst: Mock; where: Mock }
@@ -27,7 +27,7 @@ describe('UserAdminService.adminUpdate', () => {
 		const chain = {
 			first: vi.fn(async () => admin),
 			count: vi.fn(async () => 1),
-			updateFirst: vi.fn(async (data: Partial<User>) => ({ ...admin, ...data })),
+			updateFirst: vi.fn(async (data: Partial<UserRow>) => ({ ...admin, ...data })),
 			where: vi.fn(() => chain),
 			aggregate: vi.fn(async () => ({ count: await chain.count() })),
 		}
