@@ -44,6 +44,8 @@ export type BooleanPageOptions<Row> = {
 	fetch: (value: boolean, offset: number, size: number) => Promise<Row[]>
 }
 
+export type BooleanPage<Row> = { items: Row[]; total: number }
+
 export type CodedError = {
 	code?: string
 	message?: string

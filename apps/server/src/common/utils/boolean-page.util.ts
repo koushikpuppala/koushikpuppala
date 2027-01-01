@@ -1,4 +1,4 @@
-import type { BooleanPageOptions } from 'types/server'
+import type { BooleanPage, BooleanPageOptions } from 'types/server'
 
 // The Prisma 8 client cannot sort by a boolean column. A list sorted by one is the rows of one value
 // followed by the rows of the other, so one page is cut from those two groups, each ordered by the
@@ -9,7 +9,7 @@ export const pageByBoolean = async <Row>({
 	take,
 	count,
 	fetch,
-}: BooleanPageOptions<Row>): Promise<{ items: Row[]; total: number }> => {
+}: BooleanPageOptions<Row>): Promise<BooleanPage<Row>> => {
 	const values = descending ? [true, false] : [false, true]
 	const counts = await Promise.all(values.map(count))
 	let before = 0

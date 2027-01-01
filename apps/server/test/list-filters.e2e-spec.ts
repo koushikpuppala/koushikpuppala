@@ -260,7 +260,29 @@ describe('admin list filters (e2e)', () => {
 					},
 				}),
 		],
-	])('pages %s sorted by publication state', async (path, make) => {
+		[
+			'services',
+			(index: number, isPublished: boolean) =>
+				t.prisma.service.create({
+					data: { title: `Service ${index}`, description: 'Body', features: [], isPublished },
+				}),
+		],
+		[
+			'skills',
+			(index: number, isPublished: boolean) =>
+				t.prisma.skill.create({
+					data: { name: `Skill ${index}`, category: 'Languages', isPublished },
+				}),
+		],
+		[
+			'skills',
+			(index: number, featured: boolean) =>
+				t.prisma.skill.create({
+					data: { name: `Skill ${index}`, category: 'Languages', featured },
+				}),
+			'featured',
+		],
+	])('pages %s sorted by a boolean column', async (path, make, column = 'isPublished') => {
 		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
 		const created = []
 
@@ -268,14 +290,14 @@ describe('admin list filters (e2e)', () => {
 
 		const idsWhere = (isPublished: boolean) =>
 			created
-				.filter(record => record.isPublished === isPublished)
+				.filter(record => (record as Record<string, unknown>)[column] === isPublished)
 				.map(record => record.id)
 				.sort()
 
 		const pageOf = async (sortOrder: string, page: number) => {
 			const res = await t
 				.http()
-				.get(`/api/v1/${path}?sortBy=isPublished&sortOrder=${sortOrder}&limit=2&page=${page}`)
+				.get(`/api/v1/${path}?sortBy=${column}&sortOrder=${sortOrder}&limit=2&page=${page}`)
 				.set(auth)
 				.expect(200)
 
