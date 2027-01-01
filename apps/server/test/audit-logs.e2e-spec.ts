@@ -1,4 +1,4 @@
-import { AuditAction, UserRole } from '@repo/prisma'
+import { AuditAction, UserRole, all } from '@repo/prisma'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { bootApp, createUser, resetState, type TestApp } from './helpers'
 
@@ -11,7 +11,7 @@ describe('Audit logs (e2e)', () => {
 		t = await bootApp()
 	})
 	afterAll(() => t.app.close())
-	beforeEach(() => resetState(t.prisma))
+	beforeEach(() => resetState(t.db))
 
 	const list = async (auth: Record<string, string>, search?: string) => {
 		const res = await t
@@ -25,7 +25,7 @@ describe('Audit logs (e2e)', () => {
 	}
 
 	it('names the actor of a content change by display name, with their email', async () => {
-		const { auth, user } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth, user } = await createUser(t.db, UserRole.ADMIN)
 
 		await t
 			.http()
@@ -42,7 +42,7 @@ describe('Audit logs (e2e)', () => {
 			})
 			.expect(201)
 
-		const stored = await t.prisma.auditLog.findFirst({ where: { entity: 'Project' } })
+		const stored = await t.db.AuditLog.where({ entity: 'Project' }).first()
 		expect(stored).toMatchObject({ actor: user.displayName, actorId: user.id })
 
 		const project = (await list(auth)).find(entry => entry.entity === 'Project')
@@ -50,9 +50,12 @@ describe('Audit logs (e2e)', () => {
 	})
 
 	it('shows older entries that saved only an email under the same name', async () => {
-		const { auth, user } = await createUser(t.prisma, UserRole.ADMIN)
-		await t.prisma.auditLog.create({
-			data: { action: AuditAction.UPDATE, entity: 'Contact', entityId: 'c1', actor: user.email },
+		const { auth, user } = await createUser(t.db, UserRole.ADMIN)
+		await t.db.AuditLog.create({
+			action: AuditAction.UPDATE,
+			entity: 'Contact',
+			entityId: 'c1',
+			actor: user.email,
 		})
 
 		const [entry] = await list(auth, 'Contact')
@@ -60,19 +63,17 @@ describe('Audit logs (e2e)', () => {
 	})
 
 	it('finds entries by the actor name, whichever way they were saved', async () => {
-		const { auth, user } = await createUser(t.prisma, UserRole.ADMIN)
-		await t.prisma.auditLog.createMany({
-			data: [
-				{ action: AuditAction.UPDATE, entity: 'Contact', entityId: 'c1', actor: user.email },
-				{
-					action: AuditAction.LOGIN,
-					entity: 'User',
-					entityId: user.id,
-					actor: 'x',
-					actorId: user.id,
-				},
-			],
-		})
+		const { auth, user } = await createUser(t.db, UserRole.ADMIN)
+		await t.db.AuditLog.createAll([
+			{ action: AuditAction.UPDATE, entity: 'Contact', entityId: 'c1', actor: user.email },
+			{
+				action: AuditAction.LOGIN,
+				entity: 'User',
+				entityId: user.id,
+				actor: 'x',
+				actorId: user.id,
+			},
+		])
 
 		const entries = await list(auth, user.displayName)
 		// The helper's own sign in is also an entry of this actor, so the two saved ones are among them.
@@ -80,42 +81,40 @@ describe('Audit logs (e2e)', () => {
 	})
 
 	it('filters by action, entity text and date range, orders by time and pages with a total', async () => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
-		await t.prisma.auditLog.deleteMany()
+		const { auth } = await createUser(t.db, UserRole.ADMIN)
+		await t.db.AuditLog.where(all()).deleteAll()
 
 		const base = { actor: 'System' }
-		await t.prisma.auditLog.createMany({
-			data: [
-				{
-					...base,
-					action: AuditAction.CREATE,
-					entity: 'Contact',
-					entityId: '1',
-					createdAt: new Date('2026-01-01T10:00:00Z'),
-				},
-				{
-					...base,
-					action: AuditAction.UPDATE,
-					entity: 'Contact',
-					entityId: '2',
-					createdAt: new Date('2026-01-02T10:00:00Z'),
-				},
-				{
-					...base,
-					action: AuditAction.UPDATE,
-					entity: 'Project',
-					entityId: '3',
-					createdAt: new Date('2026-01-03T10:00:00Z'),
-				},
-				{
-					...base,
-					action: AuditAction.DELETE,
-					entity: 'Project',
-					entityId: '4',
-					createdAt: new Date('2026-01-04T10:00:00Z'),
-				},
-			],
-		})
+		await t.db.AuditLog.createAll([
+			{
+				...base,
+				action: AuditAction.CREATE,
+				entity: 'Contact',
+				entityId: '1',
+				createdAt: new Date('2026-01-01T10:00:00Z'),
+			},
+			{
+				...base,
+				action: AuditAction.UPDATE,
+				entity: 'Contact',
+				entityId: '2',
+				createdAt: new Date('2026-01-02T10:00:00Z'),
+			},
+			{
+				...base,
+				action: AuditAction.UPDATE,
+				entity: 'Project',
+				entityId: '3',
+				createdAt: new Date('2026-01-03T10:00:00Z'),
+			},
+			{
+				...base,
+				action: AuditAction.DELETE,
+				entity: 'Project',
+				entityId: '4',
+				createdAt: new Date('2026-01-04T10:00:00Z'),
+			},
+		])
 
 		const fetch = async (query: Record<string, string>) => {
 			const res = await t.http().get('/api/v1/audit-logs').query(query).set(auth).expect(200)

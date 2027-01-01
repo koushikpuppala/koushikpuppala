@@ -1,6 +1,13 @@
 import { UserRole } from '@repo/prisma'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bootApp, createUser, isRevalidateRequest, resetState, type TestApp } from './helpers'
+import {
+	bootApp,
+	createUser,
+	isRevalidateRequest,
+	resetState,
+	type TestApp,
+	found,
+} from './helpers'
 
 const MB = 1024 * 1024
 
@@ -13,10 +20,10 @@ describe('resume (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
+		await resetState(t.db)
 		t.s3.delete.mockClear()
 		t.s3.getSignedUrl.mockClear()
-		auth = (await createUser(t.prisma, UserRole.EDITOR)).auth
+		auth = (await createUser(t.db, UserRole.EDITOR)).auth
 	})
 
 	let counter = 0
@@ -24,31 +31,31 @@ describe('resume (e2e)', () => {
 	const createMedia = (data: { mimeType?: string; size?: number; deletedAt?: Date } = {}) => {
 		counter += 1
 
-		return t.prisma.media.create({
-			data: {
-				fileName: `cv-${counter}.pdf`,
-				originalName: `cv-${counter}.pdf`,
-				size: data.size ?? 2048,
-				mimeType: data.mimeType ?? 'application/pdf',
-				extension: 'pdf',
-				bucket: 'test-bucket',
-				storageKey: `resume/cv-${counter}.pdf`,
-				deletedAt: data.deletedAt,
-			},
+		return t.db.Media.create({
+			fileName: `cv-${counter}.pdf`,
+			originalName: `cv-${counter}.pdf`,
+			size: data.size ?? 2048,
+			mimeType: data.mimeType ?? 'application/pdf',
+			extension: 'pdf',
+			bucket: 'test-bucket',
+			storageKey: `resume/cv-${counter}.pdf`,
+			deletedAt: data.deletedAt,
 		})
 	}
 
 	const publishResume = async (title = 'Koushik Puppala Resume', versionName = '2026.1') => {
 		const media = await createMedia()
 
-		return t.prisma.resume.create({
-			data: { title, versionName, mediaId: media.id, isPublished: true, publishedAt: new Date() },
-			include: { media: true },
+		return t.db.Resume.include('media').create({
+			title,
+			versionName,
+			mediaId: media.id,
+			isPublished: true,
+			publishedAt: new Date(),
 		})
 	}
 
-	const downloads = async (id: string) =>
-		(await t.prisma.resume.findUniqueOrThrow({ where: { id } })).downloads
+	const downloads = async (id: string) => found(await t.db.Resume.where({ id }).first()).downloads
 
 	describe('POST /api/v1/resume/download', () => {
 		it('returns a named attachment link and counts the download', async () => {
@@ -136,10 +143,8 @@ describe('resume (e2e)', () => {
 			.send({ mediaId: next.id })
 			.expect(200)
 
-		const old = await t.prisma.media.findUniqueOrThrow({ where: { id: resume.mediaId } })
-		expect((await t.prisma.resume.findUniqueOrThrow({ where: { id: resume.id } })).mediaId).toBe(
-			next.id,
-		)
+		const old = found(await t.db.Media.where({ id: resume.mediaId }).first())
+		expect(found(await t.db.Resume.where({ id: resume.id }).first()).mediaId).toBe(next.id)
 		expect(old.deletedAt).not.toBeNull()
 		expect(t.s3.delete).toHaveBeenCalledWith(old.storageKey)
 	})
@@ -156,9 +161,7 @@ describe('resume (e2e)', () => {
 			.send({ mediaId: next.id })
 			.expect(200)
 
-		expect((await t.prisma.resume.findUniqueOrThrow({ where: { id: resume.id } })).mediaId).toBe(
-			next.id,
-		)
+		expect(found(await t.db.Resume.where({ id: resume.id }).first()).mediaId).toBe(next.id)
 	})
 
 	it.each([

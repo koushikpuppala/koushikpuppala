@@ -9,36 +9,32 @@ describe('projects (e2e)', () => {
 		t = await bootApp()
 	})
 	afterAll(() => t.app.close())
-	beforeEach(() => resetState(t.prisma))
+	beforeEach(() => resetState(t.db))
 
 	const project = (slug: string, extra: Record<string, unknown> = {}) =>
-		t.prisma.project.create({
-			data: {
-				slug,
-				title: slug.toUpperCase(),
-				subtitle: 'Sub',
-				category: 'Product',
-				descriptions: [],
-				tags: [],
-				technologies: [],
-				...extra,
-			},
+		t.db.Project.create({
+			slug,
+			title: slug.toUpperCase(),
+			subtitle: 'Sub',
+			category: 'Product',
+			descriptions: [],
+			tags: [],
+			technologies: [],
+			...extra,
 		})
 
 	const media = (fileName: string, extra: Record<string, unknown> = {}) =>
-		t.prisma.media.create({
-			data: {
-				fileName,
-				originalName: fileName,
-				size: 1024,
-				mimeType: 'image/png',
-				extension: 'png',
-				bucket: 'test-bucket',
-				storageKey: `general/${fileName}`,
-				url: `https://cdn.test/general/${fileName}`,
-				type: 'IMAGE',
-				...extra,
-			},
+		t.db.Media.create({
+			fileName,
+			originalName: fileName,
+			size: 1024,
+			mimeType: 'image/png',
+			extension: 'png',
+			bucket: 'test-bucket',
+			storageKey: `general/${fileName}`,
+			url: `https://cdn.test/general/${fileName}`,
+			type: 'IMAGE',
+			...extra,
 		})
 
 	it('shows only visible gallery items with live media, in order, and only public media fields', async () => {
@@ -54,14 +50,12 @@ describe('projects (e2e)', () => {
 			heroImageId: first.id,
 		})
 
-		await t.prisma.projectGallery.createMany({
-			data: [
-				{ projectId: live.id, mediaId: second.id, sortOrder: 2 },
-				{ projectId: live.id, mediaId: first.id, sortOrder: 1 },
-				{ projectId: live.id, mediaId: hiddenItem.id, sortOrder: 0, isVisible: false },
-				{ projectId: live.id, mediaId: removed.id, sortOrder: 0 },
-			],
-		})
+		await t.db.ProjectGallery.createAll([
+			{ projectId: live.id, mediaId: second.id, sortOrder: 2 },
+			{ projectId: live.id, mediaId: first.id, sortOrder: 1 },
+			{ projectId: live.id, mediaId: hiddenItem.id, sortOrder: 0, isVisible: false },
+			{ projectId: live.id, mediaId: removed.id, sortOrder: 0 },
+		])
 
 		const res = await t.http().get('/api/v1/projects/published/live').expect(200)
 		const body = res.body.result
@@ -97,19 +91,17 @@ describe('projects (e2e)', () => {
 	})
 
 	it('counts gallery items and returns a trimmed thumbnail in the admin list', async () => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth } = await createUser(t.db, UserRole.ADMIN)
 		const thumbnail = await media('thumb.png')
 		const shot = await media('shot.png')
 		const other = await media('other.png')
 		const withGallery = await project('with-gallery', { thumbnailId: thumbnail.id })
 		const empty = await project('empty')
 
-		await t.prisma.projectGallery.createMany({
-			data: [
-				{ projectId: withGallery.id, mediaId: shot.id },
-				{ projectId: withGallery.id, mediaId: other.id },
-			],
-		})
+		await t.db.ProjectGallery.createAll([
+			{ projectId: withGallery.id, mediaId: shot.id },
+			{ projectId: withGallery.id, mediaId: other.id },
+		])
 
 		const res = await t.http().get('/api/v1/projects').set(auth).expect(200)
 		const byId = new Map<string, Record<string, unknown>>(
@@ -125,7 +117,7 @@ describe('projects (e2e)', () => {
 	})
 
 	it.each(['featured', 'isPublished'])('sorts the admin list by %s across pages', async column => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth } = await createUser(t.db, UserRole.ADMIN)
 		const rows = await Promise.all(
 			[true, false, true, false, true].map((flag, index) =>
 				project(`p-${index}`, { [column]: flag }),
@@ -165,7 +157,7 @@ describe('projects (e2e)', () => {
 	})
 
 	it('treats a percent sign in the search as a literal character', async () => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth } = await createUser(t.db, UserRole.ADMIN)
 		await project('half', { title: '100% done' })
 		await project('full', { title: '100 percent done' })
 
@@ -175,7 +167,7 @@ describe('projects (e2e)', () => {
 	})
 
 	it('keeps one gallery row per media when the same media is added twice', async () => {
-		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth } = await createUser(t.db, UserRole.ADMIN)
 		const p = await project('dup')
 		const m = await media('dup.png')
 
@@ -194,6 +186,9 @@ describe('projects (e2e)', () => {
 
 		expect(again.body.result.title).toBe('Two')
 		expect(again.body.result.media.id).toBe(m.id)
-		expect(await t.prisma.projectGallery.count({ where: { projectId: p.id } })).toBe(1)
+		expect(
+			(await t.db.ProjectGallery.where({ projectId: p.id }).aggregate(a => ({ count: a.count() })))
+				.count,
+		).toBe(1)
 	})
 })

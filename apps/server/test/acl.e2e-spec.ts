@@ -15,9 +15,9 @@ describe('ACL rules (e2e)', () => {
 	afterAll(() => t.app.close())
 
 	beforeEach(async () => {
-		await resetState(t.prisma)
+		await resetState(t.db)
 		await t.app.get(AclService).reload()
-		admin = await createUser(t.prisma, UserRole.ADMIN)
+		admin = await createUser(t.db, UserRole.ADMIN)
 	})
 
 	const createRule = (body: Record<string, unknown>) =>
@@ -28,7 +28,7 @@ describe('ACL rules (e2e)', () => {
 
 	describe('access', () => {
 		it('lets an admin manage rules and refuses everyone else', async () => {
-			const editor = await createUser(t.prisma, UserRole.EDITOR)
+			const editor = await createUser(t.db, UserRole.EDITOR)
 
 			await t.http().get(BASE).expect(401)
 			await t.http().get(BASE).set(editor.auth).expect(403)
@@ -146,7 +146,7 @@ describe('ACL rules (e2e)', () => {
 				.set('User-Agent', 'admin-browser/1.0')
 				.expect(409)
 
-			expect(await t.prisma.aclRule.count()).toBe(0)
+			expect((await t.db.AclRule.aggregate(a => ({ count: a.count() }))).count).toBe(0)
 		})
 
 		it('refuses an update or a delete that would lock the admin out', async () => {
@@ -180,10 +180,9 @@ describe('ACL rules (e2e)', () => {
 			await t.http().patch(`${BASE}/${id}`).set(admin.auth).send({ note: 'seen' }).expect(200)
 			await t.http().delete(`${BASE}/${id}`).set(admin.auth).expect(200)
 
-			const entries = await t.prisma.auditLog.findMany({
-				where: { entity: 'AclRule', entityId: id },
-				orderBy: { createdAt: 'asc' },
-			})
+			const entries = await t.db.AuditLog.where({ entity: 'AclRule', entityId: id })
+				.orderBy(log => log.createdAt.asc())
+				.all()
 
 			expect(entries.map(entry => entry.action)).toEqual([
 				AuditAction.CREATE,

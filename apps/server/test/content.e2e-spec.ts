@@ -1,6 +1,13 @@
 import { UserRole } from '@repo/prisma'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { bootApp, createUser, isRevalidateRequest, resetState, type TestApp } from './helpers'
+import {
+	bootApp,
+	createUser,
+	isRevalidateRequest,
+	resetState,
+	type TestApp,
+	found,
+} from './helpers'
 
 const project = (slug: string) => ({
 	slug,
@@ -21,8 +28,8 @@ describe('CMS content (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
-		auth = (await createUser(t.prisma, UserRole.EDITOR)).auth
+		await resetState(t.db)
+		auth = (await createUser(t.db, UserRole.EDITOR)).auth
 	})
 
 	it('publishes a project to the public API', async () => {
@@ -65,7 +72,7 @@ describe('CMS content (e2e)', () => {
 
 		await t.http().patch(`/api/v1/projects/${id}`).set(auth).send({ title: 'Renamed' }).expect(200)
 
-		const row = await t.prisma.project.findUniqueOrThrow({ where: { id } })
+		const row = found(await t.db.Project.where({ id }).first())
 		expect(row).toMatchObject({
 			title: 'Renamed',
 			isPublished: true,

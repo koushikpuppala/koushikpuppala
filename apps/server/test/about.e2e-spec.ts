@@ -13,39 +13,35 @@ describe('about record lifecycle (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
-		;({ auth } = await createUser(t.prisma, UserRole.ADMIN))
+		await resetState(t.db)
+		;({ auth } = await createUser(t.db, UserRole.ADMIN))
 	})
 
 	const image = () =>
-		t.prisma.media.create({
-			data: {
-				fileName: 'me.png',
-				originalName: 'me.png',
-				size: 1024,
-				mimeType: 'image/png',
-				extension: 'png',
-				bucket: 'test-bucket',
-				storageKey: 'general/me.png',
-				url: 'https://cdn.test/general/me.png',
-				type: 'IMAGE',
-			},
+		t.db.Media.create({
+			fileName: 'me.png',
+			originalName: 'me.png',
+			size: 1024,
+			mimeType: 'image/png',
+			extension: 'png',
+			bucket: 'test-bucket',
+			storageKey: 'general/me.png',
+			url: 'https://cdn.test/general/me.png',
+			type: 'IMAGE',
 		})
 
 	it('keeps JSON and list fields a patch leaves out and returns the linked image', async () => {
 		const media = await image()
 		const stats = [{ label: 'Years', value: '9' }]
 		const pillars = [{ title: 'Craft', description: 'Careful work' }]
-		const about = await t.prisma.about.create({
-			data: {
-				title: 'About',
-				content: 'Body',
-				highlights: ['a', 'b'],
-				skills: [],
-				stats,
-				pillars,
-				profileImageId: media.id,
-			},
+		const about = await t.db.About.create({
+			title: 'About',
+			content: 'Body',
+			highlights: ['a', 'b'],
+			skills: [],
+			stats,
+			pillars,
+			profileImageId: media.id,
 		})
 
 		const patched = await t

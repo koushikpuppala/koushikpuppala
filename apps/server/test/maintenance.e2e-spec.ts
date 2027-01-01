@@ -11,7 +11,7 @@ describe('housekeeping (e2e)', () => {
 		t = await bootApp()
 	})
 	afterAll(() => t.app.close())
-	beforeEach(() => resetState(t.prisma))
+	beforeEach(() => resetState(t.db))
 
 	it('removes API metrics older than 90 days and keeps the rest', async () => {
 		const metric = (requestId: string, ageInDays: number) => ({
@@ -24,11 +24,11 @@ describe('housekeeping (e2e)', () => {
 			userAgent: 'test',
 			createdAt: new Date(Date.now() - ageInDays * DAY),
 		})
-		await t.prisma.apiMetric.createMany({ data: [metric('old', 91), metric('recent', 89)] })
+		await t.db.ApiMetric.createAll([metric('old', 91), metric('recent', 89)])
 
 		await t.app.get(ApiMetricService).removeExpired()
 
-		const kept = await t.prisma.apiMetric.findMany({ select: { requestId: true } })
+		const kept = await t.db.ApiMetric.select('requestId').all()
 		expect(kept).toEqual([{ requestId: 'recent' }])
 	})
 })
