@@ -23,7 +23,7 @@ COPY . .
 
 # Prune the monorepo to the client, running Turbo through pnpm dlx because node_modules is not in the context
 # Keep in step with the turbo version in the root package.json.
-RUN pnpm dlx turbo@2.11.13 prune client --docker
+RUN pnpm dlx turbo@2.11.19 prune client --docker
 
 # Start the stage that installs dependencies and builds the app
 FROM tooling AS builder
