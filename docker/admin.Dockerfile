@@ -13,7 +13,7 @@ WORKDIR /app
 FROM base AS tooling
 
 # Install pnpm from npm at the packageManager version, because Node 25+ no longer bundles Corepack
-RUN npm install --global pnpm@12.23.0
+RUN npm install --global pnpm@12.31.0
 
 # Start the stage that reduces the monorepo to what the admin needs
 FROM tooling AS dependencies
