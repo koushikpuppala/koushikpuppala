@@ -244,7 +244,7 @@ export const MediaView = () => {
 									</div>
 								</button>
 
-								<div className='bg-background/80 absolute top-2 right-2 flex items-center gap-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'>
+								<div className='absolute top-2 right-2 flex items-center gap-1.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100'>
 									<button
 										type='button'
 										onClick={() => handleCopyUrl(media)}
