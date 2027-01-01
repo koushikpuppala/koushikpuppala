@@ -15,7 +15,7 @@
 		"format": "biome format --write"
 	},
 	"dependencies": {
-		"@sentry/nextjs": "~11.29.0",
+		"@sentry/nextjs": "~11.30.0",
 		"firebase": "~13.5.1",
 		"next": "~16.5.3",
 		"react": "~19.3.1",
