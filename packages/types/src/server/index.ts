@@ -237,6 +237,13 @@ export type AclRuleInput = Pick<
 
 export type AclStoredRule = AclRuleInput & { id: string }
 
+// A stored rule as the Prisma 8 client returns it: its list column is nullable and read only.
+export type AclRuleRow = Omit<AclStoredRule, 'exceptIps'> & {
+	exceptIps: readonly (string | null)[] | null
+	enabled: boolean
+	note: string | null
+}
+
 export type AclRuleDraft = AclRuleInput & { enabled: boolean }
 
 export type AclRuleChange = {
