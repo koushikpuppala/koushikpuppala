@@ -24,6 +24,7 @@ import { EditorSkeleton } from 'components/skeletons'
 import { ErrorBanner } from 'components/ui/error-banner'
 import { CheckboxField } from 'components/form/checkbox-field'
 import { MediaField } from 'components/form/media-field'
+import { ProjectGalleryManager } from 'components/projects/project-gallery-manager'
 import { MediaPickerModal } from 'components/cms/media-picker-modal'
 import { StringListField } from 'components/form/string-list-field'
 import { PublishStateSelect } from 'components/form/publish-state-select'
@@ -340,6 +341,19 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 				buttonLabel='Select Hero from S3'
 				onPick={() => setPickingHero(true)}
 			/>
+
+			{id ? (
+				<ProjectGalleryManager
+					key={id}
+					projectId={id}
+					cover={form.heroImage?.url || form.thumbnail?.url}
+					items={form.gallery ?? []}
+				/>
+			) : (
+				<p className='text-muted-foreground text-caption'>
+					Save the project first to add gallery images.
+				</p>
+			)}
 
 			<div className='border-border flex items-center justify-between border-t pt-2'>
 				<CheckboxField

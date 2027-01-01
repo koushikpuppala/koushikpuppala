@@ -4,7 +4,7 @@ import { getMetadataStorage } from 'class-validator'
 import { CreateHomeDto } from 'modules/home/home.dto'
 import { CreateAboutDto } from 'modules/about/about.dto'
 import { CreateSkillDto } from 'modules/skill/skill.dto'
-import { CreateProjectDto } from 'modules/project/project.dto'
+import { AddGalleryMediaDto, CreateProjectDto } from 'modules/project/project.dto'
 import { CreateServiceDto } from 'modules/service/service.dto'
 import { CreateEducationDto } from 'modules/education/education.dto'
 import { CreateExperienceDto } from 'modules/experience/experience.dto'
@@ -19,6 +19,7 @@ const DTOS: Record<DtoEntity, new () => object> = {
 	about: CreateAboutDto,
 	skill: CreateSkillDto,
 	project: CreateProjectDto,
+	projectGallery: AddGalleryMediaDto,
 	service: CreateServiceDto,
 	education: CreateEducationDto,
 	experience: CreateExperienceDto,

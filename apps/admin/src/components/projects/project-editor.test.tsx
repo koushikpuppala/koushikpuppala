@@ -179,6 +179,18 @@ describe('ProjectEditor', () => {
 		await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/content/projects'))
 	})
 
+	it('offers the gallery once the project exists, and asks to save first on a new one', async () => {
+		const { unmount } = mount('edit')
+
+		expect(await screen.findByRole('heading', { name: 'Gallery' })).toBeInTheDocument()
+		unmount()
+
+		mount('create')
+
+		expect(await screen.findByText(/save the project first/i)).toBeInTheDocument()
+		expect(screen.queryByRole('heading', { name: 'Gallery' })).not.toBeInTheDocument()
+	})
+
 	it('shows Not found with a link back when the project does not exist', async () => {
 		server.use(
 			http.get(`${API}/api/v1/projects/p1`, () =>

@@ -5,7 +5,7 @@ import { Magnetic, Marquee, Reveal, Spotlight } from 'components/primitives/moti
 import { ProjectVisual } from 'components/projects/project-visual'
 import { SectionRail } from 'components/portfolio/section-rail'
 import { StackClusters } from 'components/portfolio/stack-clusters'
-import { SupportingProjects } from 'components/portfolio/work-showcase'
+import { FeaturedProjectRow, SupportingProjects } from 'components/portfolio/work-showcase'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }))
 
@@ -124,6 +124,25 @@ describe('SupportingProjects', () => {
 		expect(screen.getAllByText('React · Node.js · Redis')).toHaveLength(2)
 	})
 
+	it('links the live site beside the row, not inside the case study link', () => {
+		render(
+			<SupportingProjects
+				projects={[
+					project('1', { liveUrl: 'https://one.example.com' }),
+					project('2', { liveUrl: null }),
+				]}
+			/>,
+		)
+
+		const live = screen.getByRole('link', { name: /visit the project 1/i })
+
+		expect(live).toHaveAttribute('href', 'https://one.example.com')
+		expect(live).toHaveAttribute('target', '_blank')
+		expect(live).toHaveAttribute('rel', expect.stringContaining('noopener'))
+		expect(live.closest('a[href="/projects/project-1"]')).toBeNull()
+		expect(screen.getAllByRole('link', { name: /visit the/i })).toHaveLength(1)
+	})
+
 	it('follows the pointer with a preview of the hovered project on a fine pointer', async () => {
 		setMediaQuery('(pointer: fine)', true)
 		const { container } = render(
@@ -232,6 +251,30 @@ describe('motion primitives', () => {
 	})
 })
 
+describe('FeaturedProjectRow', () => {
+	it('shows a Visit site link only when the project has a live site', () => {
+		const { rerender } = render(
+			<FeaturedProjectRow
+				project={project('1', { liveUrl: 'https://one.example.com' })}
+				index={0}
+			/>,
+		)
+
+		expect(screen.getByRole('link', { name: /visit the project 1/i })).toHaveAttribute(
+			'href',
+			'https://one.example.com',
+		)
+		expect(screen.getByRole('link', { name: /read the case study/i })).toHaveAttribute(
+			'href',
+			'/projects/project-1',
+		)
+
+		rerender(<FeaturedProjectRow project={project('1', { liveUrl: null })} index={0} />)
+
+		expect(screen.queryByRole('link', { name: /visit the/i })).not.toBeInTheDocument()
+	})
+})
+
 describe('ProjectVisual', () => {
 	it('uses the cover image when there is one', () => {
 		render(<ProjectVisual slug='a' title='Alpha' coverImageUrl='/alpha.webp' index='Fig. 01' />)
@@ -240,6 +283,12 @@ describe('ProjectVisual', () => {
 			'src',
 			expect.stringContaining('alpha.webp'),
 		)
+	})
+
+	it('shows the whole cover instead of cropping it to the frame', () => {
+		render(<ProjectVisual slug='a' title='Alpha' coverImageUrl='/alpha.webp' />)
+
+		expect(screen.getByRole('img', { name: /alpha/i })).toHaveClass('object-contain')
 	})
 
 	it('draws seeded artwork from the slug when there is no image, the same every time', () => {

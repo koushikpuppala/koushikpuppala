@@ -269,6 +269,7 @@ export type ProjectVisualProps = {
 	className?: string
 	eager?: boolean
 	frame?: 'cover' | 'wide'
+	alt?: string
 }
 
 export type FilterChipProps = {
@@ -447,4 +448,39 @@ export type PageGraphInput = {
 	mainEntity?: StructuredDataNode
 	crumbs?: BreadcrumbCrumb[]
 	dateModified?: Date | string | null
+}
+
+export type ProjectLiveLinkProps = { url: string; title: string }
+
+export type ProjectGalleryProps = { project: PublishedProject }
+
+export type ProjectGalleryItem = { id: string; url: string; alt: string; caption?: string | null }
+export type SearchEntryKind = 'project' | 'experience' | 'skill' | 'education'
+
+export type SearchEntry = {
+	id: string
+	kind: SearchEntryKind
+	title: string
+	subtitle: string
+	keywords: string
+	href: string
+}
+
+export type SearchTextPart = { key: string; text: string; match: boolean }
+
+export type HighlightProps = { text: string; query: string }
+
+export type PaletteRow = {
+	key: string
+	group: string
+	label: string
+	detail: string
+	run: () => void
+}
+
+export type SearchIndexSource = {
+	projects: PublishedProject[]
+	experiences: PublishedExperience[]
+	services: PublishedService[]
+	education: PublishedEducation[]
 }
