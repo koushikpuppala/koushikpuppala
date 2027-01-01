@@ -120,6 +120,18 @@ describe('ProjectEditor', () => {
 		expect(bodies[0]).toEqual({ title: 'Payments Platform Plus' })
 	})
 
+	it('saves the display order that decides which projects the home page shows first', async () => {
+		mount('edit')
+
+		const order = await screen.findByLabelText('Display order (lower comes first)')
+		await userEvent.clear(order)
+		await userEvent.type(order, '3')
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+		await waitFor(() => expect(bodies).toHaveLength(1))
+		expect(bodies[0]).toEqual({ sortOrder: 3 })
+	})
+
 	it('shows an error under the title, focuses it and sends nothing', async () => {
 		mount('create')
 
