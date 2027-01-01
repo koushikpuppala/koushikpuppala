@@ -7,8 +7,7 @@ import { Configuration } from 'config/configuration'
 
 const createClient = (pool: Pool) => postgres({ contract, pg: pool })
 
-// The Prisma 8 client. It runs next to DatabaseService until every service is converted, so it
-// opens its own pool.
+// The Prisma 8 client and the connection pool it owns.
 @Injectable()
 export class OrmService implements OnModuleInit, OnModuleDestroy {
 	private readonly pool: Pool

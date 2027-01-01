@@ -1,10 +1,6 @@
-import { Prisma } from '@repo/prisma'
 import { BadRequestException, HttpException, HttpStatus, NotFoundException } from '@nestjs/common'
 import { describe, expect, it } from 'vitest'
 import { describeException, toMessage } from './describe-exception'
-
-const known = (code: string, meta?: Record<string, unknown>) =>
-	new Prisma.PrismaClientKnownRequestError('prisma failed', { code, clientVersion: 'test', meta })
 
 describe('toMessage', () => {
 	it('joins validation arrays, keeps strings and falls back otherwise', () => {
@@ -15,17 +11,17 @@ describe('toMessage', () => {
 })
 
 describe('describeException', () => {
-	it.each(['P1000', 'P1001', 'P1017'])(
+	it.each(['57P01', '08006', '53300'])(
 		'answers 503 when the database cannot be used (%s)',
-		code => {
-			expect(describeException(known(code), true)).toMatchObject({
+		sqlState => {
+			expect(describeException({ kind: 'sql_query', sqlState }, true)).toMatchObject({
 				status: HttpStatus.SERVICE_UNAVAILABLE,
 				clientMessage: 'Service temporarily unavailable. Please try again shortly.',
 			})
 		},
 	)
 
-	it('describes a PostgreSQL unique violation from the Prisma 8 client as a conflict', () => {
+	it('describes a PostgreSQL unique violation as a conflict', () => {
 		expect(
 			describeException(
 				{
@@ -54,7 +50,7 @@ describe('describeException', () => {
 		})
 	})
 
-	it('answers 503 for a connection failure from the Prisma 8 client', () => {
+	it('answers 503 for a connection failure', () => {
 		expect(describeException({ kind: 'sql_connection', message: 'refused' }, true).status).toBe(
 			HttpStatus.SERVICE_UNAVAILABLE,
 		)
@@ -81,33 +77,24 @@ describe('describeException', () => {
 		)
 	})
 
-	it('explains a unique constraint conflict with its fields', () => {
-		expect(describeException(known('P2002', { target: ['slug', 'title'] }), true)).toEqual({
+	it('names every column of a composite unique constraint', () => {
+		expect(
+			describeException(
+				{
+					kind: 'sql_query',
+					sqlState: '23505',
+					constraint: 'gallery_project_id_media_id_key',
+					table: 'gallery',
+				},
+				true,
+			),
+		).toMatchObject({
 			status: HttpStatus.CONFLICT,
-			rawMessage: 'Unique constraint violation on slug, title',
-			clientMessage: 'A conflict occurred: record with this slug, title already exists.',
+			rawMessage: 'Unique constraint violation on project_id_media_id',
 		})
-		expect(describeException(known('P2002'), true).clientMessage).toContain('this field already')
-	})
-
-	it.each([
-		['P2025', HttpStatus.NOT_FOUND, 'Requested record was not found.'],
-		['P2003', HttpStatus.BAD_REQUEST, 'Referenced entity does not exist.'],
-		['P2014', HttpStatus.BAD_REQUEST, 'Required relational dependency missing.'],
-		['P9999', HttpStatus.BAD_REQUEST, 'Database request could not be completed.'],
-	])('maps Prisma %s to a safe message', (code, status, clientMessage) => {
-		expect(describeException(known(code), true)).toMatchObject({ status, clientMessage })
-	})
-
-	it('hides query validation details', () => {
-		const error = new Prisma.PrismaClientValidationError('Unknown arg `x`', {
-			clientVersion: 'test',
-		})
-
-		expect(describeException(error, false)).toMatchObject({
-			status: 400,
-			clientMessage: 'Invalid database query parameters.',
-		})
+		expect(
+			describeException({ kind: 'sql_query', sqlState: '23505' }, true).clientMessage,
+		).toContain('this field already')
 	})
 
 	it('hides unexpected errors in production only', () => {

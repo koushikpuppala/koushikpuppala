@@ -1,9 +1,5 @@
-import { Prisma } from '@repo/prisma'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withPrismaRetry } from './prisma-retry'
-
-const known = (code: string) =>
-	new Prisma.PrismaClientKnownRequestError('db error', { code, clientVersion: 'test' })
 
 describe('withPrismaRetry', () => {
 	beforeEach(() => vi.useFakeTimers())
@@ -19,29 +15,33 @@ describe('withPrismaRetry', () => {
 	})
 
 	it.each([
-		['a transient Prisma code', known('P1001')],
+		['a connection failure', { kind: 'sql_connection', message: 'refused' }],
 		['an unreachable server message', new Error("Can't reach database server at db:5432")],
 		['a connection timeout message', new Error('connection timeout')],
 		['a closed connection message', new Error('Connection closed')],
 	])('retries %s with backoff until it succeeds', async (_, error) => {
-		const fn = vi.fn().mockRejectedValueOnce(error).mockRejectedValueOnce(error).mockResolvedValue('ok')
+		const fn = vi
+			.fn()
+			.mockRejectedValueOnce(error)
+			.mockRejectedValueOnce(error)
+			.mockResolvedValue('ok')
 
 		await expect(run(withPrismaRetry(fn))).resolves.toBe('ok')
 		expect(fn).toHaveBeenCalledTimes(3)
 	})
 
 	it('gives up after the last attempt and rethrows', async () => {
-		const fn = vi.fn().mockRejectedValue(known('P1017'))
+		const fn = vi.fn().mockRejectedValue(new Error('Connection closed'))
 
 		const result = withPrismaRetry(fn, 2, 10)
-		const assertion = expect(result).rejects.toThrow('db error')
+		const assertion = expect(result).rejects.toThrow('Connection closed')
 		await vi.runAllTimersAsync()
 		await assertion
 		expect(fn).toHaveBeenCalledTimes(2)
 	})
 
 	it('rethrows query errors at once', async () => {
-		const fn = vi.fn().mockRejectedValue(known('P2002'))
+		const fn = vi.fn().mockRejectedValue(new Error('db error'))
 
 		await expect(withPrismaRetry(fn)).rejects.toThrow('db error')
 		expect(fn).toHaveBeenCalledTimes(1)
