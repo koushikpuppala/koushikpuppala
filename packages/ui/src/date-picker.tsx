@@ -59,6 +59,7 @@ export const DatePicker = ({
 			)}
 
 			<PopoverPanel
+				data-slot='popover-panel'
 				anchor='bottom start'
 				className='border-foreground/10 bg-surface-strong shadow-overlay z-60 mt-1 rounded-lg border p-1 outline-none'>
 				{({ close }) => (

@@ -28,7 +28,7 @@ export const OpenGraphCard = ({ form, setField, onPick, fromLibrary }: OpenGraph
 		</div>
 
 		{form.ogImage && (
-			<div className='border-border bg-background relative aspect-1200/630 max-w-md overflow-hidden rounded-lg border'>
+			<div className='border-border bg-background relative aspect-1200/630 max-w-md overflow-hidden rounded-md border'>
 				<Image src={form.ogImage} alt='OG Preview' fill sizes='448px' className='object-cover' />
 			</div>
 		)}

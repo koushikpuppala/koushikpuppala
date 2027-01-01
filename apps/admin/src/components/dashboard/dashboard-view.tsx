@@ -1,13 +1,14 @@
 'use client'
 
-import { buildAttention } from 'lib/dashboard-attention'
 import { useDashboardBlocks } from 'lib/use-dashboard-block'
 import { ErrorBanner } from 'components/ui/error-banner'
-import { AttentionStrip } from 'components/dashboard/attention-strip'
-import { DashboardCards } from 'components/dashboard/dashboard-cards'
-import { DashboardHeader } from 'components/dashboard/dashboard-header'
+import { ActivityChart } from 'components/dashboard/activity-chart'
+import { DashboardHero } from 'components/dashboard/dashboard-hero'
+import { FinishList } from 'components/dashboard/finish-list'
+import { FreshnessPanel } from 'components/dashboard/freshness-panel'
 import { HealthPanel } from 'components/dashboard/health-panel'
-import { RecentInquiries } from 'components/dashboard/recent-inquiries'
+import { InboxPanel } from 'components/dashboard/inbox-panel'
+import { KpiTiles } from 'components/dashboard/kpi-tiles'
 import { RecentMutations } from 'components/dashboard/recent-mutations'
 
 export const DashboardView = () => {
@@ -20,8 +21,12 @@ export const DashboardView = () => {
 	const everythingFailed = all.every(block => block.status === 'error' && block.data === null)
 
 	return (
-		<div className='space-y-6'>
-			<DashboardHeader refreshing={all.some(block => block.refreshing)} onRefresh={refreshAll} />
+		<div className='flex min-h-full flex-col gap-5'>
+			<DashboardHero
+				blocks={blocks}
+				refreshing={all.some(block => block.refreshing)}
+				onRefresh={refreshAll}
+			/>
 
 			{everythingFailed && (
 				<ErrorBanner
@@ -30,17 +35,18 @@ export const DashboardView = () => {
 				/>
 			)}
 
-			<AttentionStrip state={buildAttention(blocks)} />
+			<KpiTiles blocks={blocks} />
 
-			<DashboardCards blocks={blocks} />
-
-			<div className='grid gap-6 lg:grid-cols-12'>
-				<div className='lg:col-span-7'>
-					<RecentInquiries block={blocks.contacts} />
-				</div>
-				<div className='space-y-6 lg:col-span-5'>
-					<HealthPanel block={blocks.health} />
+			<div className='grid flex-1 gap-5 lg:grid-cols-12'>
+				<div className='flex flex-col gap-5 lg:col-span-8'>
+					<InboxPanel inbox={blocks.inbox} contacts={blocks.contacts} />
+					<FinishList block={blocks.finish} />
 					<RecentMutations block={blocks.audits} />
+				</div>
+				<div className='flex flex-col gap-5 lg:col-span-4'>
+					<HealthPanel block={blocks.health} traffic={blocks.traffic} />
+					<FreshnessPanel block={blocks.freshness} />
+					<ActivityChart block={blocks.activity} />
 				</div>
 			</div>
 		</div>

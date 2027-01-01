@@ -40,6 +40,7 @@ export const ToastProvider = ({ children }: ChildrenProps) => {
 					<div
 						key={toast.id}
 						role={toast.kind === 'error' ? 'alert' : 'status'}
+						data-glass='raised'
 						className={classNames(
 							'bg-surface-strong shadow-overlay pointer-events-auto flex w-full items-start gap-3 rounded-lg border p-3 text-sm backdrop-blur-md',
 							toast.kind === 'error' ? 'border-destructive/40' : 'border-success/40',

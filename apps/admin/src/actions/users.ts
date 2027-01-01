@@ -7,6 +7,8 @@ export const usersActions = {
 	list: <T>(query: URLSearchParams, signal?: AbortSignal) =>
 		adminFetch<UserListResult<T>>(`${BASE}?${query.toString()}`, { signal }),
 
+	get: <T>(id: string) => adminFetch<T>(`${BASE}/${id}`),
+
 	create: <T>(payload: CreateUserPayload) =>
 		adminFetch<T>(BASE, { method: 'POST', body: JSON.stringify(payload) }),
 

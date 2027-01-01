@@ -6,12 +6,16 @@ import { useState, useMemo } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
 import { Button } from 'ui/button'
-import { IconButton } from 'ui/icon-button'
+import { RowMenu } from 'components/cms/row-menu'
+import { viewPath } from 'lib/view-path'
+import { guardedNavigate } from 'lib/use-leave-guard'
 import { Badge } from 'components/ui/badge'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
-import { Plus, Pencil, Trash2 } from 'components/icons'
+import { Plus } from 'components/icons'
 import { usersActions } from 'actions/users'
 import { useServerList } from 'lib/use-server-list'
+import { useDeepLink } from 'lib/use-deep-link'
+import { useRouter } from 'next/navigation'
 import { useAuth } from 'lib/auth'
 import { useToast } from 'lib/toast'
 import { userGuard } from 'lib/user-guard'
@@ -31,6 +35,7 @@ const LIST_OPTIONS: ListQueryOptions = { sort: { name: 'displayName' }, filters:
 export const UsersView = () => {
 	const { user: currentUser } = useAuth()
 	const { notify } = useToast()
+	const router = useRouter()
 	const {
 		data,
 		items: users,
@@ -43,6 +48,16 @@ export const UsersView = () => {
 	const [isCreateOpen, setIsCreateOpen] = useState(false)
 
 	const [selectedUser, setSelectedUser] = useState<UserRecord | null>(null)
+
+	useDeepLink({
+		onNew: () => setIsCreateOpen(true),
+		onEdit: async id => {
+			const res = await usersActions.get<UserRecord>(id)
+
+			if (res.data) setSelectedUser(res.data)
+			else notify('error', res.error ?? 'That user could not be loaded.')
+		},
+	})
 
 	const [userToDelete, setUserToDelete] = useState<UserRecord | null>(null)
 	const [isDeleting, setIsDeleting] = useState(false)
@@ -123,22 +138,12 @@ export const UsersView = () => {
 				</div>
 				<div className='text-muted-foreground text-sm'>{getRoleBadge(u.role)}</div>
 				<div className='border-border -mx-1 flex items-center justify-end gap-1 border-t pt-3'>
-					<IconButton
-						title='Edit'
-						aria-label={`Edit ${u.email}`}
-						onClick={() => setSelectedUser(u)}>
-						<Pencil />
-					</IconButton>
-					<IconButton
-						variant='danger'
-						title={guardOf(u).reason ?? 'Delete'}
-						aria-label={
-							guardOf(u).reason ? `Delete ${u.email}. ${guardOf(u).reason}` : `Delete ${u.email}`
-						}
-						disabled={Boolean(guardOf(u).reason)}
-						onClick={() => setUserToDelete(u)}>
-						<Trash2 />
-					</IconButton>
+					<RowMenu
+						label={u.email}
+						onEdit={() => setSelectedUser(u)}
+						onDelete={() => setUserToDelete(u)}
+						deleteReason={guardOf(u).reason}
+					/>
 				</div>
 			</div>
 		)
@@ -199,24 +204,12 @@ export const UsersView = () => {
 					const u = row.original
 					return (
 						<div className='flex items-center justify-end gap-1'>
-							<IconButton
-								title='Edit'
-								aria-label={`Edit ${u.email}`}
-								onClick={() => setSelectedUser(u)}>
-								<Pencil />
-							</IconButton>
-							<IconButton
-								variant='danger'
-								title={guardOf(u).reason ?? 'Delete'}
-								aria-label={
-									guardOf(u).reason
-										? `Delete ${u.email}. ${guardOf(u).reason}`
-										: `Delete ${u.email}`
-								}
-								disabled={Boolean(guardOf(u).reason)}
-								onClick={() => setUserToDelete(u)}>
-								<Trash2 />
-							</IconButton>
+							<RowMenu
+								label={u.email}
+								onEdit={() => setSelectedUser(u)}
+								onDelete={() => setUserToDelete(u)}
+								deleteReason={guardOf(u).reason}
+							/>
 						</div>
 					)
 				},
@@ -264,6 +257,7 @@ export const UsersView = () => {
 			<DataTable
 				columns={columns}
 				data={users}
+				onRowClick={u => guardedNavigate(() => router.push(viewPath('users', u.id)))}
 				loading={loading}
 				totalCount={total}
 				pageSize={10}

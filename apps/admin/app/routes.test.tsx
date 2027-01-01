@@ -30,6 +30,13 @@ vi.mock('components/media/media-view', () => ({ MediaView: stub('Media') }))
 vi.mock('components/messages/messages-view', () => ({ MessagesView: stub('Messages') }))
 vi.mock('components/dashboard/dashboard-view', () => ({ DashboardView: stub('Dashboard') }))
 vi.mock('components/settings/settings-view', () => ({ SettingsView: stub('Settings') }))
+vi.mock('components/records/record-view', () => ({
+	RecordView: ({ kind, id }: { kind: string; id: string }) => (
+		<p>
+			record {kind} {id}
+		</p>
+	),
+}))
 vi.mock('components/users/users-view', () => ({ UsersView: stub('Users') }))
 vi.mock('components/access-rules/access-rules-view', () => ({
 	AccessRulesView: stub('AccessRules'),
@@ -50,6 +57,9 @@ const pages = import.meta.glob<{ default: ComponentType; metadata?: { title?: un
 	{ eager: true },
 )
 const loadings = import.meta.glob<{ default: ComponentType }>('./**/loading.tsx', { eager: true })
+
+// An async page that reads its route params, so it is rendered with params instead of in the loop below.
+const PARAM_PAGE = './view/[kind]/[id]/page.tsx'
 
 const VIEW_FOR: Record<string, string> = {
 	'./page.tsx': 'Dashboard',
@@ -80,7 +90,11 @@ const VIEW_FOR: Record<string, string> = {
 
 describe('admin routes', () => {
 	it('has a page for every view', () => {
-		expect(Object.keys(pages).sort()).toEqual(Object.keys(VIEW_FOR).sort())
+		expect(
+			Object.keys(pages)
+				.filter(path => path !== PARAM_PAGE)
+				.sort(),
+		).toEqual(Object.keys(VIEW_FOR).sort())
 	})
 
 	it.each(Object.entries(VIEW_FOR))('%s renders its view and has a title', (path, view) => {
@@ -98,6 +112,21 @@ describe('admin routes', () => {
 		render(<Loading />)
 
 		expect(screen.getAllByRole('status').length).toBeGreaterThan(0)
+	})
+
+	it('the view page renders the record for a known kind and is not found otherwise', async () => {
+		const { default: ViewPage } = (await import('./view/[kind]/[id]/page')) as {
+			default: (props: {
+				params: Promise<{ kind: string; id: string }>
+			}) => Promise<React.ReactNode>
+		}
+
+		render(await ViewPage({ params: Promise.resolve({ kind: 'projects', id: 'p1' }) }))
+		expect(screen.getByText('record projects p1')).toBeInTheDocument()
+
+		await expect(
+			ViewPage({ params: Promise.resolve({ kind: 'nope', id: 'p1' }) }),
+		).rejects.toThrow()
 	})
 
 	it('the not found page links back to the dashboard', async () => {

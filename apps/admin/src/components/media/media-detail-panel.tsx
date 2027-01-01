@@ -95,7 +95,7 @@ export const MediaDetailPanel = ({ media, onClose, onSaved, onDelete }: MediaDet
 					</DialogHeader>
 
 					{media?.mimeType?.startsWith('image/') && (
-						<div className='bg-surface-strong relative mb-4 aspect-video w-full overflow-hidden rounded-lg'>
+						<div className='bg-surface-strong relative mb-4 aspect-video w-full overflow-hidden rounded-md'>
 							<Image
 								src={media.url}
 								alt={alt || shownName}

@@ -8,6 +8,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toItems } from 'actions/collection'
 import { toListQuery } from 'lib/list-query'
 
+// Raised by changes made outside a list page (the command palette), so a visible list reloads.
+export const DATA_CHANGED_EVENT = 'admin:data-changed'
+
 export const useLatestRequest = (): (() => AbortSignal) => {
 	const controller = useRef<AbortController | null>(null)
 
@@ -52,6 +55,12 @@ export const useServerList = <R extends ListResult<unknown>>(
 
 	useEffect(() => {
 		reload()
+	}, [reload])
+
+	useEffect(() => {
+		window.addEventListener(DATA_CHANGED_EVENT, reload)
+
+		return () => window.removeEventListener(DATA_CHANGED_EVENT, reload)
 	}, [reload])
 
 	const items = useMemo(() => (data ? toItems(data as ListResult<ItemOf<R>>) : []), [data])

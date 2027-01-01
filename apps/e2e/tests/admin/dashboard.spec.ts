@@ -12,12 +12,28 @@ for (const theme of THEMES) {
 			await page.goto('/')
 		})
 
-		test('shows the attention list, the ledger and has no axe violations', async ({ page }) => {
-			await expect(page.getByRole('region', { name: 'Needs your attention' })).toBeVisible()
+		test('shows the greeting, tiles, activity and cards and has no axe violations', async ({
+			page,
+		}) => {
+			await expect(
+				page.getByRole('heading', { level: 1, name: /^Good (morning|afternoon|evening|night), / }),
+			).toBeVisible()
+			await expect(page.getByRole('region', { name: 'Studio at a glance' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible()
+			await expect(page.getByText("Couldn't load activity")).toHaveCount(0)
+			await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'To finish' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Content freshness' })).toBeVisible()
 			await expect(page.getByRole('heading', { name: 'System infrastructure' })).toBeVisible()
 			await expect(page.getByText('Checking…')).toHaveCount(0)
-			await expect(page.getByRole('link', { name: /unpublished drafts?$/ })).toBeVisible()
-			await expect(page.getByText('Drafts unavailable')).toHaveCount(0)
+			await expect(page.getByRole('link', { name: /Secret Project/ })).toHaveAttribute(
+				'href',
+				/\/content\/projects\?edit=/,
+			)
+			await expect(page.getByText(/^Requests, 24h/)).toBeVisible()
+			await expect(page.getByText(/^Couldn't load (messages|the list|content dates)/)).toHaveCount(
+				0,
+			)
 
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
@@ -29,7 +45,7 @@ for (const theme of THEMES) {
 		test('uses one column without horizontal scroll on a phone', async ({ page }) => {
 			await page.setViewportSize({ width: 360, height: 800 })
 			await page.goto('/')
-			await expect(page.getByRole('heading', { name: 'Recent messages' })).toBeVisible()
+			await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible()
 
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth,

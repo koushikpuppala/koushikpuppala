@@ -6,10 +6,11 @@ import { createCollectionActions } from 'actions/collection'
 
 const BASE = '/api/v1/acl-rules'
 
-const { list, save, remove } = createCollectionActions<AclRule>(BASE, DTO_FIELDS.aclRule)
+const { list, get, save, remove } = createCollectionActions<AclRule>(BASE, DTO_FIELDS.aclRule)
 
 export const accessRulesActions = {
 	list,
+	get,
 	save,
 	remove,
 

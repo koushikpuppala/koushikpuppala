@@ -5,12 +5,17 @@ import type { DashboardBlock, DashboardBlockState, DashboardBlocks } from 'types
 import { useCallback, useEffect, useState } from 'react'
 import { useLatestRequest } from 'lib/use-server-list'
 import {
+	loadActivity,
 	loadAudits,
+	loadFinish,
+	loadFreshness,
+	loadInbox,
 	loadContacts,
 	loadDrafts,
 	loadHealth,
 	loadMedia,
 	loadProjects,
+	loadTraffic,
 } from 'lib/dashboard-loaders'
 
 export const useDashboardBlock = <T>(
@@ -55,4 +60,9 @@ export const useDashboardBlocks = (): DashboardBlocks => ({
 	drafts: useDashboardBlock(loadDrafts),
 	audits: useDashboardBlock(loadAudits),
 	health: useDashboardBlock(loadHealth),
+	activity: useDashboardBlock(loadActivity),
+	inbox: useDashboardBlock(loadInbox),
+	traffic: useDashboardBlock(loadTraffic),
+	finish: useDashboardBlock(loadFinish),
+	freshness: useDashboardBlock(loadFreshness),
 })

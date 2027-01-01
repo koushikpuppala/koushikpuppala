@@ -133,7 +133,7 @@ export const MediaPickerModal = ({
 					</p>
 				)}
 
-				<div className='border-border my-2 max-h-100 min-h-65 flex-1 overflow-y-auto rounded-xl border p-3'>
+				<div className='border-border my-2 max-h-100 min-h-65 flex-1 overflow-y-auto rounded-md border p-3'>
 					{loading ? (
 						<div className='text-muted-foreground grid size-full place-items-center py-12 font-mono text-sm'>
 							<div className='flex items-center gap-2'>
@@ -158,12 +158,12 @@ export const MediaPickerModal = ({
 										type='button'
 										onClick={() => setSelectedMedia(media)}
 										className={classNames(
-											'group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border p-2 text-left transition-all',
+											'group relative flex cursor-pointer flex-col overflow-hidden rounded-md border p-2 text-left transition-all',
 											isSelected
 												? 'border-signal bg-signal/10 ring-signal ring-2'
 												: 'border-border bg-surface hover:border-border-strong hover:bg-accent',
 										)}>
-										<div className='bg-surface-strong relative grid aspect-video w-full place-items-center overflow-hidden rounded-lg'>
+										<div className='bg-surface-strong relative grid aspect-video w-full place-items-center overflow-hidden rounded-md'>
 											<ImageIcon className='text-muted-foreground/30 absolute size-5' />
 											<Image
 												src={media.url}

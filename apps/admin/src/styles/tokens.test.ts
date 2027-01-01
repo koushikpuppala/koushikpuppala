@@ -72,8 +72,8 @@ describe('admin design tokens', () => {
 	})
 
 	// covers: AC-5
-	it('sets a 0.5rem radius and the largest control at 40px', () => {
-		expect(topLevel(':root')).toContain('--radius: 0.5rem;')
+	it('sets a 0.75rem radius and the largest control at 40px', () => {
+		expect(topLevel(':root')).toContain('--radius: 0.75rem;')
 		expect(css).toMatch(/--spacing-control-lg: 2\.5rem;/)
 	})
 
@@ -111,62 +111,67 @@ describe('admin design tokens', () => {
 	})
 })
 
-describe('glass theme tokens', () => {
-	it('gives both themes translucent surfaces, a raised pane and the light colours', () => {
+describe('flat theme tokens', () => {
+	it('gives both themes solid surfaces, a card and a field fill', () => {
 		for (const theme of [topLevel(':root'), topLevel('.dark')]) {
-			for (const token of [
-				'--surface',
-				'--sidebar',
-				'--glass-raised',
-				'--glass-highlight',
-				'--light-warm',
-				'--light-lift',
-			])
+			for (const token of ['--background', '--surface', '--card', '--sidebar', '--field-bg'])
 				expect(theme).toContain(`${token}:`)
 
-			expect(theme).toMatch(/--surface: rgba\(/)
+			expect(theme).not.toMatch(/--surface: rgba\(/)
 		}
 	})
 
-	it('leaves the palette to the client theme', () => {
-		for (const token of ['--background', '--foreground', '--signal', '--ring'])
+	it('leaves text, the signal red and the focus ring to the client theme', () => {
+		for (const token of ['--foreground', '--signal', '--ring'])
 			for (const theme of [topLevel(':root'), topLevel('.dark')])
 				expect(theme).not.toContain(`${token}:`)
 	})
 
-	it('draws borders stronger than the client theme so they stay visible on glass', () => {
+	it('draws panel borders softer than the client theme', () => {
 		expect(topLevel(':root')).toContain('--border: rgba(0, 0, 0, 0.06);')
 		expect(topLevel(':root')).toContain('--border-strong: rgba(0, 0, 0, 0.12);')
 		expect(topLevel('.dark')).toContain('--border: rgba(255, 255, 255, 0.06);')
 		expect(topLevel('.dark')).toContain('--border-strong: rgba(255, 255, 255, 0.12);')
 	})
 
-	it('paints one warm light fixed to the viewport and no glow', () => {
-		const body = block('body')
-
-		expect(body).toContain('var(--light-warm)')
-		expect(body).toContain('background-attachment: fixed;')
+	it('fills fields from the pane, softens their outline like the header search and keeps no glass', () => {
+		expect(topLevel('.dark')).toContain('--field-bg: var(--surface);')
+		expect(topLevel('.dark')).toContain('--input: rgba(255, 255, 255, 0.12);')
+		expect(topLevel(':root')).toContain('--input: rgba(0, 0, 0, 0.12);')
+		expect(css).not.toContain('backdrop-filter')
+		expect(css).not.toContain('background-attachment')
 		expect(topLevel(':root')).toContain('--shadow-signal: 0 0 #0000;')
 		expect(topLevel('.dark')).toContain('--shadow-signal: 0 0 #0000;')
+	})
+
+	it('makes buttons pills, rounds text fields and field rows at the medium corner and fills them from the pane', () => {
+		expect(css).toContain("button[class*='h-control-']")
+		expect(css).toContain('border-radius: 9999px;')
+		expect(css).toContain('border-radius: var(--radius-md);')
+		expect(css).toContain('background-color: var(--field-bg);')
+	})
+
+	it('gives table headers 48px while body rows stay 40px', () => {
+		expect(css).toContain("[data-slot='table-head']")
+		expect(css).toContain('height: 3rem;')
+		expect(block("[data-slot='table-head']")).toContain('border-radius: 0;')
+	})
+
+	it('rounds table frames at the medium corner', () => {
+		expect(css).toContain("[data-slot='table-frame']")
+	})
+
+	it('gives form fields one height and padding and tidies dropdown rows', () => {
+		expect(css).toContain(':is(form, [data-fields])')
+		expect(css).toContain('padding-block: 0.625rem;')
+		expect(css).toContain('min-height: 2.625rem;')
+		expect(css).toContain('.field-control')
+		expect(css).toContain("[role='option']")
+		expect(css).toContain("[role='menuitem']")
 	})
 
 	it('reads in sentence case without wide tracking', () => {
 		expect(block('.uppercase')).toContain('text-transform: none;')
 		expect(css).toContain('letter-spacing: normal;')
-	})
-
-	it('blurs every surface and sidebar fill except form controls', () => {
-		const rule = css.slice(css.indexOf("[class~='bg-surface']"))
-
-		expect(rule).toContain(':not(')
-		expect(rule).toContain('backdrop-filter: blur(var(--glass-blur))')
-	})
-
-	it('falls back to solid panes when the person asks for less transparency', () => {
-		const reduced = block('@media (prefers-reduced-transparency: reduce)')
-
-		expect(reduced).toContain('--surface: #ffffff;')
-		expect(reduced).toContain('--surface: #111317;')
-		expect(reduced).toContain('backdrop-filter: none;')
 	})
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import type { CommandItem, CommandPaletteProps } from 'types/components/admin'
+import type { CommandItem, CommandPaletteProps, SearchResult } from 'types/components/admin'
 import { useEffect, useState, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -13,9 +13,12 @@ import {
 	Gauge,
 	Image as ImageIcon,
 	Inbox,
+	Layers,
 	LayoutDashboard,
 	LogOut,
 	Moon,
+	Pencil,
+	Plus,
 	ScrollText,
 	ShieldCheck,
 	Search,
@@ -23,9 +26,16 @@ import {
 	Share2,
 	Sparkles,
 	Sun,
+	Trash2,
 	Users,
 	Wrench,
 } from 'components/icons'
+import { Input } from 'ui/input'
+import { ConfirmDialog } from 'components/cms/confirm-dialog'
+import { SEARCH_SOURCES, openHref } from 'lib/search-sources'
+import { toItems } from 'actions/collection'
+import { useToast } from 'lib/toast'
+import { DATA_CHANGED_EVENT } from 'lib/use-server-list'
 import { Dialog, DialogContent } from 'components/ui/dialog'
 import { useAuth } from 'lib/auth'
 import { useTheme } from 'lib/theme'
@@ -33,17 +43,36 @@ import { guardedNavigate } from 'lib/use-leave-guard'
 import { classNames } from 'utils/classNames'
 import { SITE_URL } from 'constants/site-url'
 
+const CREATE_TARGETS = [
+	{ label: 'project', href: '/content/projects/new' },
+	{ label: 'experience', href: '/content/experience/new' },
+	{ label: 'education', href: '/content/education/new' },
+	{ label: 'skill', href: '/content/services?new=1' },
+	{ label: 'social link', href: '/content/social?new=1' },
+	{ label: 'user', href: '/users?new=1' },
+	{ label: 'access rule', href: '/access-rules?new=1' },
+]
+
+const MIN_SEARCH = 2
+const PER_SOURCE = 4
+
 export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 	const router = useRouter()
 	const { logout } = useAuth()
-	const { theme, toggleTheme } = useTheme()
+	const { theme, toggleTheme, glass, toggleGlass } = useTheme()
 	const [query, setQuery] = useState('')
 	const [selectedIndex, setSelectedIndex] = useState(0)
 	const inputRef = useRef<HTMLInputElement>(null)
+	const listRef = useRef<HTMLDivElement>(null)
+	const { notify } = useToast()
+	const [results, setResults] = useState<SearchResult[]>([])
+	const [searching, setSearching] = useState(false)
+	const [pendingDelete, setPendingDelete] = useState<SearchResult | null>(null)
 
 	useEffect(() => {
 		if (open) {
 			setQuery('')
+			setResults([])
 			setSelectedIndex(0)
 			setTimeout(() => inputRef.current?.focus(), 50)
 		}
@@ -168,6 +197,13 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				icon: Settings,
 				action: () => navigate('/settings'),
 			},
+			...CREATE_TARGETS.map(target => ({
+				id: `new-${target.href}`,
+				label: `New ${target.label}`,
+				category: 'Create',
+				icon: Plus,
+				action: () => navigate(target.href),
+			})),
 			{
 				id: 'theme',
 				label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,
@@ -175,6 +211,16 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				icon: theme === 'dark' ? Sun : Moon,
 				action: () => {
 					toggleTheme()
+					onOpenChange(false)
+				},
+			},
+			{
+				id: 'glass',
+				label: `Turn Glass ${glass ? 'Off' : 'On'}`,
+				category: 'Preferences',
+				icon: Layers,
+				action: () => {
+					toggleGlass()
 					onOpenChange(false)
 				},
 			},
@@ -199,7 +245,7 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 				},
 			},
 		]
-	}, [router, onOpenChange, theme, toggleTheme, logout])
+	}, [router, onOpenChange, theme, toggleTheme, glass, toggleGlass, logout])
 
 	const filtered = useMemo(() => {
 		if (!query.trim()) return commands
@@ -209,21 +255,117 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 		)
 	}, [commands, query])
 
+	// Records are searched in the API, one request per kind, and a newer keystroke cancels the old ones.
+	useEffect(() => {
+		const term = query.trim()
+
+		if (!open || term.length < MIN_SEARCH) {
+			setResults([])
+			setSearching(false)
+			return
+		}
+
+		const controller = new AbortController()
+		setSearching(true)
+
+		const timer = setTimeout(async () => {
+			const found = await Promise.all(
+				SEARCH_SOURCES.map(async source => {
+					const params = new URLSearchParams({ search: term, limit: String(PER_SOURCE) })
+					const res = await source.list(params, controller.signal)
+
+					if (!res.data) return []
+
+					return toItems(res.data).flatMap((item): SearchResult[] => {
+						const id = typeof item.id === 'string' ? item.id : ''
+						const { title, subtitle } = source.describe(item)
+
+						return id && title ? [{ key: `${source.id}:${id}`, id, title, subtitle, source }] : []
+					})
+				}),
+			)
+
+			if (controller.signal.aborted) return
+
+			setResults(found.flat())
+			setSearching(false)
+		}, 250)
+
+		return () => {
+			clearTimeout(timer)
+			controller.abort()
+		}
+	}, [query, open])
+
+	const items = useMemo<CommandItem[]>(() => {
+		const go = (href: string) => {
+			onOpenChange(false)
+			guardedNavigate(() => router.push(href))
+		}
+
+		const records = results.map((result): CommandItem => ({
+			id: result.key,
+			label: result.title,
+			category: result.source.label,
+			icon: result.source.icon,
+			result,
+			action: () => go(openHref(result.source, result.id, result.title)),
+		}))
+
+		return [...filtered, ...records]
+	}, [filtered, results, router, onOpenChange])
+
 	useEffect(() => {
 		setSelectedIndex(0)
-	}, [query])
+	}, [query, results])
+
+	useEffect(() => {
+		listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+	}, [selectedIndex])
+
+	const editResult = (result: SearchResult) => {
+		const href = result.source.editHref?.(result.id)
+
+		if (!href) return
+
+		onOpenChange(false)
+		guardedNavigate(() => router.push(href))
+	}
+
+	const askDelete = (result: SearchResult) => {
+		onOpenChange(false)
+		setPendingDelete(result)
+	}
+
+	const confirmDelete = async () => {
+		if (!pendingDelete) return
+
+		const res = await pendingDelete.source.remove(pendingDelete.id)
+
+		if (res.error) throw new Error(res.error)
+
+		window.dispatchEvent(new Event(DATA_CHANGED_EVENT))
+		notify('success', `Deleted "${pendingDelete.title}".`)
+	}
 
 	const handleKeyDown = (e: KeyboardEvent) => {
 		if (e.key === 'ArrowDown') {
 			e.preventDefault()
-			setSelectedIndex(prev => (prev + 1) % (filtered.length || 1))
+			setSelectedIndex(prev => (prev + 1) % (items.length || 1))
 		} else if (e.key === 'ArrowUp') {
 			e.preventDefault()
-			setSelectedIndex(prev => (prev - 1 + filtered.length) % (filtered.length || 1))
+			setSelectedIndex(prev => (prev - 1 + items.length) % (items.length || 1))
 		} else if (e.key === 'Enter') {
 			e.preventDefault()
-			if (filtered[selectedIndex]) {
-				filtered[selectedIndex].action()
+			const current = items[selectedIndex]
+
+			current?.action()
+		} else if (e.key === 'Delete' && e.shiftKey) {
+			const current = items[selectedIndex]
+
+			if (current?.result) {
+				e.preventDefault()
+				askDelete(current.result)
 			}
 		} else if (e.key === 'Escape') {
 			e.preventDefault()
@@ -232,81 +374,134 @@ export const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
 	}
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent
-				aria-label='Command palette'
-				className='border-border bg-surface shadow-overlay max-w-xl overflow-hidden rounded-2xl p-0'>
-				<div className='border-border flex items-center border-b px-4 py-3'>
-					<Search className='text-muted-foreground mr-3 size-4 shrink-0' />
-					<input
-						ref={inputRef}
-						type='text'
-						value={query}
-						onChange={e => setQuery(e.target.value)}
-						onKeyDown={handleKeyDown}
-						placeholder='Type a command or search section (e.g. Projects, Media, Theme)…'
-						className='text-foreground placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none'
-					/>
-					<button
-						type='button'
-						onClick={() => onOpenChange(false)}
-						aria-label='Close command palette'
-						className='border-border bg-surface-strong text-muted-foreground hover:text-foreground focus-ring:ring-2 focus-ring:ring-signal/40 text-caption ml-3 shrink-0 cursor-pointer rounded border px-1.5 py-0.5 font-mono transition-colors outline-none'>
-						ESC
-					</button>
-				</div>
-
-				<div className='max-h-80 space-y-1 overflow-y-auto p-2'>
-					{filtered.length === 0 ? (
-						<div className='text-muted-foreground py-8 text-center font-mono text-xs'>
-							No commands found matching "{query}"
-						</div>
-					) : (
-						filtered.map((item, idx) => {
-							const Icon = item.icon
-							const isSelected = idx === selectedIndex
-							return (
-								<button
-									key={item.id}
-									type='button'
-									onClick={() => item.action()}
-									onMouseEnter={() => setSelectedIndex(idx)}
-									className={classNames(
-										'flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs transition-colors',
-										isSelected
-											? 'bg-signal/15 text-signal-ink font-medium'
-											: 'text-foreground hover:bg-accent',
-									)}>
-									<div className='flex items-center gap-3'>
-										<Icon
-											className={classNames(
-												'size-4 shrink-0',
-												isSelected ? 'text-signal-ink' : 'text-muted-foreground',
-											)}
-										/>
-										<span>{item.label}</span>
-									</div>
-									<span className='text-muted-foreground/70 text-caption font-mono uppercase'>
-										{item.category}
-									</span>
-								</button>
-							)
-						})
-					)}
-				</div>
-
-				<div className='border-border bg-surface-strong/40 text-muted-foreground text-caption flex items-center justify-between border-t px-4 py-2 font-mono'>
-					<div className='flex items-center gap-3'>
-						<span>
-							<kbd className='border-border bg-surface py-0.2 rounded border px-1'>↑↓</kbd> Navigate
-						</span>
-						<span>
-							<kbd className='border-border bg-surface py-0.2 rounded border px-1'>↵</kbd> Select
-						</span>
+		<>
+			<Dialog open={open} onOpenChange={onOpenChange}>
+				<DialogContent
+					aria-label='Command palette'
+					className='border-border bg-surface shadow-overlay max-w-xl overflow-hidden rounded-2xl p-0'>
+					<div data-fields className='border-border flex items-center gap-3 border-b px-4 py-3'>
+						<Search className='text-muted-foreground size-4 shrink-0' />
+						<Input
+							ref={inputRef}
+							type='text'
+							value={query}
+							onChange={e => setQuery(e.target.value)}
+							onKeyDown={handleKeyDown}
+							placeholder='Search pages, records and commands…'
+							aria-label='Search commands'
+							className='w-full'
+						/>
+						<button
+							type='button'
+							onClick={() => onOpenChange(false)}
+							aria-label='Close command palette'
+							className='border-border bg-surface-strong text-muted-foreground hover:text-foreground focus-ring:ring-2 focus-ring:ring-signal/40 text-caption ml-3 shrink-0 cursor-pointer rounded border px-1.5 py-0.5 font-mono transition-colors outline-none'>
+							ESC
+						</button>
 					</div>
-					<span>Quick Command Studio</span>
-				</div>
-			</DialogContent>
-		</Dialog>
+
+					<div ref={listRef} className='max-h-80 space-y-1 overflow-y-auto p-2'>
+						{items.length === 0 ? (
+							<div className='text-muted-foreground py-8 text-center font-mono text-xs'>
+								{searching ? 'Searching…' : `Nothing found matching "${query}"`}
+							</div>
+						) : (
+							items.map((item, idx) => {
+								const Icon = item.icon
+								const isSelected = idx === selectedIndex
+								const { result } = item
+								return (
+									<div
+										key={item.id}
+										data-selected={isSelected}
+										className={classNames(
+											'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs transition-colors',
+											isSelected ? 'bg-signal/15 text-signal-ink font-medium' : 'text-foreground',
+										)}>
+										<button
+											type='button'
+											onClick={() => item.action()}
+											onMouseEnter={() => setSelectedIndex(idx)}
+											className='focus-ring:ring-2 focus-ring:ring-signal/40 flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md py-0.5 text-left'>
+											<Icon
+												className={classNames(
+													'size-4 shrink-0',
+													isSelected ? 'text-signal-ink' : 'text-muted-foreground',
+												)}
+											/>
+											<span className='min-w-0'>
+												<span className='block truncate'>{item.label}</span>
+												{result?.subtitle ? (
+													<span className='text-muted-foreground block truncate font-normal'>
+														{result.subtitle}
+													</span>
+												) : null}
+											</span>
+										</button>
+										{result ? (
+											<span className='flex shrink-0 items-center gap-1'>
+												{result.source.editHref ? (
+													<button
+														type='button'
+														aria-label={`Edit ${result.title}`}
+														title='Edit'
+														onClick={() => editResult(result)}
+														className='hover:bg-accent focus-ring:ring-2 focus-ring:ring-signal/40 grid size-7 cursor-pointer place-items-center rounded-full'>
+														<Pencil className='size-3.5' />
+													</button>
+												) : null}
+												<button
+													type='button'
+													aria-label={`Delete ${result.title}`}
+													title='Delete'
+													onClick={() => askDelete(result)}
+													className='text-destructive-ink hover:bg-destructive/15 focus-ring:ring-2 focus-ring:ring-signal/40 grid size-7 cursor-pointer place-items-center rounded-full'>
+													<Trash2 className='size-3.5' />
+												</button>
+											</span>
+										) : null}
+										<span className='text-muted-foreground/70 text-caption w-20 shrink-0 text-right font-mono'>
+											{item.category}
+										</span>
+									</div>
+								)
+							})
+						)}
+						{searching && items.length > 0 ? (
+							<p className='text-muted-foreground px-3 py-2 font-mono text-xs'>
+								Searching records…
+							</p>
+						) : null}
+					</div>
+
+					<div className='border-border bg-surface-strong/40 text-muted-foreground text-caption flex items-center justify-between border-t px-4 py-2 font-mono'>
+						<div className='flex items-center gap-3'>
+							<span>
+								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>↑↓</kbd>{' '}
+								Navigate
+							</span>
+							<span>
+								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>↵</kbd> Open
+							</span>
+							<span>
+								<kbd className='border-border bg-surface py-0.2 rounded border px-1'>⇧ Del</kbd>{' '}
+								Delete
+							</span>
+						</div>
+						<span>Search everything</span>
+					</div>
+				</DialogContent>
+			</Dialog>
+			<ConfirmDialog
+				open={pendingDelete !== null}
+				onOpenChange={next => {
+					if (!next) setPendingDelete(null)
+				}}
+				title={`Delete ${pendingDelete?.source.label.toLowerCase() ?? 'record'}?`}
+				description={`"${pendingDelete?.title ?? ''}" will be removed for good. This cannot be undone.`}
+				confirmLabel='Delete'
+				onConfirm={confirmDelete}
+			/>
+		</>
 	)
 }

@@ -12,7 +12,7 @@ const AdminRootError = ({ error, reset }: ErrorPageProps) => {
 
 	return (
 		<main className='flex min-h-screen flex-col items-center justify-center p-6 text-center'>
-			<div className='border-border/80 bg-surface/60 max-w-lg space-y-6 rounded-2xl border p-8 backdrop-blur-md sm:p-10'>
+			<div className='border-border/80 bg-surface/60 max-w-lg space-y-6 rounded-md border p-8 backdrop-blur-md sm:p-10'>
 				<div className='text-signal inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-widest uppercase'>
 					<span className='bg-signal size-2 animate-pulse rounded-full' aria-hidden='true' />
 					<span>CMS FAULT {'//'} RENDER ERROR</span>

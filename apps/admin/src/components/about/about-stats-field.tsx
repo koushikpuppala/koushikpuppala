@@ -31,7 +31,7 @@ export const AboutStatsField = ({ stats, onChange }: AboutStatsFieldProps) => {
 				{stats.map((stat, index) => (
 					<div
 						key={`${index}-${stat.label}`}
-						className='border-border bg-surface-strong/50 flex items-center justify-between gap-3 rounded-xl border p-3 text-xs'>
+						className='border-input bg-surface field-control text-body flex items-center justify-between gap-3 rounded-md border'>
 						<div className='flex items-center gap-4 font-mono'>
 							<span className='text-signal-ink font-bold uppercase'>{stat.label}</span>
 							<span className='text-foreground font-medium'>{stat.value}</span>

@@ -1,4 +1,5 @@
 'use client'
+import { viewPath } from 'lib/view-path'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 
@@ -44,7 +45,7 @@ export const ProjectsView = () => {
 			header: 'Project Details',
 			render: p => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-lg border'>
+					<div className='bg-surface-strong border-border relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border'>
 						<FolderKanban className='text-muted-foreground absolute size-4' />
 						{p.thumbnail?.url ? (
 							<Image
@@ -114,6 +115,7 @@ export const ProjectsView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('projects', item.id)}
 				title='Projects & Case Studies'
 				description='Manage production showcases, case study narratives, technology badges, and deployment links.'
 				columns={columns}

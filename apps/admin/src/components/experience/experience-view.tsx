@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import { useRouter } from 'next/navigation'
 import type {
 	CollectionColumn,
@@ -40,7 +41,7 @@ export const ExperienceView = () => {
 			header: 'Role & Organization',
 			render: exp => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-9 shrink-0 place-items-center rounded-md border'>
 						<Briefcase className='text-signal-ink size-4' />
 					</div>
 					<div>
@@ -92,6 +93,7 @@ export const ExperienceView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('experience', item.id)}
 				title='Experience Timeline'
 				description='Manage professional career trajectory, engineering positions, and key technical achievements.'
 				columns={columns}
