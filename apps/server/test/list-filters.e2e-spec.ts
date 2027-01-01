@@ -161,6 +161,70 @@ describe('admin list filters (e2e)', () => {
 		expect(await platforms('linkedin.com')).toEqual(['LINKEDIN'])
 	})
 
+	it('searches social links for text that holds LIKE wildcards literally', async () => {
+		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		await t.prisma.social.createMany({
+			data: [
+				{ platform: 'GITHUB', url: 'https://github.com/a', label: '50% off' },
+				{ platform: 'LINKEDIN', url: 'https://linkedin.com/in/a', label: '50 dollars' },
+				{ platform: 'EMAIL', url: 'mailto:a@example.com', label: 'a_b' },
+				{ platform: 'TWITTER', url: 'https://twitter.com/a', label: 'aXb' },
+			],
+		})
+
+		const labels = async (search: string) => {
+			const res = await t.http().get(`/api/v1/socials?search=${search}`).set(auth).expect(200)
+
+			return res.body.result.items.map((s: { label: string }) => s.label)
+		}
+
+		expect(await labels('50%25')).toEqual(['50% off'])
+		expect(await labels('a_b')).toEqual(['a_b'])
+	})
+
+	it('pages social links sorted by a boolean column', async () => {
+		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const platforms = ['GITHUB', 'LINKEDIN', 'EMAIL', 'TWITTER', 'DISCORD'] as const
+		const created = []
+
+		for (const [index, platform] of platforms.entries())
+			created.push(
+				await t.prisma.social.create({
+					data: { platform, url: `https://example.com/${platform}`, isVisible: index % 2 === 0 },
+				}),
+			)
+
+		const idsWhere = (isVisible: boolean) =>
+			created
+				.filter(social => social.isVisible === isVisible)
+				.map(social => social.id)
+				.sort()
+
+		const pageIds = async (sortOrder: string, page: number) => {
+			const res = await t
+				.http()
+				.get(`/api/v1/socials?sortBy=isVisible&sortOrder=${sortOrder}&limit=2&page=${page}`)
+				.set(auth)
+				.expect(200)
+
+			return {
+				ids: res.body.result.items.map((s: { id: string }) => s.id),
+				total: res.body.result.pagination.total,
+			}
+		}
+
+		for (const [sortOrder, expected] of [
+			['asc', [...idsWhere(false), ...idsWhere(true)]],
+			['desc', [...idsWhere(true), ...idsWhere(false)]],
+		] as const) {
+			const pages = await Promise.all([1, 2, 3, 4].map(page => pageIds(sortOrder, page)))
+
+			expect(pages.flatMap(page => page.ids)).toEqual(expected)
+			expect(pages.map(page => page.total)).toEqual([5, 5, 5, 5])
+			expect(pages.map(page => page.ids.length)).toEqual([2, 2, 1, 0])
+		}
+	})
+
 	it('finds metadata records by their exact keys', async () => {
 		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
 		await t.prisma.metadata.createMany({
