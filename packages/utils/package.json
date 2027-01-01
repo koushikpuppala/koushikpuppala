@@ -30,7 +30,7 @@
 		"@types/react-dom": "~19.3.0",
 		"@vitejs/plugin-react": "~6.4.0",
 		"@vitest/coverage-v8": "~5.1.2",
-		"jsdom": "~31.0.1",
+		"jsdom": "~31.3.0",
 		"tailwind-merge": "~3.7.3",
 		"typescript": "7.1.2",
 		"vitest": "~5.1.2"
