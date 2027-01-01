@@ -70,6 +70,7 @@ const EMPTY: Partial<Project> = {
 	github: '',
 	liveUrl: '',
 	featured: false,
+	sortOrder: 0,
 	lifecycle: 'COMPLETED',
 	status: 'DRAFT',
 }
@@ -102,6 +103,7 @@ const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => ({
 	heroImageId: form.heroImageId,
 	status: form.lifecycle ?? 'COMPLETED',
 	featured: Boolean(form.featured),
+	sortOrder: form.sortOrder ?? 0,
 	isPublished: form.status === 'PUBLISHED',
 })
 
@@ -305,6 +307,20 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 						value={text(form.liveUrl)}
 						onChange={e => setField('liveUrl', e.target.value)}
 						placeholder='https://…'
+					/>
+				</Field>
+			</div>
+
+			<div className='grid gap-4 sm:grid-cols-2'>
+				<Field id='projects-display-order' label='Display order (lower comes first)'>
+					<Input
+						id='projects-display-order'
+						type='number'
+						min={0}
+						value={form.sortOrder ?? 0}
+						onChange={e =>
+							setField('sortOrder', Math.max(0, Number.parseInt(e.target.value, 10) || 0))
+						}
 					/>
 				</Field>
 			</div>
