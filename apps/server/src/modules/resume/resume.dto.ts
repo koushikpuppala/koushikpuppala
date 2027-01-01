@@ -3,6 +3,7 @@ import type { ResumeHighlight, ResumeStat } from 'types'
 
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { Type } from 'class-transformer'
 
 export class CreateResumeDto extends PublishableDto {
 	@ApiProperty({ example: 'Koushik Puppala - Resume 2026' })
@@ -34,6 +35,7 @@ export class CreateResumeDto extends PublishableDto {
 		],
 	})
 	@IsOptional()
+	@Type(() => Object)
 	highlights?: ResumeHighlight[] | Record<string, unknown>[]
 
 	@ApiPropertyOptional({
@@ -47,6 +49,7 @@ export class CreateResumeDto extends PublishableDto {
 
 	@ApiPropertyOptional({ example: [{ label: 'FORMAT', value: 'PDF 1.4' }] })
 	@IsOptional()
+	@Type(() => Object)
 	stats?: ResumeStat[] | Record<string, unknown>[]
 
 	@ApiProperty({ example: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11' })
