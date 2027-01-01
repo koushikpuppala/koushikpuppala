@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'c9b54c9906a2b7047618b5182ce4fce05931c1165df78d630f23eefab16e2f98'>;
+  StorageHashBase<'bd9e6ec9934f17920e42315eb7d9cc3394ba518030964be3fd01a90575c45c4e'>;
 export type ExecutionHash =
   ExecutionHashBase<'4c64c9e7bf949ba410e86bf9faeebe7ab281b7edea17fbba6581e3e711831105'>;
 export type ProfileHash =
@@ -294,101 +294,101 @@ type FieldTypeOverrides = {
   readonly public: {
     readonly models: {
       readonly AclRule: {
-        readonly action: { readonly output: 'allow' | 'block'; readonly input: 'allow' | 'block' };
+        readonly action: { readonly output: 'ALLOW' | 'BLOCK'; readonly input: 'ALLOW' | 'BLOCK' };
         readonly type: {
-          readonly output: 'ip' | 'cidr' | 'user_agent';
-          readonly input: 'ip' | 'cidr' | 'user_agent';
+          readonly output: 'IP' | 'CIDR' | 'USER_AGENT';
+          readonly input: 'IP' | 'CIDR' | 'USER_AGENT';
         };
       };
       readonly AuditLog: {
         readonly action: {
           readonly output:
-            | 'create'
-            | 'update'
-            | 'delete'
-            | 'publish'
-            | 'unpublish'
-            | 'upload'
-            | 'login'
-            | 'logout';
+            | 'CREATE'
+            | 'UPDATE'
+            | 'DELETE'
+            | 'PUBLISH'
+            | 'UNPUBLISH'
+            | 'UPLOAD'
+            | 'LOGIN'
+            | 'LOGOUT';
           readonly input:
-            | 'create'
-            | 'update'
-            | 'delete'
-            | 'publish'
-            | 'unpublish'
-            | 'upload'
-            | 'login'
-            | 'logout';
+            | 'CREATE'
+            | 'UPDATE'
+            | 'DELETE'
+            | 'PUBLISH'
+            | 'UNPUBLISH'
+            | 'UPLOAD'
+            | 'LOGIN'
+            | 'LOGOUT';
         };
       };
       readonly Contact: {
         readonly priority: {
-          readonly output: 'low' | 'normal' | 'high' | 'urgent';
-          readonly input: 'low' | 'normal' | 'high' | 'urgent';
+          readonly output: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
+          readonly input: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
         };
         readonly status: {
-          readonly output: 'unread' | 'read' | 'resolved' | 'archived' | 'spam';
-          readonly input: 'unread' | 'read' | 'resolved' | 'archived' | 'spam';
+          readonly output: 'UNREAD' | 'READ' | 'RESOLVED' | 'ARCHIVED' | 'SPAM';
+          readonly input: 'UNREAD' | 'READ' | 'RESOLVED' | 'ARCHIVED' | 'SPAM';
         };
       };
       readonly Experience: {
         readonly employmentType: {
-          readonly output: 'full_time' | 'part_time' | 'intern' | 'contract' | 'freelance';
-          readonly input: 'full_time' | 'part_time' | 'intern' | 'contract' | 'freelance';
+          readonly output: 'FULL_TIME' | 'PART_TIME' | 'INTERN' | 'CONTRACT' | 'FREELANCE';
+          readonly input: 'FULL_TIME' | 'PART_TIME' | 'INTERN' | 'CONTRACT' | 'FREELANCE';
         };
       };
       readonly Media: {
         readonly type: {
-          readonly output: 'image' | 'video' | 'audio' | 'document' | 'other';
-          readonly input: 'image' | 'video' | 'audio' | 'document' | 'other';
+          readonly output: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'OTHER';
+          readonly input: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'OTHER';
         };
       };
       readonly Metadata: {
-        readonly type: { readonly output: 'page' | 'layout'; readonly input: 'page' | 'layout' };
+        readonly type: { readonly output: 'PAGE' | 'LAYOUT'; readonly input: 'PAGE' | 'LAYOUT' };
       };
       readonly Project: {
         readonly status: {
-          readonly output: 'completed' | 'in_progress' | 'archived';
-          readonly input: 'completed' | 'in_progress' | 'archived';
+          readonly output: 'COMPLETED' | 'IN_PROGRESS' | 'ARCHIVED';
+          readonly input: 'COMPLETED' | 'IN_PROGRESS' | 'ARCHIVED';
         };
       };
       readonly Social: {
         readonly platform: {
           readonly output:
-            | 'linkedin'
-            | 'github'
-            | 'discord'
-            | 'twitter'
-            | 'instagram'
-            | 'facebook'
-            | 'youtube'
-            | 'email'
-            | 'website';
+            | 'LINKEDIN'
+            | 'GITHUB'
+            | 'DISCORD'
+            | 'TWITTER'
+            | 'INSTAGRAM'
+            | 'FACEBOOK'
+            | 'YOUTUBE'
+            | 'EMAIL'
+            | 'WEBSITE';
           readonly input:
-            | 'linkedin'
-            | 'github'
-            | 'discord'
-            | 'twitter'
-            | 'instagram'
-            | 'facebook'
-            | 'youtube'
-            | 'email'
-            | 'website';
+            | 'LINKEDIN'
+            | 'GITHUB'
+            | 'DISCORD'
+            | 'TWITTER'
+            | 'INSTAGRAM'
+            | 'FACEBOOK'
+            | 'YOUTUBE'
+            | 'EMAIL'
+            | 'WEBSITE';
         };
       };
       readonly User: {
         readonly provider: {
-          readonly output: 'google' | 'github' | 'password';
-          readonly input: 'google' | 'github' | 'password';
+          readonly output: 'GOOGLE' | 'GITHUB' | 'PASSWORD';
+          readonly input: 'GOOGLE' | 'GITHUB' | 'PASSWORD';
         };
         readonly role: {
-          readonly output: 'admin' | 'editor' | 'user';
-          readonly input: 'admin' | 'editor' | 'user';
+          readonly output: 'ADMIN' | 'EDITOR' | 'USER';
+          readonly input: 'ADMIN' | 'EDITOR' | 'USER';
         };
         readonly status: {
-          readonly output: 'active' | 'inactive' | 'suspended';
-          readonly input: 'active' | 'inactive' | 'suspended';
+          readonly output: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+          readonly input: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
         };
       };
     };
@@ -413,87 +413,87 @@ export type FieldInputTypes = FieldTypesFromDomain<
 type ColumnTypeOverrides = {
   readonly public: {
     readonly acl_rules: {
-      readonly action: { readonly output: 'allow' | 'block'; readonly input: 'allow' | 'block' };
+      readonly action: { readonly output: 'ALLOW' | 'BLOCK'; readonly input: 'ALLOW' | 'BLOCK' };
       readonly type: {
-        readonly output: 'ip' | 'cidr' | 'user_agent';
-        readonly input: 'ip' | 'cidr' | 'user_agent';
+        readonly output: 'IP' | 'CIDR' | 'USER_AGENT';
+        readonly input: 'IP' | 'CIDR' | 'USER_AGENT';
       };
     };
     readonly audit_logs: {
       readonly action: {
         readonly output:
-          'create' | 'update' | 'delete' | 'publish' | 'unpublish' | 'upload' | 'login' | 'logout';
+          'CREATE' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'UNPUBLISH' | 'UPLOAD' | 'LOGIN' | 'LOGOUT';
         readonly input:
-          'create' | 'update' | 'delete' | 'publish' | 'unpublish' | 'upload' | 'login' | 'logout';
+          'CREATE' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'UNPUBLISH' | 'UPLOAD' | 'LOGIN' | 'LOGOUT';
       };
     };
     readonly contact: {
       readonly priority: {
-        readonly output: 'low' | 'normal' | 'high' | 'urgent';
-        readonly input: 'low' | 'normal' | 'high' | 'urgent';
+        readonly output: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
+        readonly input: 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
       };
       readonly status: {
-        readonly output: 'unread' | 'read' | 'resolved' | 'archived' | 'spam';
-        readonly input: 'unread' | 'read' | 'resolved' | 'archived' | 'spam';
+        readonly output: 'UNREAD' | 'READ' | 'RESOLVED' | 'ARCHIVED' | 'SPAM';
+        readonly input: 'UNREAD' | 'READ' | 'RESOLVED' | 'ARCHIVED' | 'SPAM';
       };
     };
     readonly experience: {
       readonly employment_type: {
-        readonly output: 'full_time' | 'part_time' | 'intern' | 'contract' | 'freelance';
-        readonly input: 'full_time' | 'part_time' | 'intern' | 'contract' | 'freelance';
+        readonly output: 'FULL_TIME' | 'PART_TIME' | 'INTERN' | 'CONTRACT' | 'FREELANCE';
+        readonly input: 'FULL_TIME' | 'PART_TIME' | 'INTERN' | 'CONTRACT' | 'FREELANCE';
       };
     };
     readonly media: {
       readonly type: {
-        readonly output: 'image' | 'video' | 'audio' | 'document' | 'other';
-        readonly input: 'image' | 'video' | 'audio' | 'document' | 'other';
+        readonly output: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'OTHER';
+        readonly input: 'IMAGE' | 'VIDEO' | 'AUDIO' | 'DOCUMENT' | 'OTHER';
       };
     };
     readonly metadata: {
-      readonly type: { readonly output: 'page' | 'layout'; readonly input: 'page' | 'layout' };
+      readonly type: { readonly output: 'PAGE' | 'LAYOUT'; readonly input: 'PAGE' | 'LAYOUT' };
     };
     readonly projects: {
       readonly status: {
-        readonly output: 'completed' | 'in_progress' | 'archived';
-        readonly input: 'completed' | 'in_progress' | 'archived';
+        readonly output: 'COMPLETED' | 'IN_PROGRESS' | 'ARCHIVED';
+        readonly input: 'COMPLETED' | 'IN_PROGRESS' | 'ARCHIVED';
       };
     };
     readonly socials: {
       readonly platform: {
         readonly output:
-          | 'linkedin'
-          | 'github'
-          | 'discord'
-          | 'twitter'
-          | 'instagram'
-          | 'facebook'
-          | 'youtube'
-          | 'email'
-          | 'website';
+          | 'LINKEDIN'
+          | 'GITHUB'
+          | 'DISCORD'
+          | 'TWITTER'
+          | 'INSTAGRAM'
+          | 'FACEBOOK'
+          | 'YOUTUBE'
+          | 'EMAIL'
+          | 'WEBSITE';
         readonly input:
-          | 'linkedin'
-          | 'github'
-          | 'discord'
-          | 'twitter'
-          | 'instagram'
-          | 'facebook'
-          | 'youtube'
-          | 'email'
-          | 'website';
+          | 'LINKEDIN'
+          | 'GITHUB'
+          | 'DISCORD'
+          | 'TWITTER'
+          | 'INSTAGRAM'
+          | 'FACEBOOK'
+          | 'YOUTUBE'
+          | 'EMAIL'
+          | 'WEBSITE';
       };
     };
     readonly users: {
       readonly provider: {
-        readonly output: 'google' | 'github' | 'password';
-        readonly input: 'google' | 'github' | 'password';
+        readonly output: 'GOOGLE' | 'GITHUB' | 'PASSWORD';
+        readonly input: 'GOOGLE' | 'GITHUB' | 'PASSWORD';
       };
       readonly role: {
-        readonly output: 'admin' | 'editor' | 'user';
-        readonly input: 'admin' | 'editor' | 'user';
+        readonly output: 'ADMIN' | 'EDITOR' | 'USER';
+        readonly input: 'ADMIN' | 'EDITOR' | 'USER';
       };
       readonly status: {
-        readonly output: 'active' | 'inactive' | 'suspended';
-        readonly input: 'active' | 'inactive' | 'suspended';
+        readonly output: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+        readonly input: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
       };
     };
   };
@@ -1468,7 +1468,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'normal'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'NORMAL'>;
                   };
                   readonly typeParams: { readonly typeName: 'ContactPriority' };
                   readonly many: false;
@@ -1503,7 +1503,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'unread'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'UNREAD'>;
                   };
                   readonly typeParams: { readonly typeName: 'ContactStatus' };
                   readonly many: false;
@@ -2191,7 +2191,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'image'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'IMAGE'>;
                   };
                   readonly typeParams: { readonly typeName: 'MediaType' };
                   readonly many: false;
@@ -2348,7 +2348,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'page'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'PAGE'>;
                   };
                   readonly typeParams: { readonly typeName: 'MetadataType' };
                   readonly many: false;
@@ -2652,7 +2652,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'completed'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'COMPLETED'>;
                   };
                   readonly typeParams: { readonly typeName: 'ProjectStatus' };
                   readonly many: false;
@@ -3533,7 +3533,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'user'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'USER'>;
                   };
                   readonly typeParams: { readonly typeName: 'UserRole' };
                   readonly many: false;
@@ -3544,7 +3544,7 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly default: {
                     readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/enum@1', 'active'>;
+                    readonly value: DefaultLiteralValue<'pg/enum@1', 'ACTIVE'>;
                   };
                   readonly typeParams: { readonly typeName: 'UserStatus' };
                   readonly many: false;
@@ -3582,80 +3582,80 @@ type ContractBase = Omit<
           readonly valueSet: {
             readonly AclRuleAction: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['allow', 'block'];
+              readonly values: readonly ['ALLOW', 'BLOCK'];
             };
             readonly AclRuleType: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['ip', 'cidr', 'user_agent'];
+              readonly values: readonly ['IP', 'CIDR', 'USER_AGENT'];
             };
             readonly AuditAction: {
               readonly kind: 'valueSet';
               readonly values: readonly [
-                'create',
-                'update',
-                'delete',
-                'publish',
-                'unpublish',
-                'upload',
-                'login',
-                'logout',
+                'CREATE',
+                'UPDATE',
+                'DELETE',
+                'PUBLISH',
+                'UNPUBLISH',
+                'UPLOAD',
+                'LOGIN',
+                'LOGOUT',
               ];
             };
             readonly AuthProvider: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['google', 'github', 'password'];
+              readonly values: readonly ['GOOGLE', 'GITHUB', 'PASSWORD'];
             };
             readonly ContactPriority: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['low', 'normal', 'high', 'urgent'];
+              readonly values: readonly ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
             };
             readonly ContactStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['unread', 'read', 'resolved', 'archived', 'spam'];
+              readonly values: readonly ['UNREAD', 'READ', 'RESOLVED', 'ARCHIVED', 'SPAM'];
             };
             readonly EmploymentType: {
               readonly kind: 'valueSet';
               readonly values: readonly [
-                'full_time',
-                'part_time',
-                'intern',
-                'contract',
-                'freelance',
+                'FULL_TIME',
+                'PART_TIME',
+                'INTERN',
+                'CONTRACT',
+                'FREELANCE',
               ];
             };
             readonly MediaType: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['image', 'video', 'audio', 'document', 'other'];
+              readonly values: readonly ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'];
             };
             readonly MetadataType: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['page', 'layout'];
+              readonly values: readonly ['PAGE', 'LAYOUT'];
             };
             readonly ProjectStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['completed', 'in_progress', 'archived'];
+              readonly values: readonly ['COMPLETED', 'IN_PROGRESS', 'ARCHIVED'];
             };
             readonly SocialPlatform: {
               readonly kind: 'valueSet';
               readonly values: readonly [
-                'linkedin',
-                'github',
-                'discord',
-                'twitter',
-                'instagram',
-                'facebook',
-                'youtube',
-                'email',
-                'website',
+                'LINKEDIN',
+                'GITHUB',
+                'DISCORD',
+                'TWITTER',
+                'INSTAGRAM',
+                'FACEBOOK',
+                'YOUTUBE',
+                'EMAIL',
+                'WEBSITE',
               ];
             };
             readonly UserRole: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['admin', 'editor', 'user'];
+              readonly values: readonly ['ADMIN', 'EDITOR', 'USER'];
             };
             readonly UserStatus: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['active', 'inactive', 'suspended'];
+              readonly values: readonly ['ACTIVE', 'INACTIVE', 'SUSPENDED'];
             };
           };
         };

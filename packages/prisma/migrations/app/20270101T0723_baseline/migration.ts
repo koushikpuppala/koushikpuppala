@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/c9b54c9906a2b7047618b5182ce4fce05931c1165df78d630f23eefab16e2f98/contract';
-import endContract from '../../snapshots/c9b54c9906a2b7047618b5182ce4fce05931c1165df78d630f23eefab16e2f98/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/bd9e6ec9934f17920e42315eb7d9cc3394ba518030964be3fd01a90575c45c4e/contract';
+import endContract from '../../snapshots/bd9e6ec9934f17920e42315eb7d9cc3394ba518030964be3fd01a90575c45c4e/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,
@@ -20,86 +20,86 @@ export default class M extends Migration<never, End> {
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'AclRuleAction',
-        members: ['allow', 'block'],
+        members: ['ALLOW', 'BLOCK'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'AclRuleType',
-        members: ['ip', 'cidr', 'user_agent'],
+        members: ['IP', 'CIDR', 'USER_AGENT'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'AuditAction',
         members: [
-          'create',
-          'update',
-          'delete',
-          'publish',
-          'unpublish',
-          'upload',
-          'login',
-          'logout',
+          'CREATE',
+          'UPDATE',
+          'DELETE',
+          'PUBLISH',
+          'UNPUBLISH',
+          'UPLOAD',
+          'LOGIN',
+          'LOGOUT',
         ],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'AuthProvider',
-        members: ['google', 'github', 'password'],
+        members: ['GOOGLE', 'GITHUB', 'PASSWORD'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'ContactPriority',
-        members: ['low', 'normal', 'high', 'urgent'],
+        members: ['LOW', 'NORMAL', 'HIGH', 'URGENT'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'ContactStatus',
-        members: ['unread', 'read', 'resolved', 'archived', 'spam'],
+        members: ['UNREAD', 'READ', 'RESOLVED', 'ARCHIVED', 'SPAM'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'EmploymentType',
-        members: ['full_time', 'part_time', 'intern', 'contract', 'freelance'],
+        members: ['FULL_TIME', 'PART_TIME', 'INTERN', 'CONTRACT', 'FREELANCE'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'MediaType',
-        members: ['image', 'video', 'audio', 'document', 'other'],
+        members: ['IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'MetadataType',
-        members: ['page', 'layout'],
+        members: ['PAGE', 'LAYOUT'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'ProjectStatus',
-        members: ['completed', 'in_progress', 'archived'],
+        members: ['COMPLETED', 'IN_PROGRESS', 'ARCHIVED'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'SocialPlatform',
         members: [
-          'linkedin',
-          'github',
-          'discord',
-          'twitter',
-          'instagram',
-          'facebook',
-          'youtube',
-          'email',
-          'website',
+          'LINKEDIN',
+          'GITHUB',
+          'DISCORD',
+          'TWITTER',
+          'INSTAGRAM',
+          'FACEBOOK',
+          'YOUTUBE',
+          'EMAIL',
+          'WEBSITE',
         ],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'UserRole',
-        members: ['admin', 'editor', 'user'],
+        members: ['ADMIN', 'EDITOR', 'USER'],
       }),
       this.createNativeEnumType({
         schema: 'public',
         typeName: 'UserStatus',
-        members: ['active', 'inactive', 'suspended'],
+        members: ['ACTIVE', 'INACTIVE', 'SUSPENDED'],
       }),
       this.createTable({
         schema: 'public',
@@ -259,7 +259,7 @@ export default class M extends Migration<never, End> {
           col('name', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('priority', '"ContactPriority"', {
             notNull: true,
-            default: lit('normal'),
+            default: lit('NORMAL'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'ContactPriority' } },
           }),
           col('read_at', 'timestamp(3)', {
@@ -271,7 +271,7 @@ export default class M extends Migration<never, End> {
           col('source', 'text', { default: lit('website'), codecRef: { codecId: 'pg/text@1' } }),
           col('status', '"ContactStatus"', {
             notNull: true,
-            default: lit('unread'),
+            default: lit('UNREAD'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'ContactStatus' } },
           }),
           col('subject', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
@@ -485,7 +485,7 @@ export default class M extends Migration<never, End> {
           col('storage_key', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
           col('type', '"MediaType"', {
             notNull: true,
-            default: lit('image'),
+            default: lit('IMAGE'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'MediaType' } },
           }),
           col('updated_at', 'timestamp(3)', {
@@ -531,7 +531,7 @@ export default class M extends Migration<never, End> {
           col('title', 'text', { codecRef: { codecId: 'pg/text@1' } }),
           col('type', '"MetadataType"', {
             notNull: true,
-            default: lit('page'),
+            default: lit('PAGE'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'MetadataType' } },
           }),
           col('updated_at', 'timestamp(3)', {
@@ -625,7 +625,7 @@ export default class M extends Migration<never, End> {
           }),
           col('status', '"ProjectStatus"', {
             notNull: true,
-            default: lit('completed'),
+            default: lit('COMPLETED'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'ProjectStatus' } },
           }),
           col('subtitle', 'text', { notNull: true, codecRef: { codecId: 'pg/text@1' } }),
@@ -899,12 +899,12 @@ export default class M extends Migration<never, End> {
           }),
           col('role', '"UserRole"', {
             notNull: true,
-            default: lit('user'),
+            default: lit('USER'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'UserRole' } },
           }),
           col('status', '"UserStatus"', {
             notNull: true,
-            default: lit('active'),
+            default: lit('ACTIVE'),
             codecRef: { codecId: 'pg/enum@1', typeParams: { typeName: 'UserStatus' } },
           }),
           col('updated_at', 'timestamp(3)', {

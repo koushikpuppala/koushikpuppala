@@ -3929,133 +3929,133 @@
             "AclRuleAction": {
               "kind": "postgres-enum",
               "members": [
-                "allow",
-                "block"
+                "ALLOW",
+                "BLOCK"
               ],
               "typeName": "AclRuleAction"
             },
             "AclRuleType": {
               "kind": "postgres-enum",
               "members": [
-                "ip",
-                "cidr",
-                "user_agent"
+                "IP",
+                "CIDR",
+                "USER_AGENT"
               ],
               "typeName": "AclRuleType"
             },
             "AuditAction": {
               "kind": "postgres-enum",
               "members": [
-                "create",
-                "update",
-                "delete",
-                "publish",
-                "unpublish",
-                "upload",
-                "login",
-                "logout"
+                "CREATE",
+                "UPDATE",
+                "DELETE",
+                "PUBLISH",
+                "UNPUBLISH",
+                "UPLOAD",
+                "LOGIN",
+                "LOGOUT"
               ],
               "typeName": "AuditAction"
             },
             "AuthProvider": {
               "kind": "postgres-enum",
               "members": [
-                "google",
-                "github",
-                "password"
+                "GOOGLE",
+                "GITHUB",
+                "PASSWORD"
               ],
               "typeName": "AuthProvider"
             },
             "ContactPriority": {
               "kind": "postgres-enum",
               "members": [
-                "low",
-                "normal",
-                "high",
-                "urgent"
+                "LOW",
+                "NORMAL",
+                "HIGH",
+                "URGENT"
               ],
               "typeName": "ContactPriority"
             },
             "ContactStatus": {
               "kind": "postgres-enum",
               "members": [
-                "unread",
-                "read",
-                "resolved",
-                "archived",
-                "spam"
+                "UNREAD",
+                "READ",
+                "RESOLVED",
+                "ARCHIVED",
+                "SPAM"
               ],
               "typeName": "ContactStatus"
             },
             "EmploymentType": {
               "kind": "postgres-enum",
               "members": [
-                "full_time",
-                "part_time",
-                "intern",
-                "contract",
-                "freelance"
+                "FULL_TIME",
+                "PART_TIME",
+                "INTERN",
+                "CONTRACT",
+                "FREELANCE"
               ],
               "typeName": "EmploymentType"
             },
             "MediaType": {
               "kind": "postgres-enum",
               "members": [
-                "image",
-                "video",
-                "audio",
-                "document",
-                "other"
+                "IMAGE",
+                "VIDEO",
+                "AUDIO",
+                "DOCUMENT",
+                "OTHER"
               ],
               "typeName": "MediaType"
             },
             "MetadataType": {
               "kind": "postgres-enum",
               "members": [
-                "page",
-                "layout"
+                "PAGE",
+                "LAYOUT"
               ],
               "typeName": "MetadataType"
             },
             "ProjectStatus": {
               "kind": "postgres-enum",
               "members": [
-                "completed",
-                "in_progress",
-                "archived"
+                "COMPLETED",
+                "IN_PROGRESS",
+                "ARCHIVED"
               ],
               "typeName": "ProjectStatus"
             },
             "SocialPlatform": {
               "kind": "postgres-enum",
               "members": [
-                "linkedin",
-                "github",
-                "discord",
-                "twitter",
-                "instagram",
-                "facebook",
-                "youtube",
-                "email",
-                "website"
+                "LINKEDIN",
+                "GITHUB",
+                "DISCORD",
+                "TWITTER",
+                "INSTAGRAM",
+                "FACEBOOK",
+                "YOUTUBE",
+                "EMAIL",
+                "WEBSITE"
               ],
               "typeName": "SocialPlatform"
             },
             "UserRole": {
               "kind": "postgres-enum",
               "members": [
-                "admin",
-                "editor",
-                "user"
+                "ADMIN",
+                "EDITOR",
+                "USER"
               ],
               "typeName": "UserRole"
             },
             "UserStatus": {
               "kind": "postgres-enum",
               "members": [
-                "active",
-                "inactive",
-                "suspended"
+                "ACTIVE",
+                "INACTIVE",
+                "SUSPENDED"
               ],
               "typeName": "UserStatus"
             }
@@ -4642,7 +4642,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "normal"
+                    "value": "NORMAL"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -4685,7 +4685,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "unread"
+                    "value": "UNREAD"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -5471,7 +5471,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "image"
+                    "value": "IMAGE"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -5652,7 +5652,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "page"
+                    "value": "PAGE"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -5993,7 +5993,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "completed"
+                    "value": "COMPLETED"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -7019,7 +7019,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "user"
+                    "value": "USER"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -7037,7 +7037,7 @@
                   "dataType": "pg/enum",
                   "default": {
                     "kind": "literal",
-                    "value": "active"
+                    "value": "ACTIVE"
                   },
                   "nullable": false,
                   "typeParams": {
@@ -7095,121 +7095,121 @@
             "AclRuleAction": {
               "kind": "valueSet",
               "values": [
-                "allow",
-                "block"
+                "ALLOW",
+                "BLOCK"
               ]
             },
             "AclRuleType": {
               "kind": "valueSet",
               "values": [
-                "ip",
-                "cidr",
-                "user_agent"
+                "IP",
+                "CIDR",
+                "USER_AGENT"
               ]
             },
             "AuditAction": {
               "kind": "valueSet",
               "values": [
-                "create",
-                "update",
-                "delete",
-                "publish",
-                "unpublish",
-                "upload",
-                "login",
-                "logout"
+                "CREATE",
+                "UPDATE",
+                "DELETE",
+                "PUBLISH",
+                "UNPUBLISH",
+                "UPLOAD",
+                "LOGIN",
+                "LOGOUT"
               ]
             },
             "AuthProvider": {
               "kind": "valueSet",
               "values": [
-                "google",
-                "github",
-                "password"
+                "GOOGLE",
+                "GITHUB",
+                "PASSWORD"
               ]
             },
             "ContactPriority": {
               "kind": "valueSet",
               "values": [
-                "low",
-                "normal",
-                "high",
-                "urgent"
+                "LOW",
+                "NORMAL",
+                "HIGH",
+                "URGENT"
               ]
             },
             "ContactStatus": {
               "kind": "valueSet",
               "values": [
-                "unread",
-                "read",
-                "resolved",
-                "archived",
-                "spam"
+                "UNREAD",
+                "READ",
+                "RESOLVED",
+                "ARCHIVED",
+                "SPAM"
               ]
             },
             "EmploymentType": {
               "kind": "valueSet",
               "values": [
-                "full_time",
-                "part_time",
-                "intern",
-                "contract",
-                "freelance"
+                "FULL_TIME",
+                "PART_TIME",
+                "INTERN",
+                "CONTRACT",
+                "FREELANCE"
               ]
             },
             "MediaType": {
               "kind": "valueSet",
               "values": [
-                "image",
-                "video",
-                "audio",
-                "document",
-                "other"
+                "IMAGE",
+                "VIDEO",
+                "AUDIO",
+                "DOCUMENT",
+                "OTHER"
               ]
             },
             "MetadataType": {
               "kind": "valueSet",
               "values": [
-                "page",
-                "layout"
+                "PAGE",
+                "LAYOUT"
               ]
             },
             "ProjectStatus": {
               "kind": "valueSet",
               "values": [
-                "completed",
-                "in_progress",
-                "archived"
+                "COMPLETED",
+                "IN_PROGRESS",
+                "ARCHIVED"
               ]
             },
             "SocialPlatform": {
               "kind": "valueSet",
               "values": [
-                "linkedin",
-                "github",
-                "discord",
-                "twitter",
-                "instagram",
-                "facebook",
-                "youtube",
-                "email",
-                "website"
+                "LINKEDIN",
+                "GITHUB",
+                "DISCORD",
+                "TWITTER",
+                "INSTAGRAM",
+                "FACEBOOK",
+                "YOUTUBE",
+                "EMAIL",
+                "WEBSITE"
               ]
             },
             "UserRole": {
               "kind": "valueSet",
               "values": [
-                "admin",
-                "editor",
-                "user"
+                "ADMIN",
+                "EDITOR",
+                "USER"
               ]
             },
             "UserStatus": {
               "kind": "valueSet",
               "values": [
-                "active",
-                "inactive",
-                "suspended"
+                "ACTIVE",
+                "INACTIVE",
+                "SUSPENDED"
               ]
             }
           }
@@ -7218,7 +7218,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c9b54c9906a2b7047618b5182ce4fce05931c1165df78d630f23eefab16e2f98"
+    "storageHash": "bd9e6ec9934f17920e42315eb7d9cc3394ba518030964be3fd01a90575c45c4e"
   },
   "execution": {
     "executionHash": "4c64c9e7bf949ba410e86bf9faeebe7ab281b7edea17fbba6581e3e711831105",

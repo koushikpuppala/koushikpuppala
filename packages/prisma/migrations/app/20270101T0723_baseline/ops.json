@@ -32,7 +32,7 @@
     "execute": [
       {
         "description": "create enum type \"AclRuleAction\"",
-        "sql": "CREATE TYPE \"public\".\"AclRuleAction\" AS ENUM ('allow', 'block')",
+        "sql": "CREATE TYPE \"public\".\"AclRuleAction\" AS ENUM ('ALLOW', 'BLOCK')",
         "params": []
       }
     ],
@@ -54,7 +54,7 @@
     "execute": [
       {
         "description": "create enum type \"AclRuleType\"",
-        "sql": "CREATE TYPE \"public\".\"AclRuleType\" AS ENUM ('ip', 'cidr', 'user_agent')",
+        "sql": "CREATE TYPE \"public\".\"AclRuleType\" AS ENUM ('IP', 'CIDR', 'USER_AGENT')",
         "params": []
       }
     ],
@@ -76,7 +76,7 @@
     "execute": [
       {
         "description": "create enum type \"AuditAction\"",
-        "sql": "CREATE TYPE \"public\".\"AuditAction\" AS ENUM ('create', 'update', 'delete', 'publish', 'unpublish', 'upload', 'login', 'logout')",
+        "sql": "CREATE TYPE \"public\".\"AuditAction\" AS ENUM ('CREATE', 'UPDATE', 'DELETE', 'PUBLISH', 'UNPUBLISH', 'UPLOAD', 'LOGIN', 'LOGOUT')",
         "params": []
       }
     ],
@@ -98,7 +98,7 @@
     "execute": [
       {
         "description": "create enum type \"AuthProvider\"",
-        "sql": "CREATE TYPE \"public\".\"AuthProvider\" AS ENUM ('google', 'github', 'password')",
+        "sql": "CREATE TYPE \"public\".\"AuthProvider\" AS ENUM ('GOOGLE', 'GITHUB', 'PASSWORD')",
         "params": []
       }
     ],
@@ -120,7 +120,7 @@
     "execute": [
       {
         "description": "create enum type \"ContactPriority\"",
-        "sql": "CREATE TYPE \"public\".\"ContactPriority\" AS ENUM ('low', 'normal', 'high', 'urgent')",
+        "sql": "CREATE TYPE \"public\".\"ContactPriority\" AS ENUM ('LOW', 'NORMAL', 'HIGH', 'URGENT')",
         "params": []
       }
     ],
@@ -142,7 +142,7 @@
     "execute": [
       {
         "description": "create enum type \"ContactStatus\"",
-        "sql": "CREATE TYPE \"public\".\"ContactStatus\" AS ENUM ('unread', 'read', 'resolved', 'archived', 'spam')",
+        "sql": "CREATE TYPE \"public\".\"ContactStatus\" AS ENUM ('UNREAD', 'READ', 'RESOLVED', 'ARCHIVED', 'SPAM')",
         "params": []
       }
     ],
@@ -164,7 +164,7 @@
     "execute": [
       {
         "description": "create enum type \"EmploymentType\"",
-        "sql": "CREATE TYPE \"public\".\"EmploymentType\" AS ENUM ('full_time', 'part_time', 'intern', 'contract', 'freelance')",
+        "sql": "CREATE TYPE \"public\".\"EmploymentType\" AS ENUM ('FULL_TIME', 'PART_TIME', 'INTERN', 'CONTRACT', 'FREELANCE')",
         "params": []
       }
     ],
@@ -186,7 +186,7 @@
     "execute": [
       {
         "description": "create enum type \"MediaType\"",
-        "sql": "CREATE TYPE \"public\".\"MediaType\" AS ENUM ('image', 'video', 'audio', 'document', 'other')",
+        "sql": "CREATE TYPE \"public\".\"MediaType\" AS ENUM ('IMAGE', 'VIDEO', 'AUDIO', 'DOCUMENT', 'OTHER')",
         "params": []
       }
     ],
@@ -208,7 +208,7 @@
     "execute": [
       {
         "description": "create enum type \"MetadataType\"",
-        "sql": "CREATE TYPE \"public\".\"MetadataType\" AS ENUM ('page', 'layout')",
+        "sql": "CREATE TYPE \"public\".\"MetadataType\" AS ENUM ('PAGE', 'LAYOUT')",
         "params": []
       }
     ],
@@ -230,7 +230,7 @@
     "execute": [
       {
         "description": "create enum type \"ProjectStatus\"",
-        "sql": "CREATE TYPE \"public\".\"ProjectStatus\" AS ENUM ('completed', 'in_progress', 'archived')",
+        "sql": "CREATE TYPE \"public\".\"ProjectStatus\" AS ENUM ('COMPLETED', 'IN_PROGRESS', 'ARCHIVED')",
         "params": []
       }
     ],
@@ -252,7 +252,7 @@
     "execute": [
       {
         "description": "create enum type \"SocialPlatform\"",
-        "sql": "CREATE TYPE \"public\".\"SocialPlatform\" AS ENUM ('linkedin', 'github', 'discord', 'twitter', 'instagram', 'facebook', 'youtube', 'email', 'website')",
+        "sql": "CREATE TYPE \"public\".\"SocialPlatform\" AS ENUM ('LINKEDIN', 'GITHUB', 'DISCORD', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'EMAIL', 'WEBSITE')",
         "params": []
       }
     ],
@@ -274,7 +274,7 @@
     "execute": [
       {
         "description": "create enum type \"UserRole\"",
-        "sql": "CREATE TYPE \"public\".\"UserRole\" AS ENUM ('admin', 'editor', 'user')",
+        "sql": "CREATE TYPE \"public\".\"UserRole\" AS ENUM ('ADMIN', 'EDITOR', 'USER')",
         "params": []
       }
     ],
@@ -296,7 +296,7 @@
     "execute": [
       {
         "description": "create enum type \"UserStatus\"",
-        "sql": "CREATE TYPE \"public\".\"UserStatus\" AS ENUM ('active', 'inactive', 'suspended')",
+        "sql": "CREATE TYPE \"public\".\"UserStatus\" AS ENUM ('ACTIVE', 'INACTIVE', 'SUSPENDED')",
         "params": []
       }
     ],
@@ -527,7 +527,7 @@
     "execute": [
       {
         "description": "create table \"contact\"",
-        "sql": "CREATE TABLE \"public\".\"contact\" (\n  \"assigned_to_id\" uuid,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"internal_notes\" text,\n  \"ip_address\" text,\n  \"message\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"priority\" \"ContactPriority\" DEFAULT 'normal'::\"ContactPriority\" NOT NULL,\n  \"read_at\" timestamp(3),\n  \"resolved_at\" timestamp(3),\n  \"source\" text DEFAULT 'website',\n  \"status\" \"ContactStatus\" DEFAULT 'unread'::\"ContactStatus\" NOT NULL,\n  \"subject\" text NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"url\" text,\n  \"user_agent\" text,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"contact\" (\n  \"assigned_to_id\" uuid,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"internal_notes\" text,\n  \"ip_address\" text,\n  \"message\" text NOT NULL,\n  \"name\" text NOT NULL,\n  \"priority\" \"ContactPriority\" DEFAULT 'NORMAL'::\"ContactPriority\" NOT NULL,\n  \"read_at\" timestamp(3),\n  \"resolved_at\" timestamp(3),\n  \"source\" text DEFAULT 'website',\n  \"status\" \"ContactStatus\" DEFAULT 'UNREAD'::\"ContactStatus\" NOT NULL,\n  \"subject\" text NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"url\" text,\n  \"user_agent\" text,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -723,7 +723,7 @@
     "execute": [
       {
         "description": "create table \"media\"",
-        "sql": "CREATE TABLE \"public\".\"media\" (\n  \"alt_text\" text,\n  \"bucket\" text NOT NULL,\n  \"caption\" text,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"extension\" text NOT NULL,\n  \"file_name\" text NOT NULL,\n  \"folder\" text,\n  \"height\" int4,\n  \"id\" uuid NOT NULL,\n  \"mime_type\" text NOT NULL,\n  \"original_name\" text NOT NULL,\n  \"size\" int4 NOT NULL,\n  \"storage_key\" text NOT NULL,\n  \"type\" \"MediaType\" DEFAULT 'image'::\"MediaType\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"uploaded_by_id\" uuid,\n  \"url\" text,\n  \"width\" int4,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"media\" (\n  \"alt_text\" text,\n  \"bucket\" text NOT NULL,\n  \"caption\" text,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"extension\" text NOT NULL,\n  \"file_name\" text NOT NULL,\n  \"folder\" text,\n  \"height\" int4,\n  \"id\" uuid NOT NULL,\n  \"mime_type\" text NOT NULL,\n  \"original_name\" text NOT NULL,\n  \"size\" int4 NOT NULL,\n  \"storage_key\" text NOT NULL,\n  \"type\" \"MediaType\" DEFAULT 'IMAGE'::\"MediaType\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"uploaded_by_id\" uuid,\n  \"url\" text,\n  \"width\" int4,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -772,7 +772,7 @@
     "execute": [
       {
         "description": "create table \"metadata\"",
-        "sql": "CREATE TABLE \"public\".\"metadata\" (\n  \"canonical_url\" text,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"key\" text NOT NULL,\n  \"keywords\" text[],\n  \"og_image\" text,\n  \"published_at\" timestamp(3),\n  \"robots\" text DEFAULT 'index,follow',\n  \"title\" text,\n  \"type\" \"MetadataType\" DEFAULT 'page'::\"MetadataType\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"value\" jsonb NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"metadata\" (\n  \"canonical_url\" text,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"key\" text NOT NULL,\n  \"keywords\" text[],\n  \"og_image\" text,\n  \"published_at\" timestamp(3),\n  \"robots\" text DEFAULT 'index,follow',\n  \"title\" text,\n  \"type\" \"MetadataType\" DEFAULT 'PAGE'::\"MetadataType\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  \"value\" jsonb NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -870,7 +870,7 @@
     "execute": [
       {
         "description": "create table \"projects\"",
-        "sql": "CREATE TABLE \"public\".\"projects\" (\n  \"case_study\" text,\n  \"category\" text NOT NULL,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"descriptions\" text[],\n  \"end_date\" timestamp(3),\n  \"featured\" bool DEFAULT false NOT NULL,\n  \"github\" text,\n  \"hero_image_id\" uuid,\n  \"id\" uuid NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"live_url\" text,\n  \"metrics\" jsonb,\n  \"project_type\" text,\n  \"published_at\" timestamp(3),\n  \"role\" text,\n  \"short_description\" text,\n  \"slug\" text NOT NULL,\n  \"sort_order\" int4 DEFAULT 0 NOT NULL,\n  \"start_date\" timestamp(3),\n  \"status\" \"ProjectStatus\" DEFAULT 'completed'::\"ProjectStatus\" NOT NULL,\n  \"subtitle\" text NOT NULL,\n  \"tags\" text[],\n  \"technologies\" text[],\n  \"thumbnail_id\" uuid,\n  \"title\" text NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"projects\" (\n  \"case_study\" text,\n  \"category\" text NOT NULL,\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"descriptions\" text[],\n  \"end_date\" timestamp(3),\n  \"featured\" bool DEFAULT false NOT NULL,\n  \"github\" text,\n  \"hero_image_id\" uuid,\n  \"id\" uuid NOT NULL,\n  \"is_published\" bool DEFAULT false NOT NULL,\n  \"live_url\" text,\n  \"metrics\" jsonb,\n  \"project_type\" text,\n  \"published_at\" timestamp(3),\n  \"role\" text,\n  \"short_description\" text,\n  \"slug\" text NOT NULL,\n  \"sort_order\" int4 DEFAULT 0 NOT NULL,\n  \"start_date\" timestamp(3),\n  \"status\" \"ProjectStatus\" DEFAULT 'COMPLETED'::\"ProjectStatus\" NOT NULL,\n  \"subtitle\" text NOT NULL,\n  \"tags\" text[],\n  \"technologies\" text[],\n  \"thumbnail_id\" uuid,\n  \"title\" text NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
@@ -1164,7 +1164,7 @@
     "execute": [
       {
         "description": "create table \"users\"",
-        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"display_name\" text NOT NULL,\n  \"email\" text NOT NULL,\n  \"email_verified\" bool DEFAULT false NOT NULL,\n  \"firebase_uid\" text NOT NULL,\n  \"first_name\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_activity_at\" timestamp(3),\n  \"last_login_at\" timestamp(3),\n  \"last_name\" text,\n  \"photo_url\" text,\n  \"provider\" \"AuthProvider\" NOT NULL,\n  \"role\" \"UserRole\" DEFAULT 'user'::\"UserRole\" NOT NULL,\n  \"status\" \"UserStatus\" DEFAULT 'active'::\"UserStatus\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"created_at\" timestamp(3) DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamp(3),\n  \"display_name\" text NOT NULL,\n  \"email\" text NOT NULL,\n  \"email_verified\" bool DEFAULT false NOT NULL,\n  \"firebase_uid\" text NOT NULL,\n  \"first_name\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_activity_at\" timestamp(3),\n  \"last_login_at\" timestamp(3),\n  \"last_name\" text,\n  \"photo_url\" text,\n  \"provider\" \"AuthProvider\" NOT NULL,\n  \"role\" \"UserRole\" DEFAULT 'USER'::\"UserRole\" NOT NULL,\n  \"status\" \"UserStatus\" DEFAULT 'ACTIVE'::\"UserStatus\" NOT NULL,\n  \"updated_at\" timestamp(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
         "params": []
       }
     ],
