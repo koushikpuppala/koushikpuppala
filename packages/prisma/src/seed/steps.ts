@@ -1,7 +1,8 @@
 import { statSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { Prisma } from '../generated/client'
-import { MediaType, MetadataType } from '../generated/client'
+import type { OrmClient } from '../orm'
+import { and, not, or } from '../orm'
+import { MediaType, MetadataType } from '../enums'
 import {
 	about,
 	DEFAULT_OG_IMAGE,
@@ -17,7 +18,7 @@ import {
 	socials,
 } from './content'
 
-type Tx = Prisma.TransactionClient
+type Tx = OrmClient['orm']['public']
 
 export const createSeed = (bucket: string, clientUrl: string) => {
 	const upsertPublicFile = async (tx: Tx, path: string, type: MediaType, mimeType: string) => {
@@ -36,7 +37,11 @@ export const createSeed = (bucket: string, clientUrl: string) => {
 			altText: fileName,
 		}
 
-		return tx.media.upsert({ where: { storageKey }, create: { storageKey, ...data }, update: data })
+		return tx.Media.upsert({
+			create: { storageKey, ...data },
+			update: data,
+			conflictOn: ['storageKey'],
+		})
 	}
 
 	const upsertSingleton = async <T extends { id: string }>(
@@ -54,77 +59,86 @@ export const createSeed = (bucket: string, clientUrl: string) => {
 
 		console.log('  → Home')
 		await upsertSingleton(
-			() => tx.home.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: 'asc' } }),
-			id => tx.home.update({ where: { id }, data: { ...home, ...published() } }),
-			() => tx.home.create({ data: { ...home, ...published() } }),
+			() =>
+				tx.Home.where({ deletedAt: null })
+					.orderBy(r => r.createdAt.asc())
+					.first(),
+			id => tx.Home.where({ id }).updateFirst({ ...home, ...published() }),
+			() => tx.Home.create({ ...home, ...published() }),
 		)
 
 		console.log('  → About')
 		await upsertSingleton(
-			() => tx.about.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: 'asc' } }),
-			id => tx.about.update({ where: { id }, data: { ...about, ...published() } }),
-			() => tx.about.create({ data: { ...about, ...published() } }),
+			() =>
+				tx.About.where({ deletedAt: null })
+					.orderBy(r => r.createdAt.asc())
+					.first(),
+			id => tx.About.where({ id }).updateFirst({ ...about, ...published() }),
+			() => tx.About.create({ ...about, ...published() }),
 		)
 
 		console.log('  → Experience')
 		for (const exp of experiences) {
 			const data = { ...exp, ...published() }
-			const existing = await tx.experience.findFirst({
-				where: { organization: exp.organization, title: exp.title, deletedAt: null },
-			})
-			await (existing
-				? tx.experience.update({ where: { id: existing.id }, data })
-				: tx.experience.create({ data }))
-		}
-		await tx.experience.updateMany({
-			where: {
+			const existing = await tx.Experience.where({
+				organization: exp.organization,
+				title: exp.title,
 				deletedAt: null,
-				NOT: { OR: experiences.map(({ organization, title }) => ({ organization, title })) },
-			},
-			data: prune,
-		})
+			}).first()
+			await (existing
+				? tx.Experience.where({ id: existing.id }).updateFirst(data)
+				: tx.Experience.create(data))
+		}
+		await tx.Experience.where({ deletedAt: null })
+			.where(e =>
+				not(
+					or(...experiences.map(x => and(e.organization.eq(x.organization), e.title.eq(x.title)))),
+				),
+			)
+			.updateAll(prune)
 
 		console.log('  → Education')
 		for (const edu of educations) {
 			const data = { ...edu, ...published() }
-			const existing = await tx.education.findFirst({
-				where: { university: edu.university, degree: edu.degree, deletedAt: null },
-			})
-			await (existing
-				? tx.education.update({ where: { id: existing.id }, data })
-				: tx.education.create({ data }))
-		}
-		await tx.education.updateMany({
-			where: {
+			const existing = await tx.Education.where({
+				university: edu.university,
+				degree: edu.degree,
 				deletedAt: null,
-				NOT: { OR: educations.map(({ university, degree }) => ({ university, degree })) },
-			},
-			data: prune,
-		})
+			}).first()
+			await (existing
+				? tx.Education.where({ id: existing.id }).updateFirst(data)
+				: tx.Education.create(data))
+		}
+		await tx.Education.where({ deletedAt: null })
+			.where(e =>
+				not(or(...educations.map(x => and(e.university.eq(x.university), e.degree.eq(x.degree))))),
+			)
+			.updateAll(prune)
 
 		console.log('  → Skills')
 		for (const skill of skills) {
 			const data = { ...skill, ...published() }
-			const existing = await tx.skill.findFirst({
-				where: { name: skill.name, category: skill.category, deletedAt: null },
-			})
+			const existing = await tx.Skill.where({
+				name: skill.name,
+				category: skill.category,
+				deletedAt: null,
+			}).first()
 			await (existing
-				? tx.skill.update({ where: { id: existing.id }, data })
-				: tx.skill.create({ data }))
+				? tx.Skill.where({ id: existing.id }).updateFirst(data)
+				: tx.Skill.create(data))
 		}
 
 		console.log('  → Services')
 		for (const item of services) {
 			const data = { ...item, ...published() }
-			const existing = await tx.service.findFirst({ where: { title: item.title, deletedAt: null } })
+			const existing = await tx.Service.where({ title: item.title, deletedAt: null }).first()
 			await (existing
-				? tx.service.update({ where: { id: existing.id }, data })
-				: tx.service.create({ data }))
+				? tx.Service.where({ id: existing.id }).updateFirst(data)
+				: tx.Service.create(data))
 		}
-		await tx.service.updateMany({
-			where: { deletedAt: null, title: { notIn: services.map(({ title }) => title) } },
-			data: prune,
-		})
+		await tx.Service.where({ deletedAt: null })
+			.where(r => r.title.notIn(services.map(({ title }) => title)))
+			.updateAll(prune)
 
 		console.log('  → Projects')
 		for (const { image, ...item } of projects) {
@@ -136,22 +150,20 @@ export const createSeed = (bucket: string, clientUrl: string) => {
 				deletedAt: null,
 				...published(),
 			}
-			await tx.project.upsert({ where: { slug: item.slug }, create: data, update: data })
+			await tx.Project.upsert({ create: data, update: data, conflictOn: ['slug'] })
 		}
-		await tx.project.updateMany({
-			where: { deletedAt: null, slug: { notIn: projects.map(({ slug }) => slug) } },
-			data: prune,
-		})
+		await tx.Project.where({ deletedAt: null })
+			.where(r => r.slug.notIn(projects.map(({ slug }) => slug)))
+			.updateAll(prune)
 
 		console.log('  → Socials')
 		for (const social of socials) {
 			const data = { ...social, isVisible: true, deletedAt: null }
-			await tx.social.upsert({ where: { platform: social.platform }, create: data, update: data })
+			await tx.Social.upsert({ create: data, update: data, conflictOn: ['platform'] })
 		}
-		await tx.social.updateMany({
-			where: { deletedAt: null, platform: { notIn: socials.map(({ platform }) => platform) } },
-			data: { deletedAt: new Date(), isVisible: false },
-		})
+		await tx.Social.where({ deletedAt: null })
+			.where(r => r.platform.notIn(socials.map(({ platform }) => platform)))
+			.updateAll({ deletedAt: new Date(), isVisible: false })
 
 		console.log('  → SEO metadata')
 		for (const page of metadataPages) {
@@ -166,10 +178,10 @@ export const createSeed = (bucket: string, clientUrl: string) => {
 				value: { title: page.title, description: page.description },
 				...published(),
 			}
-			await tx.metadata.upsert({
-				where: { key: page.key },
+			await tx.Metadata.upsert({
 				create: { key: page.key, ...data },
 				update: data,
+				conflictOn: ['key'],
 			})
 		}
 	}
