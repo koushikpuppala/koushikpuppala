@@ -43,10 +43,9 @@ RUN mkdir -p .claude/skills .agents/skills && pnpm install --frozen-lockfile
 # Copy the pruned source code after the install, so code changes keep the install layer cached
 COPY --from=dependencies /app/out/full/ .
 
-# Generate the Prisma client and build the server, with the settings mounted as a secret because prisma.config.ts needs DATABASE_URL
+# Build the server, with the settings mounted as a secret because prisma.config.ts needs DATABASE_URL
 RUN --mount=type=secret,id=env,target=/app/apps/server/.env,required=true \
   --mount=type=secret,id=env,target=/app/packages/prisma/.env,required=true \
-  pnpm --filter @repo/prisma db:generate && \
   pnpm exec turbo build --filter=server... && \
   rm -rf .turbo
 
