@@ -141,6 +141,15 @@ export type MediaRecord = Omit<
 
 export type ApiMetricInput = Omit<Models.public_ApiMetric, 'id' | 'createdAt'>
 
+export type UserCountFilter =
+	| Pick<Models.public_User, 'role'>
+	| Pick<Models.public_User, 'status'>
+	| Pick<Models.public_User, 'role' | 'status'>
+
+export type UserUpdateData = Partial<
+	Pick<Models.public_User, 'displayName' | 'firstName' | 'lastName' | 'role' | 'status'>
+>
+
 export type WithGalleryCount = { gallery: number }
 
 export type WithMediaRelation = { media: unknown }

@@ -1,9 +1,9 @@
-import type { Prisma, User } from '@repo/prisma'
+import type { User } from '@repo/prisma'
 import type { ApiResponse, PaginatedList, UserListCounts, UserRecord } from 'types/api'
-import type { CodedError, RequestMeta } from 'types/server'
+import type { CodedError, RequestMeta, UserCountFilter, UserUpdateData } from 'types/server'
 import type { UpdateRequest } from 'firebase-admin/auth'
 
-import { DatabaseService } from 'database'
+import { OrmService } from 'database'
 import { QueryUserDto } from './dto/query-user.dto'
 import { withPrismaRetry } from 'database/prisma-retry'
 import { FirebaseService } from 'firebase/firebase.service'
@@ -12,7 +12,8 @@ import { AdminCreateUserDto, AdminUpdateUserDto } from './user.dto'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { successResponse } from 'common/interfaces/api-response.interface'
 import { LoggerService, requestFields } from 'common/logger/logger.service'
-import { AuditAction, AuthProvider, UserRole, UserStatus } from '@repo/prisma'
+import { AuditAction, AuthProvider, UserRole, UserStatus, or } from '@repo/prisma'
+import { containsPattern, escapeLike } from 'common/utils/like.util'
 import { splitName, toUserRecord } from './user.mapper'
 import {
 	BadRequestException,
@@ -24,44 +25,52 @@ import {
 @Injectable()
 export class UserAdminService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly logger: LoggerService,
 		private readonly firebase: FirebaseService,
 		private readonly auditLog: AuditLogService,
 	) {}
 
+	private get users() {
+		return this.orm.db.orm.public.User
+	}
+
+	private async countWhere(filter: UserCountFilter) {
+		return (await this.users.where(filter).aggregate(a => ({ count: a.count() }))).count
+	}
+
 	async adminFindAll(query: QueryUserDto): Promise<PaginatedList<UserRecord> & UserListCounts> {
-		const { page, limit, search, role, status, from, to, sortBy, sortOrder } = query
-
-		const where: Prisma.UserWhereInput = {}
-
-		if (role) where.role = role
-		if (status) where.status = status
-
+		const { page, limit, role, status, from, to, sortBy, sortOrder } = query
+		const keyword = query.search?.trim()
+		const search = keyword ? containsPattern(keyword) : undefined
 		const createdAt = createdAtRange(from, to)
-		if (createdAt) where.createdAt = createdAt
 
-		const keyword = search?.trim()
-
-		if (keyword)
-			where.OR = [
-				{ email: { contains: keyword, mode: 'insensitive' } },
-				{ displayName: { contains: keyword, mode: 'insensitive' } },
-			]
+		const matching = this.users
+			.with(q => role && q.where({ role }))
+			.with(q => status && q.where({ status }))
+			.with(q => createdAt?.gte && q.where(u => u.createdAt.gte(createdAt.gte as Date)))
+			.with(q => createdAt?.lte && q.where(u => u.createdAt.lte(createdAt.lte as Date)))
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(u => or(u.email.ilike(search), u.displayName.ilike(search))),
+			)
 
 		const [users, total, adminCount, activeAdminCount, editorCount, activeCount] =
-			await this.prisma.$transaction([
-				this.prisma.user.findMany({
-					where,
-					skip: (page - 1) * limit,
-					take: limit,
-					orderBy: [{ [sortBy]: sortOrder }, { id: 'asc' }],
-				}),
-				this.prisma.user.count({ where }),
-				this.prisma.user.count({ where: { role: UserRole.ADMIN } }),
-				this.prisma.user.count({ where: { role: UserRole.ADMIN, status: UserStatus.ACTIVE } }),
-				this.prisma.user.count({ where: { role: UserRole.EDITOR } }),
-				this.prisma.user.count({ where: { status: UserStatus.ACTIVE } }),
+			await Promise.all([
+				matching
+					.orderBy([
+						u => (sortOrder === 'desc' ? u[sortBy].desc() : u[sortBy].asc()),
+						u => u.id.asc(),
+					])
+					.offset((page - 1) * limit)
+					.limit(limit)
+					.all(),
+				matching.aggregate(a => ({ total: a.count() })).then(counted => counted.total),
+				this.countWhere({ role: UserRole.ADMIN }),
+				this.countWhere({ role: UserRole.ADMIN, status: UserStatus.ACTIVE }),
+				this.countWhere({ role: UserRole.EDITOR }),
+				this.countWhere({ status: UserStatus.ACTIVE }),
 			])
 
 		return {
@@ -95,9 +104,7 @@ export class UserAdminService {
 
 		const email = dto.email.trim()
 
-		const existing = await this.prisma.user.findFirst({
-			where: { email: { equals: email, mode: 'insensitive' } },
-		})
+		const existing = await this.users.where(u => u.email.ilike(escapeLike(email))).first()
 
 		if (existing) throw new ConflictException('A user with this email already exists')
 
@@ -113,17 +120,15 @@ export class UserAdminService {
 
 		try {
 			const user = await withPrismaRetry(() =>
-				this.prisma.user.create({
-					data: {
-						firebaseUid: firebaseUser.uid,
-						email,
-						displayName: dto.fullName.trim(),
-						...splitName(dto.fullName),
-						provider: AuthProvider.PASSWORD,
-						role: dto.role,
-						status: dto.status ?? UserStatus.ACTIVE,
-						emailVerified: true,
-					},
+				this.users.create({
+					firebaseUid: firebaseUser.uid,
+					email,
+					displayName: dto.fullName.trim(),
+					...splitName(dto.fullName),
+					provider: AuthProvider.PASSWORD,
+					role: dto.role,
+					status: dto.status ?? UserStatus.ACTIVE,
+					emailVerified: true,
 				}),
 			)
 
@@ -175,14 +180,15 @@ export class UserAdminService {
 				this.firebase.revokeRefreshTokens(user.firebaseUid),
 			)
 
-		const updatedUser = await withPrismaRetry(() =>
-			this.prisma.user.update({ where: { id }, data }),
+		const updatedUser = this.ensureFound(
+			await withPrismaRetry(() => this.users.where({ id }).updateFirst(data)),
 		)
 
 		if (endsEveryDevice)
-			await this.prisma.session.updateMany({
-				where: { userId: id, revoked: false },
-				data: { revoked: true, revokedAt: new Date(), revokedBy: actorId ?? null },
+			await this.orm.db.orm.public.Session.where({ userId: id, revoked: false }).updateAll({
+				revoked: true,
+				revokedAt: new Date(),
+				revokedBy: actorId ?? null,
 			})
 
 		await this.auditLog.log({
@@ -217,7 +223,9 @@ export class UserAdminService {
 				throw new BadRequestException(err?.message || 'Failed to delete user in Firebase')
 		}
 
-		const deleted = await withPrismaRetry(() => this.prisma.user.delete({ where: { id } }))
+		const deleted = this.ensureFound(
+			await withPrismaRetry(() => this.users.where({ id }).deleteFirst()),
+		)
 
 		await this.auditLog.log({
 			action: AuditAction.DELETE,
@@ -251,7 +259,7 @@ export class UserAdminService {
 			)
 	}
 
-	private userUpdateData(dto: AdminUpdateUserDto): Prisma.UserUpdateInput {
+	private userUpdateData(dto: AdminUpdateUserDto): UserUpdateData {
 		const fullName = dto.fullName?.trim()
 
 		return {
@@ -272,17 +280,20 @@ export class UserAdminService {
 	}
 
 	private async findByIdOrThrow(id: string): Promise<User> {
-		const user = await this.prisma.user.findUnique({ where: { id } })
+		return this.ensureFound(await this.users.where({ id }).first())
+	}
 
+	private ensureFound(user: User | null): User {
 		if (!user) throw new NotFoundException('User not found')
 
 		return user
 	}
 
 	private async assertAnotherActiveAdmin(id: string, message: string): Promise<void> {
-		const others = await this.prisma.user.count({
-			where: { role: UserRole.ADMIN, status: UserStatus.ACTIVE, id: { not: id } },
-		})
+		const { count: others } = await this.users
+			.where({ role: UserRole.ADMIN, status: UserStatus.ACTIVE })
+			.where(u => u.id.neq(id))
+			.aggregate(a => ({ count: a.count() }))
 
 		if (others === 0) throw new BadRequestException(message)
 	}
