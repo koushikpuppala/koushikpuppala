@@ -2,13 +2,13 @@ import type { HealthStatusData } from 'types/api'
 
 import { Injectable } from '@nestjs/common'
 import { RedisService } from 'redis/redis.service'
-import { DatabaseService } from 'database/database.service'
+import { OrmService } from 'database/orm.service'
 import { ApiResponse, successResponse } from 'common/interfaces/api-response.interface'
 
 @Injectable()
 export class HealthService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly redis: RedisService,
 	) {}
 
@@ -17,7 +17,9 @@ export class HealthService {
 		let database = 'down'
 
 		try {
-			await this.prisma.$queryRaw`SELECT 1`
+			const { db } = this.orm
+
+			await db.query(db.raw.sql`SELECT 1 AS ok`.returnsRow({ ok: 'pg/int4@1' }).build())
 			database = 'up'
 		} catch {}
 

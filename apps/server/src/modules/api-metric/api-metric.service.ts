@@ -1,8 +1,10 @@
-import type { Prisma } from '@repo/prisma'
-import { DatabaseService } from 'database'
+import type { ApiMetricInput } from 'types/server'
+import { and, or } from '@repo/prisma'
+import { OrmService } from 'database'
 import { Injectable } from '@nestjs/common'
 import { Cron, CronExpression } from '@nestjs/schedule'
 import { createdAtRange } from 'common/utils/date-range.util'
+import { escapeLike, containsPattern } from 'common/utils/like.util'
 import { QueryApiMetricDto } from './dto/query-api-metric.dto'
 import { successResponse } from 'common/interfaces/api-response.interface'
 
@@ -12,10 +14,14 @@ const DAY_MS = 86_400_000
 
 @Injectable()
 export class ApiMetricService {
-	constructor(private readonly prisma: DatabaseService) {}
+	constructor(private readonly orm: OrmService) {}
 
-	async create(data: Prisma.ApiMetricCreateInput) {
-		return this.prisma.apiMetric.create({ data })
+	private get metrics() {
+		return this.orm.db.orm.public.ApiMetric
+	}
+
+	async create(data: ApiMetricInput) {
+		return this.metrics.create(data)
 	}
 
 	@Cron(CronExpression.EVERY_DAY_AT_3AM, {
@@ -25,79 +31,111 @@ export class ApiMetricService {
 	async removeExpired() {
 		const cutoff = new Date(Date.now() - RETENTION_DAYS * DAY_MS)
 
-		await this.prisma.apiMetric.deleteMany({ where: { createdAt: { lt: cutoff } } })
+		await this.metrics.where(metric => metric.createdAt.lt(cutoff)).deleteAll()
 	}
 
 	async findAll(query: QueryApiMetricDto) {
-		const { page = 1, limit = 20, search, status, method, from, to } = query
+		const { page = 1, limit = 20, status, method, from, to } = query
 		const skip = (page - 1) * limit
-		const where: Prisma.ApiMetricWhereInput = {}
-
-		if (status) where.status = status
-		if (method) where.method = { equals: method, mode: 'insensitive' }
-
+		const keyword = query.search?.trim()
+		const search = keyword ? containsPattern(keyword) : undefined
 		const createdAt = createdAtRange(from, to)
-		if (createdAt) where.createdAt = createdAt
 
-		const keyword = search?.trim()
+		const matching = this.metrics
+			.with(q => status !== undefined && q.where({ status }))
+			.with(q => method && q.where(metric => metric.method.ilike(escapeLike(method))))
+			.with(q => createdAt?.gte && q.where(metric => metric.createdAt.gte(createdAt.gte as Date)))
+			.with(q => createdAt?.lte && q.where(metric => metric.createdAt.lte(createdAt.lte as Date)))
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(metric =>
+						or(
+							metric.endpoint.ilike(search),
+							metric.ip.ilike(search),
+							metric.requestId.ilike(search),
+						),
+					),
+			)
 
-		if (keyword)
-			where.OR = [
-				{ endpoint: { contains: keyword, mode: 'insensitive' } },
-				{ ip: { contains: keyword, mode: 'insensitive' } },
-				{ requestId: { contains: keyword, mode: 'insensitive' } },
-			]
-
-		const [metrics, total] = await this.prisma.$transaction([
-			this.prisma.apiMetric.findMany({
-				where,
-				skip,
-				take: limit,
-				orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-			}),
-			this.prisma.apiMetric.count({ where }),
+		const [items, counted] = await Promise.all([
+			matching
+				.orderBy([metric => metric.createdAt.desc(), metric => metric.id.asc()])
+				.offset(skip)
+				.limit(limit)
+				.all(),
+			matching.aggregate(a => ({ total: a.count() })),
 		])
 
-		return successResponse(metrics, 'API metrics fetched successfully.', total)
+		return successResponse(items, 'API metrics fetched successfully.', counted.total)
 	}
 
 	async getStats() {
-		const [total, agg, status2xx, status3xx, status4xx, status5xx, topEndpoints] =
-			await this.prisma.$transaction([
-				this.prisma.apiMetric.count(),
-				this.prisma.apiMetric.aggregate({
-					_avg: { duration: true },
-					_min: { duration: true },
-					_max: { duration: true },
-				}),
-				this.prisma.apiMetric.count({ where: { status: { gte: 200, lt: 300 } } }),
-				this.prisma.apiMetric.count({ where: { status: { gte: 300, lt: 400 } } }),
-				this.prisma.apiMetric.count({ where: { status: { gte: 400, lt: 500 } } }),
-				this.prisma.apiMetric.count({ where: { status: { gte: 500 } } }),
-				this.prisma.apiMetric.groupBy({
-					take: 8,
-					_avg: { duration: true },
-					_count: { endpoint: true },
-					by: ['endpoint', 'method'],
-					orderBy: { _count: { endpoint: 'desc' } },
-				}),
-			])
+		const inRange = async (min: number, max?: number) => {
+			const { count } = await this.metrics
+				.where(metric =>
+					max === undefined
+						? metric.status.gte(min)
+						: and(metric.status.gte(min), metric.status.lt(max)),
+				)
+				.aggregate(a => ({ count: a.count() }))
+
+			return count
+		}
+
+		const [overall, status2xx, status3xx, status4xx, status5xx, topEndpoints] = await Promise.all([
+			this.metrics.aggregate(a => ({
+				total: a.count(),
+				avg: a.avg('duration'),
+				min: a.min('duration'),
+				max: a.max('duration'),
+			})),
+			inRange(200, 300),
+			inRange(300, 400),
+			inRange(400, 500),
+			inRange(500),
+			this.topEndpoints(),
+		])
 
 		return successResponse(
 			{
-				totalRequests: total,
-				minDurationMs: agg._min.duration || 0,
-				maxDurationMs: agg._max.duration || 0,
-				avgDurationMs: Math.round(agg._avg.duration || 0),
+				totalRequests: overall.total,
+				minDurationMs: overall.min || 0,
+				maxDurationMs: overall.max || 0,
+				avgDurationMs: Math.round(overall.avg || 0),
 				statusBreakdown: { '2xx': status2xx, '3xx': status3xx, '4xx': status4xx, '5xx': status5xx },
-				topEndpoints: topEndpoints.map(e => ({
-					endpoint: e.endpoint,
-					method: e.method,
-					count: e._count.endpoint,
-					avgDuration: Math.round(e._avg.duration || 0),
-				})),
+				topEndpoints,
 			},
 			'API metrics stats calculated successfully.',
 		)
+	}
+
+	// Groups cannot be ordered by an aggregate in the Prisma 8 client, so this one ranking is written
+	// as SQL. It takes no input, so nothing is interpolated.
+	private async topEndpoints() {
+		const { db } = this.orm
+
+		const rows = await db.query(
+			db.raw.sql`
+				SELECT endpoint, method, count(*)::int4 AS count, round(avg(duration))::int4 AS avg_duration
+				FROM api_metrics
+				GROUP BY endpoint, method
+				ORDER BY count(*) DESC, endpoint ASC, method ASC
+				LIMIT 8`
+				.returnsRow({
+					endpoint: 'pg/text@1',
+					method: 'pg/text@1',
+					count: 'pg/int4@1',
+					avg_duration: 'pg/int4@1',
+				})
+				.build(),
+		)
+
+		return rows.map(row => ({
+			endpoint: row.endpoint,
+			method: row.method,
+			count: row.count,
+			avgDuration: row.avg_duration,
+		}))
 	}
 }

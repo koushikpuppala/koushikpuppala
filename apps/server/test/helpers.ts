@@ -7,11 +7,11 @@ import { TEST_ENV } from './env'
 import { Test } from '@nestjs/testing'
 import { AppModule } from '../src/app.module'
 import { configureApp } from '../src/bootstrap'
-import { DatabaseService } from 'database'
+import { OrmService } from 'database'
 import { S3Service } from 'common/storage/s3.service'
 import type { SendEmailOptions } from 'types/server'
 import { SesService } from 'common/mail/ses.service'
-import { AuthProvider, Prisma, UserRole, UserStatus } from '@repo/prisma'
+import { AuthProvider, UserRole, UserStatus, all, contract } from '@repo/prisma'
 
 const EMULATOR = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`
 const PROJECT = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID
@@ -35,9 +35,11 @@ export const createFakeSes = () => ({
 	send: vi.fn(async (_options: SendEmailOptions) => undefined),
 })
 
+export type TestDb = OrmService['db']['orm']['public']
+
 export type TestApp = {
 	app: INestApplication
-	prisma: DatabaseService
+	db: TestDb
 	s3: ReturnType<typeof createFakeS3>
 	ses: ReturnType<typeof createFakeSes>
 	http: () => ReturnType<typeof request>
@@ -65,28 +67,45 @@ export const bootApp = async (): Promise<TestApp> => {
 		app,
 		s3,
 		ses,
-		prisma: app.get(DatabaseService),
+		db: app.get(OrmService).db.orm.public,
 		http: () => request(app.getHttpServer()),
 	}
 
 	return booted
 }
 
-const lowerFirst = (value: string) => value.charAt(0).toLowerCase() + value.slice(1)
+// Rows that point at others go first, so the foreign keys never block a delete.
+const clearTables = async (db: TestDb) => {
+	await db.ProjectGallery.where(all()).deleteAll()
+	await db.Project.where(all()).deleteAll()
+	await db.Resume.where(all()).deleteAll()
+	await db.Home.where(all()).deleteAll()
+	await db.About.where(all()).deleteAll()
+	await db.Education.where(all()).deleteAll()
+	await db.Experience.where(all()).deleteAll()
+	await db.Service.where(all()).deleteAll()
+	await db.Skill.where(all()).deleteAll()
+	await db.Media.where(all()).deleteAll()
+	await db.Session.where(all()).deleteAll()
+	await db.AuditLog.where(all()).deleteAll()
+	await db.User.where(all()).deleteAll()
+	await db.AclRule.where(all()).deleteAll()
+	await db.ApiMetric.where(all()).deleteAll()
+	await db.Contact.where(all()).deleteAll()
+	await db.Metadata.where(all()).deleteAll()
+	await db.Social.where(all()).deleteAll()
+}
 
-export const resetState = async (prisma: DatabaseService) => {
-	const childrenFirst = ['ProjectGallery', 'Resume']
-	const models = [
-		...childrenFirst,
-		...Object.values(Prisma.ModelName).filter(model => !childrenFirst.includes(model)),
-	]
+// A model added to the schema but not cleared above would leak rows between tests.
+const CLEARED_MODELS = 18
 
-	for (const model of models) {
-		const delegate = (prisma as unknown as Record<string, { deleteMany: () => Promise<unknown> }>)[
-			lowerFirst(model)
-		]
-		await delegate?.deleteMany()
-	}
+export const resetState = async (db: TestDb) => {
+	const modelCount = Object.keys(contract.domain.namespaces.public.models).length
+
+	if (modelCount !== CLEARED_MODELS)
+		throw new Error(`clearTables covers ${CLEARED_MODELS} models, the contract has ${modelCount}`)
+
+	await clearTables(db)
 
 	await fetch(`${EMULATOR}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' })
 
@@ -171,8 +190,15 @@ export const createFirebaseAccount = async (email: string, { verified = true } =
 	return session(await signInToFirebase(email))
 }
 
+// A row a test just created must exist, so a missing one fails the test at once.
+export const found = <T>(row: T | null): T => {
+	if (row === null) throw new Error('Expected the row to exist')
+
+	return row
+}
+
 export const createUser = async (
-	prisma: DatabaseService,
+	db: TestDb,
 	role: UserRole,
 	status: UserStatus = UserStatus.ACTIVE,
 	{ verified = true } = {},
@@ -183,16 +209,14 @@ export const createUser = async (
 	const account = await createFirebaseAccount(email, { verified })
 	const { token, localId, refreshToken } = account
 
-	const user = await prisma.user.create({
-		data: {
-			email,
-			role,
-			status,
-			firebaseUid: localId,
-			firstName: role,
-			displayName: `${role} user`,
-			provider: AuthProvider.PASSWORD,
-		},
+	const user = await db.User.create({
+		email,
+		role,
+		status,
+		firebaseUid: localId,
+		firstName: role,
+		displayName: `${role} user`,
+		provider: AuthProvider.PASSWORD,
 	})
 
 	// An account that cannot sign in (switched off, or an unverified email) gets no session, so tests

@@ -52,9 +52,6 @@ ARG DEPLOYMENT_ID
 # Stamp the release ID into every asset and navigation request
 ENV NEXT_DEPLOYMENT_ID=$DEPLOYMENT_ID
 
-# Generate the Prisma client the shared types import, with a throwaway URL because generate never connects
-RUN DATABASE_URL=postgresql://unused:unused@localhost:5432/unused pnpm --filter @repo/prisma db:generate
-
 # Build with the settings mounted as a secret, then remove the .env copies from the output and the Turbo cache
 RUN --mount=type=secret,id=env,target=/app/apps/client/.env,required=true \
   pnpm exec turbo build --filter=client... && \

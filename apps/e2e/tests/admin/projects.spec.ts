@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { CLIENT_URL, CONTENT } from '../../env'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db, found } from '../../fixtures/db'
 import { rowAction, signIn } from '../../fixtures/admin'
 
 test.describe('projects in the studio', () => {
-	test.afterAll(() => prisma.$disconnect())
+	test.afterAll(() => closeDb())
 
 	test.beforeEach(async ({ page }) => {
 		await signIn(page)
@@ -47,7 +47,7 @@ test.describe('projects in the studio', () => {
 		await expect(page).toHaveURL(/\/content\/projects$/)
 		await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
 
-		const saved = await prisma.project.findUniqueOrThrow({ where: { slug: 'round-trip' } })
+		const saved = found(await db().Project.where({ slug: 'round-trip' }).first())
 		expect(saved).toMatchObject({
 			title: 'Round Trip Project (edited)',
 			isPublished: true,

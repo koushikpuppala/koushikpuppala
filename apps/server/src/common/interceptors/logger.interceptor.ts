@@ -3,7 +3,7 @@ import type { Request, Response } from 'express'
 import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common'
 
 import { finalize } from 'rxjs'
-import { Prisma } from '@repo/prisma'
+import type { ApiMetricInput } from 'types/server'
 import { Injectable } from '@nestjs/common'
 import { LoggerService } from 'common/logger/logger.service'
 import { ApiMetricService } from 'modules/api-metric/api-metric.service'
@@ -25,7 +25,7 @@ export class LoggerInterceptor implements NestInterceptor {
 			finalize(() => {
 				const duration = Date.now() - request.startTime
 
-				const data: Prisma.ApiMetricCreateInput = {
+				const data: ApiMetricInput = {
 					duration,
 					method: request.method,
 					status: response.statusCode,

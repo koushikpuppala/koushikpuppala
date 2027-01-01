@@ -1,4 +1,5 @@
 import type { PublishedProjectQuery } from 'types/api'
+import type { WithGalleryCount } from 'types/server'
 
 import {
 	AddGalleryMediaDto,
@@ -7,9 +8,12 @@ import {
 	UpdateGalleryMediaDto,
 	UpdateProjectDto,
 } from './project.dto'
-import { DatabaseService } from 'database'
+import { OrmService } from 'database'
 import { BaseService } from 'common/services/base-cms.service'
-import { AuditAction, Prisma, ProjectStatus } from '@repo/prisma'
+import { AuditAction, ProjectStatus, or } from '@repo/prisma'
+import { asJson } from 'common/utils/json.util'
+import { pageByBoolean } from 'common/utils/boolean-page.util'
+import { containsPattern } from 'common/utils/like.util'
 import { toDate } from 'common/utils/date.util'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { CmsAuditService } from 'modules/audit-log/cms-audit.service'
@@ -19,145 +23,195 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 const ENTITY = 'Project'
 const GALLERY = 'ProjectGallery'
 
-const PUBLIC_MEDIA = {
-	select: { id: true, url: true, fileName: true, altText: true, width: true, height: true },
-} satisfies Prisma.MediaDefaultArgs
+const PUBLIC_MEDIA = ['id', 'url', 'fileName', 'altText', 'width', 'height'] as const
+const NOT_FOUND = 'Project not found'
+const GALLERY_NOT_FOUND = 'Gallery media item not found'
 
 @Injectable()
 export class ProjectService extends BaseService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly audit: CmsAuditService,
 		private readonly auditLog: AuditLogService,
 	) {
 		super()
 	}
 
+	private get projects() {
+		return this.orm.db.orm.public.Project
+	}
+
+	private get gallery() {
+		return this.orm.db.orm.public.ProjectGallery
+	}
+
 	async getPublished(query?: PublishedProjectQuery) {
-		const where: Prisma.ProjectWhereInput = { isPublished: true, deletedAt: null }
+		const category = query?.category
+		const featured = query?.featured
 
-		if (query?.category) where.category = query.category
-
-		if (query?.featured !== undefined) where.featured = query.featured
-
-		const items = await this.prisma.project.findMany({
-			where,
-			orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
-			select: {
-				id: true,
-				slug: true,
-				title: true,
-				subtitle: true,
-				category: true,
-				projectType: true,
-				featured: true,
-				status: true,
-				shortDescription: true,
-				tags: true,
-				technologies: true,
-				metrics: true,
-				liveUrl: true,
-				github: true,
-				sortOrder: true,
-				thumbnail: PUBLIC_MEDIA,
-				createdAt: true,
-			},
-		})
-
-		return items
+		return this.projects
+			.where({ isPublished: true, deletedAt: null })
+			.with(q => category && q.where({ category }))
+			.with(q => featured !== undefined && q.where({ featured }))
+			.select(
+				'id',
+				'slug',
+				'title',
+				'subtitle',
+				'category',
+				'projectType',
+				'featured',
+				'status',
+				'shortDescription',
+				'tags',
+				'technologies',
+				'metrics',
+				'liveUrl',
+				'github',
+				'sortOrder',
+				'createdAt',
+			)
+			.include('thumbnail', media => media.select(...PUBLIC_MEDIA))
+			.orderBy([p => p.sortOrder.asc(), p => p.createdAt.desc()])
+			.all()
 	}
 
 	async getBySlug(slug: string) {
-		const project = await this.prisma.project.findFirst({
-			where: { slug, isPublished: true, deletedAt: null },
-			include: {
-				thumbnail: PUBLIC_MEDIA,
-				heroImage: PUBLIC_MEDIA,
-				gallery: {
-					where: { isVisible: true, media: { deletedAt: null } },
-					orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-					include: { media: PUBLIC_MEDIA },
-				},
-			},
-		})
+		const project = await this.projects
+			.where({ slug, isPublished: true, deletedAt: null })
+			.include('thumbnail', media => media.select(...PUBLIC_MEDIA))
+			.include('heroImage', media => media.select(...PUBLIC_MEDIA))
+			.include('gallery', items =>
+				items
+					.where({ isVisible: true })
+					.where(item => item.media.some({ deletedAt: null }))
+					.orderBy([item => item.sortOrder.asc(), item => item.createdAt.asc()])
+					.include('media', media => media.select(...PUBLIC_MEDIA)),
+			)
+			.first()
 
 		return this.ensureExists(project, `Project '${slug}' not found`)
 	}
 
 	async adminFindAll(query: QueryProjectDto) {
 		const { page, limit, take, skip } = this.getPagination(query.page, query.limit)
-		const where: Prisma.ProjectWhereInput = { deletedAt: null }
+		const { category, status, featured, isPublished, sortBy, sortOrder } = query
+		const search = query.search ? containsPattern(query.search) : undefined
 
-		if (query.search)
-			where.OR = [
-				{ title: { contains: query.search, mode: 'insensitive' } },
-				{ subtitle: { contains: query.search, mode: 'insensitive' } },
-				{ slug: { contains: query.search, mode: 'insensitive' } },
-				{ category: { contains: query.search, mode: 'insensitive' } },
-			]
+		const matching = this.projects
+			.where({ deletedAt: null })
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(p =>
+						or(
+							p.title.ilike(search),
+							p.subtitle.ilike(search),
+							p.slug.ilike(search),
+							p.category.ilike(search),
+						),
+					),
+			)
+			.with(q => category && q.where({ category }))
+			.with(q => status && q.where({ status }))
+			.with(q => featured !== undefined && q.where({ featured }))
+			.with(q => isPublished !== undefined && q.where({ isPublished }))
 
-		if (query.category) where.category = query.category
+		const listed = (rows: typeof matching) =>
+			rows
+				.include('thumbnail', media => media.select('id', 'url', 'fileName', 'altText'))
+				.include('gallery', items => items.count())
 
-		if (query.status) where.status = query.status
+		const withGalleryCount = <Row extends WithGalleryCount>({ gallery, ...row }: Row) => ({
+			...row,
+			_count: { gallery },
+		})
 
-		if (query.featured !== undefined) where.featured = query.featured
+		const total = async () => (await matching.aggregate(a => ({ total: a.count() }))).total
 
-		if (query.isPublished !== undefined) where.isPublished = query.isPublished
-
-		const [items, total] = await Promise.all([
-			this.prisma.project.findMany({
-				where,
+		if (sortBy === 'featured' || sortBy === 'isPublished') {
+			const { items, total: count } = await pageByBoolean({
 				skip,
 				take,
-				orderBy: this.getOrderBy(query.sortBy, query.sortOrder, [
-					{ sortOrder: 'asc' },
-					{ createdAt: 'desc' },
-				]),
-				include: {
-					thumbnail: { select: { id: true, url: true, fileName: true, altText: true } },
-					_count: { select: { gallery: true } },
-				},
-			}),
-			this.prisma.project.count({ where }),
+				descending: sortOrder === 'desc',
+				count: async value =>
+					(
+						await (
+							sortBy === 'featured'
+								? matching.where({ featured: value })
+								: matching.where({ isPublished: value })
+						).aggregate(a => ({ count: a.count() }))
+					).count,
+				fetch: async (value, offset, size) =>
+					await listed(
+						sortBy === 'featured'
+							? matching.where({ featured: value })
+							: matching.where({ isPublished: value }),
+					)
+						.orderBy([p => p.id.asc()])
+						.offset(offset)
+						.limit(size)
+						.all(),
+			})
+
+			return {
+				items: items.map(withGalleryCount),
+				pagination: this.getPaginationMeta(page, limit, count),
+			}
+		}
+
+		const [items, count] = await Promise.all([
+			listed(matching)
+				.orderBy(
+					sortBy
+						? [p => (sortOrder === 'desc' ? p[sortBy].desc() : p[sortBy].asc()), p => p.id.asc()]
+						: [p => p.sortOrder.asc(), p => p.createdAt.desc()],
+				)
+				.offset(skip)
+				.limit(take)
+				.all(),
+			total(),
 		])
 
-		return { items, pagination: this.getPaginationMeta(page, limit, total) }
+		return {
+			items: items.map(withGalleryCount),
+			pagination: this.getPaginationMeta(page, limit, count),
+		}
 	}
 
 	async findOne(id: string) {
-		const project = await this.prisma.project.findFirst({
-			where: { id, deletedAt: null },
-			include: {
-				thumbnail: true,
-				heroImage: true,
-				gallery: {
-					orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-					include: { media: true },
-				},
-			},
-		})
+		const project = await this.projects
+			.where({ id, deletedAt: null })
+			.include('thumbnail')
+			.include('heroImage')
+			.include('gallery', items =>
+				items
+					.orderBy([item => item.sortOrder.asc(), item => item.createdAt.asc()])
+					.include('media'),
+			)
+			.first()
 
-		return this.ensureExists(project, 'Project not found')
+		return this.ensureExists(project, NOT_FOUND)
 	}
 
 	async create(dto: CreateProjectDto, actor = 'admin') {
 		await this.assertSlugFree(dto.slug)
 
-		const project = await this.prisma.project.create({
-			data: {
+		const project = await this.projects
+			.include('thumbnail')
+			.include('heroImage')
+			.create({
 				...dto,
 				featured: dto.featured ?? false,
 				status: dto.status ?? ProjectStatus.COMPLETED,
 				tags: dto.tags ?? [],
 				technologies: dto.technologies ?? [],
-				metrics: dto.metrics as Prisma.InputJsonValue | undefined,
+				metrics: asJson(dto.metrics),
 				startDate: toDate(dto.startDate),
 				endDate: toDate(dto.endDate),
 				sortOrder: dto.sortOrder ?? 0,
 				...publishFields(dto.isPublished ?? false),
-			},
-			include: { thumbnail: true, heroImage: true },
-		})
+			})
 
 		return this.audit.created(ENTITY, actor, project)
 	}
@@ -167,37 +221,32 @@ export class ProjectService extends BaseService {
 
 		if (dto.slug && dto.slug !== existing.slug) await this.assertSlugFree(dto.slug)
 
-		const project = await this.prisma.project.update({
-			where: { id },
-			data: {
+		const project = await this.projects
+			.where({ id })
+			.include('thumbnail')
+			.include('heroImage')
+			.updateFirst({
 				...dto,
-				metrics: dto.metrics as Prisma.InputJsonValue | undefined,
+				metrics: asJson(dto.metrics),
 				startDate: toDate(dto.startDate),
 				endDate: toDate(dto.endDate),
 				...publishUpdate(dto.isPublished, existing.publishedAt),
-			},
-			include: { thumbnail: true, heroImage: true },
-		})
+			})
 
-		return this.audit.updated(ENTITY, actor, existing, project)
+		return this.audit.updated(ENTITY, actor, existing, this.ensureExists(project, NOT_FOUND))
 	}
 
 	async togglePublish(id: string, actor = 'admin') {
 		const existing = await this.findOne(id)
 
-		return this.audit.togglePublish(ENTITY, actor, existing, data =>
-			this.prisma.project.update({ where: { id }, data }),
-		)
+		return this.audit.togglePublish(ENTITY, actor, existing, data => this.write(id, data))
 	}
 
 	async remove(id: string, actor = 'admin') {
 		const existing = await this.findOne(id)
 
 		return this.audit.softDeleted(ENTITY, actor, existing, () =>
-			this.prisma.project.update({
-				where: { id },
-				data: { deletedAt: new Date(), slug: `${existing.slug}--deleted-${Date.now()}` },
-			}),
+			this.write(id, { deletedAt: new Date(), slug: `${existing.slug}--deleted-${Date.now()}` }),
 		)
 	}
 
@@ -214,12 +263,16 @@ export class ProjectService extends BaseService {
 			sortOrder: dto.sortOrder ?? 0,
 		}
 
-		const galleryItem = await this.prisma.projectGallery.upsert({
-			where: { projectId_mediaId: { projectId, mediaId: dto.mediaId } },
-			update: fields,
+		await this.gallery.upsert({
 			create: { projectId, mediaId: dto.mediaId, ...fields },
-			include: { media: true },
+			update: fields,
+			conflictOn: ['projectId', 'mediaId'],
 		})
+
+		const galleryItem = this.ensureExists(
+			await this.gallery.where({ projectId, mediaId: dto.mediaId }).include('media').first(),
+			GALLERY_NOT_FOUND,
+		)
 
 		await this.auditLog.create({
 			action: AuditAction.UPDATE,
@@ -240,11 +293,13 @@ export class ProjectService extends BaseService {
 	) {
 		const existing = await this.findGalleryItem(projectId, mediaId)
 
-		const updated = await this.prisma.projectGallery.update({
-			where: { projectId_mediaId: { projectId, mediaId } },
-			data: { ...dto },
-			include: { media: true },
-		})
+		const updated = this.ensureExists(
+			await this.gallery
+				.where({ projectId, mediaId })
+				.include('media')
+				.updateFirst({ ...dto }),
+			GALLERY_NOT_FOUND,
+		)
 
 		await this.auditLog.create({
 			action: AuditAction.UPDATE,
@@ -261,9 +316,7 @@ export class ProjectService extends BaseService {
 	async removeGalleryMedia(projectId: string, mediaId: string, actor = 'admin') {
 		const existing = await this.findGalleryItem(projectId, mediaId)
 
-		await this.prisma.projectGallery.delete({
-			where: { projectId_mediaId: { projectId, mediaId } },
-		})
+		await this.gallery.where({ projectId, mediaId }).deleteFirst()
 
 		await this.auditLog.create({
 			action: AuditAction.DELETE,
@@ -277,18 +330,20 @@ export class ProjectService extends BaseService {
 	}
 
 	private async assertSlugFree(slug: string): Promise<void> {
-		const taken = await this.prisma.project.findUnique({ where: { slug } })
+		const taken = await this.projects.where({ slug }).first()
 
 		if (taken) throw new ConflictException(`Project with slug '${slug}' already exists`)
 	}
 
 	private async findGalleryItem(projectId: string, mediaId: string) {
-		const item = await this.prisma.projectGallery.findUnique({
-			where: { projectId_mediaId: { projectId, mediaId } },
-		})
+		const item = await this.gallery.where({ projectId, mediaId }).first()
 
-		if (!item) throw new NotFoundException('Gallery media item not found')
+		if (!item) throw new NotFoundException(GALLERY_NOT_FOUND)
 
 		return item
+	}
+
+	private async write(id: string, data: Parameters<typeof this.projects.updateFirst>[0]) {
+		return this.ensureExists(await this.projects.where({ id }).updateFirst(data), NOT_FOUND)
 	}
 }

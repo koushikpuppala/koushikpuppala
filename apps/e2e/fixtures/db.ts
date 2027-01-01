@@ -1,26 +1,53 @@
-import { PrismaPg } from '@prisma/adapter-pg'
-import { AuthProvider, Prisma, PrismaClient, UserRole, UserStatus } from '@repo/prisma'
+import { AuthProvider, UserRole, UserStatus, all, openDatabase } from '@repo/prisma'
 import { API_URL, AUTH_EMULATOR_HOST, DATABASE_URL, FIREBASE_PROJECT_ID } from '../env'
 
-export const prisma: PrismaClient = new PrismaClient({
-	adapter: new PrismaPg({ connectionString: DATABASE_URL }),
-})
+let open: ReturnType<typeof openDatabase> | undefined
+
+// The client opens on first use and closes on demand, so a spec file can close it and the next one
+// in the same worker still works.
+export const db = () => {
+	open ??= openDatabase(DATABASE_URL)
+
+	return open.db
+}
+
+export const closeDb = async () => {
+	const current = open
+	open = undefined
+
+	await current?.close()
+}
+
+export const found = <T>(row: T | null): T => {
+	if (row === null) throw new Error('Expected the row to exist')
+
+	return row
+}
 
 const EMULATOR = `http://${AUTH_EMULATOR_HOST}`
 
+// Rows that point at others go first, so the foreign keys never block a delete.
 export const resetAll = async () => {
-	const childrenFirst = ['ProjectGallery', 'Resume']
-	const models = [
-		...childrenFirst,
-		...Object.values(Prisma.ModelName).filter(model => !childrenFirst.includes(model)),
-	]
+	const tables = db()
 
-	for (const model of models) {
-		const name = model.charAt(0).toLowerCase() + model.slice(1)
-		await (prisma as unknown as Record<string, { deleteMany: () => Promise<unknown> }>)[
-			name
-		]?.deleteMany()
-	}
+	await tables.ProjectGallery.where(all()).deleteAll()
+	await tables.Project.where(all()).deleteAll()
+	await tables.Resume.where(all()).deleteAll()
+	await tables.Home.where(all()).deleteAll()
+	await tables.About.where(all()).deleteAll()
+	await tables.Education.where(all()).deleteAll()
+	await tables.Experience.where(all()).deleteAll()
+	await tables.Service.where(all()).deleteAll()
+	await tables.Skill.where(all()).deleteAll()
+	await tables.Media.where(all()).deleteAll()
+	await tables.Session.where(all()).deleteAll()
+	await tables.AuditLog.where(all()).deleteAll()
+	await tables.User.where(all()).deleteAll()
+	await tables.AclRule.where(all()).deleteAll()
+	await tables.ApiMetric.where(all()).deleteAll()
+	await tables.Contact.where(all()).deleteAll()
+	await tables.Metadata.where(all()).deleteAll()
+	await tables.Social.where(all()).deleteAll()
 
 	await fetch(`${EMULATOR}/emulator/v1/projects/${FIREBASE_PROJECT_ID}/accounts`, {
 		method: 'DELETE',
@@ -79,16 +106,14 @@ export const createAccount = async (account: {
 
 	const { idToken } = (await signedIn.json()) as { idToken: string }
 
-	await prisma.user.create({
-		data: {
-			email: account.email,
-			role: account.role,
-			...(account.status && { status: account.status }),
-			firebaseUid: localId,
-			firstName: account.role,
-			displayName: `E2E ${account.role.toLowerCase()}`,
-			provider: AuthProvider.PASSWORD,
-		},
+	await db().User.create({
+		email: account.email,
+		role: account.role,
+		...(account.status && { status: account.status }),
+		firebaseUid: localId,
+		firstName: account.role,
+		displayName: `E2E ${account.role.toLowerCase()}`,
+		provider: AuthProvider.PASSWORD,
 	})
 
 	return idToken

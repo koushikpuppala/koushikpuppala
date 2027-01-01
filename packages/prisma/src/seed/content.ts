@@ -1,4 +1,5 @@
-import { EmploymentType, ProjectStatus, SocialPlatform, Prisma } from '../generated/client'
+import type { Models } from '../orm'
+import { EmploymentType, ProjectStatus, SocialPlatform } from '../enums'
 
 export const SITE_DOMAIN = 'https://koushikpuppala.com'
 
@@ -24,7 +25,7 @@ export const home = {
 		menteesGuided: '50+',
 	},
 	sortOrder: 0,
-} satisfies Prisma.HomeUncheckedCreateInput
+}
 
 export const about = {
 	title: 'About Koushik Puppala',
@@ -55,7 +56,7 @@ export const about = {
 	ctaLabel: 'Read Full Biography',
 	ctaUrl: '/about',
 	sortOrder: 0,
-} satisfies Prisma.AboutUncheckedCreateInput
+}
 
 export const experiences = [
 	{
@@ -168,7 +169,7 @@ export const experiences = [
 		website: 'https://tghtech.com',
 		sortOrder: 6,
 	},
-] satisfies Prisma.ExperienceUncheckedCreateInput[]
+]
 
 export const educations = [
 	{
@@ -210,7 +211,7 @@ export const educations = [
 		website: 'https://tirumalaedu.com',
 		sortOrder: 2,
 	},
-] satisfies Prisma.EducationUncheckedCreateInput[]
+]
 
 const service = (title: string, list: string, icon: string, sortOrder: number) => ({
 	title,
@@ -232,7 +233,7 @@ export const services = [
 	service('Cloud & DevOps', 'AWS, Docker, Firebase, Vercel', 'cloud', 4),
 	service('Engineering', 'System Design Basics, Performance Optimization, API Design', 'server', 5),
 	service('Tools', 'Git, GitHub, CI/CD', 'file-text', 6),
-] satisfies Prisma.ServiceUncheckedCreateInput[]
+]
 
 const skillClusters: { category: string; skills: [string, number, boolean][] }[] = [
 	{
@@ -291,11 +292,12 @@ export const skills = skillClusters.flatMap(({ category, skills: list }) =>
 		featured,
 		sortOrder,
 	})),
-) satisfies Prisma.SkillUncheckedCreateInput[]
+)
 
-type ProjectSeed = Omit<Prisma.ProjectUncheckedCreateInput, 'thumbnailId' | 'heroImageId'> & {
-	image?: string
-}
+type ProjectSeed = Partial<Omit<Models.public_Project, 'thumbnailId' | 'heroImageId'>> &
+	Pick<Models.public_Project, 'slug' | 'title' | 'status' | 'category' | 'subtitle'> & {
+		image?: string
+	}
 
 const project = (
 	data: Omit<ProjectSeed, 'subtitle' | 'category' | 'descriptions' | 'caseStudy'> & {
@@ -313,7 +315,7 @@ const project = (
 		category: data.tags[0] ?? 'Project',
 		descriptions: [content],
 		caseStudy: content,
-		metrics: Prisma.DbNull,
+		metrics: null,
 	}
 }
 
@@ -416,7 +418,7 @@ export const socials = [
 		featured: true,
 		sortOrder: 3,
 	},
-] satisfies Prisma.SocialUncheckedCreateInput[]
+]
 
 export const metadataPages: {
 	key: string

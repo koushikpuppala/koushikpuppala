@@ -1,6 +1,6 @@
 import { test as setup } from '@playwright/test'
 import { CONTENT, USERS } from '../env'
-import { apiAs, createAccount, prisma, resetAll, UserRole, UserStatus } from '../fixtures/db'
+import { apiAs, closeDb, createAccount, db, resetAll, UserRole, UserStatus } from '../fixtures/db'
 
 const project = (slug: string, title: string, extra: Record<string, unknown> = {}) => ({
 	slug,
@@ -77,36 +77,32 @@ setup('seed database and accounts', async () => {
 		project('round-trip', 'Round Trip Project', { isPublished: true }),
 	)
 
-	const media = await prisma.media.create({
-		data: {
-			fileName: CONTENT.thumbnailMediaName,
-			originalName: CONTENT.thumbnailMediaName,
-			size: 1024,
-			mimeType: 'image/png',
-			extension: 'png',
-			bucket: 'e2e',
-			folder: 'general',
-			storageKey: `general/${CONTENT.thumbnailMediaName}`,
-			url: `https://cdn.e2e.test/general/${CONTENT.thumbnailMediaName}`,
-		},
+	const media = await db().Media.create({
+		fileName: CONTENT.thumbnailMediaName,
+		originalName: CONTENT.thumbnailMediaName,
+		size: 1024,
+		mimeType: 'image/png',
+		extension: 'png',
+		bucket: 'e2e',
+		folder: 'general',
+		storageKey: `general/${CONTENT.thumbnailMediaName}`,
+		url: `https://cdn.e2e.test/general/${CONTENT.thumbnailMediaName}`,
 	})
 	await api.post(
 		'/api/v1/projects',
 		project(CONTENT.draftProject.slug, CONTENT.draftProject.title, { thumbnailId: media.id }),
 	)
 
-	const pdf = await prisma.media.create({
-		data: {
-			fileName: CONTENT.resume.mediaName,
-			originalName: CONTENT.resume.mediaName,
-			size: 2048,
-			mimeType: 'application/pdf',
-			extension: 'pdf',
-			bucket: 'e2e',
-			folder: 'resume',
-			storageKey: `resume/${CONTENT.resume.mediaName}`,
-			url: `https://cdn.e2e.test/resume/${CONTENT.resume.mediaName}`,
-		},
+	const pdf = await db().Media.create({
+		fileName: CONTENT.resume.mediaName,
+		originalName: CONTENT.resume.mediaName,
+		size: 2048,
+		mimeType: 'application/pdf',
+		extension: 'pdf',
+		bucket: 'e2e',
+		folder: 'resume',
+		storageKey: `resume/${CONTENT.resume.mediaName}`,
+		url: `https://cdn.e2e.test/resume/${CONTENT.resume.mediaName}`,
 	})
 	await api.post('/api/v1/resume', {
 		title: CONTENT.resume.title,
@@ -114,5 +110,5 @@ setup('seed database and accounts', async () => {
 		isPublished: true,
 	})
 
-	await prisma.$disconnect()
+	await closeDb()
 })

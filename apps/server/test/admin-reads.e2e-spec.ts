@@ -13,8 +13,8 @@ describe('admin lists, filters and single records (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
-		;({ auth } = await createUser(t.prisma, UserRole.ADMIN))
+		await resetState(t.db)
+		;({ auth } = await createUser(t.db, UserRole.ADMIN))
 	})
 
 	const get = (path: string) => t.http().get(path).set(auth)
@@ -22,19 +22,17 @@ describe('admin lists, filters and single records (e2e)', () => {
 		body.result.items.map(item => item.id).sort()
 
 	const media = (fileName: string, extra: Record<string, unknown> = {}) =>
-		t.prisma.media.create({
-			data: {
-				fileName,
-				originalName: fileName,
-				size: 1024,
-				mimeType: 'image/png',
-				extension: 'png',
-				bucket: 'test-bucket',
-				storageKey: `general/${fileName}`,
-				url: `https://cdn.test/general/${fileName}`,
-				type: 'IMAGE',
-				...extra,
-			},
+		t.db.Media.create({
+			fileName,
+			originalName: fileName,
+			size: 1024,
+			mimeType: 'image/png',
+			extension: 'png',
+			bucket: 'test-bucket',
+			storageKey: `general/${fileName}`,
+			url: `https://cdn.test/general/${fileName}`,
+			type: 'IMAGE',
+			...extra,
 		})
 
 	describe('home and about', () => {
@@ -42,21 +40,23 @@ describe('admin lists, filters and single records (e2e)', () => {
 			[
 				'home',
 				(title: string, isPublished: boolean) =>
-					t.prisma.home.create({
-						data: {
-							title,
-							subtitles: [],
-							content: `${title} body`,
-							featuredSkills: [],
-							isPublished,
-						},
+					t.db.Home.create({
+						title,
+						subtitles: [],
+						content: `${title} body`,
+						featuredSkills: [],
+						isPublished,
 					}),
 			],
 			[
 				'about',
 				(title: string, isPublished: boolean) =>
-					t.prisma.about.create({
-						data: { title, content: `${title} body`, highlights: [], skills: [], isPublished },
+					t.db.About.create({
+						title,
+						content: `${title} body`,
+						highlights: [],
+						skills: [],
+						isPublished,
 					}),
 			],
 		])('%s: published read, list filters and single record', async (base, create) => {
@@ -87,11 +87,17 @@ describe('admin lists, filters and single records (e2e)', () => {
 				focusAreas: [],
 				startDate: new Date('2019-01-01'),
 			}
-			const a = await t.prisma.education.create({
-				data: { ...base, degree: 'B.Tech', university: 'Alpha University', isPublished: true },
+			const a = await t.db.Education.create({
+				...base,
+				degree: 'B.Tech',
+				university: 'Alpha University',
+				isPublished: true,
 			})
-			const b = await t.prisma.education.create({
-				data: { ...base, degree: 'M.Tech', university: 'Beta Institute', isPublished: false },
+			const b = await t.db.Education.create({
+				...base,
+				degree: 'M.Tech',
+				university: 'Beta Institute',
+				isPublished: false,
 			})
 
 			expect(ids((await get('/api/v1/education?search=beta').expect(200)).body)).toEqual([b.id])
@@ -121,24 +127,20 @@ describe('admin lists, filters and single records (e2e)', () => {
 				achievements: [],
 				technologies: [],
 			}
-			const a = await t.prisma.experience.create({
-				data: {
-					...base,
-					title: 'Engineer',
-					organization: 'Alpha',
-					employmentType: 'FULL_TIME',
-					featured: true,
-					isPublished: true,
-				},
+			const a = await t.db.Experience.create({
+				...base,
+				title: 'Engineer',
+				organization: 'Alpha',
+				employmentType: 'FULL_TIME',
+				featured: true,
+				isPublished: true,
 			})
-			const b = await t.prisma.experience.create({
-				data: {
-					...base,
-					title: 'Intern',
-					organization: 'Beta',
-					employmentType: 'INTERN',
-					isPublished: false,
-				},
+			const b = await t.db.Experience.create({
+				...base,
+				title: 'Intern',
+				organization: 'Beta',
+				employmentType: 'INTERN',
+				isPublished: false,
 			})
 
 			expect(ids((await get('/api/v1/experience?search=beta').expect(200)).body)).toEqual([b.id])
@@ -161,8 +163,10 @@ describe('admin lists, filters and single records (e2e)', () => {
 				.send({ name: 'React', category: 'Frontend', featured: true })
 				.expect(201)
 			const id = created.body.result.id
-			const backend = await t.prisma.skill.create({
-				data: { name: 'NestJS', category: 'Backend', isPublished: false },
+			const backend = await t.db.Skill.create({
+				name: 'NestJS',
+				category: 'Backend',
+				isPublished: false,
 			})
 
 			expect(ids((await get('/api/v1/skills?search=nest').expect(200)).body)).toEqual([backend.id])
@@ -186,11 +190,17 @@ describe('admin lists, filters and single records (e2e)', () => {
 		})
 
 		it('services: search, published filter and single record', async () => {
-			const a = await t.prisma.service.create({
-				data: { title: 'Frontend', description: 'UI', features: [], isPublished: true },
+			const a = await t.db.Service.create({
+				title: 'Frontend',
+				description: 'UI',
+				features: [],
+				isPublished: true,
 			})
-			const b = await t.prisma.service.create({
-				data: { title: 'Backend', description: 'APIs', features: [], isPublished: false },
+			const b = await t.db.Service.create({
+				title: 'Backend',
+				description: 'APIs',
+				features: [],
+				isPublished: false,
 			})
 
 			expect(ids((await get('/api/v1/services?search=apis').expect(200)).body)).toEqual([b.id])
@@ -200,21 +210,17 @@ describe('admin lists, filters and single records (e2e)', () => {
 		})
 
 		it('socials: search, platform, featured and visibility filters', async () => {
-			const a = await t.prisma.social.create({
-				data: {
-					platform: 'GITHUB',
-					url: 'https://github.com/ada',
-					label: 'GitHub',
-					featured: true,
-				},
+			const a = await t.db.Social.create({
+				platform: 'GITHUB',
+				url: 'https://github.com/ada',
+				label: 'GitHub',
+				featured: true,
 			})
-			const b = await t.prisma.social.create({
-				data: {
-					platform: 'EMAIL',
-					url: 'mailto:ada@example.test',
-					handle: 'ada',
-					isVisible: false,
-				},
+			const b = await t.db.Social.create({
+				platform: 'EMAIL',
+				url: 'mailto:ada@example.test',
+				handle: 'ada',
+				isVisible: false,
 			})
 
 			expect(ids((await get('/api/v1/socials?search=mailto').expect(200)).body)).toEqual([b.id])
@@ -228,17 +234,15 @@ describe('admin lists, filters and single records (e2e)', () => {
 
 	describe('projects', () => {
 		const project = (slug: string, extra: Record<string, unknown> = {}) =>
-			t.prisma.project.create({
-				data: {
-					slug,
-					title: slug.toUpperCase(),
-					subtitle: 'Sub',
-					category: 'Product',
-					descriptions: [],
-					tags: [],
-					technologies: [],
-					...extra,
-				},
+			t.db.Project.create({
+				slug,
+				title: slug.toUpperCase(),
+				subtitle: 'Sub',
+				category: 'Product',
+				descriptions: [],
+				tags: [],
+				technologies: [],
+				...extra,
 			})
 
 		it('filters the admin list and the published list', async () => {
@@ -307,14 +311,12 @@ describe('admin lists, filters and single records (e2e)', () => {
 
 	describe('contacts', () => {
 		const contact = (subject: string, extra: Record<string, unknown> = {}) =>
-			t.prisma.contact.create({
-				data: {
-					name: 'Grace',
-					email: 'grace@example.test',
-					subject,
-					message: `${subject} message`,
-					...extra,
-				},
+			t.db.Contact.create({
+				name: 'Grace',
+				email: 'grace@example.test',
+				subject,
+				message: `${subject} message`,
+				...extra,
 			})
 
 		it('marks a message read when opened, records when it is resolved, and deletes it', async () => {
@@ -445,23 +447,19 @@ describe('admin lists, filters and single records (e2e)', () => {
 			})
 
 		it('lists versions with search and published filters', async () => {
-			const a = await t.prisma.resume.create({
-				data: {
-					title: 'Main',
-					versionName: 'v1',
-					competencies: [],
-					mediaId: (await pdf()).id,
-					isPublished: true,
-				},
+			const a = await t.db.Resume.create({
+				title: 'Main',
+				versionName: 'v1',
+				competencies: [],
+				mediaId: (await pdf()).id,
+				isPublished: true,
 			})
-			const b = await t.prisma.resume.create({
-				data: {
-					title: 'Draft',
-					versionName: 'v2',
-					competencies: [],
-					mediaId: (await pdf()).id,
-					isPublished: false,
-				},
+			const b = await t.db.Resume.create({
+				title: 'Draft',
+				versionName: 'v2',
+				competencies: [],
+				mediaId: (await pdf()).id,
+				isPublished: false,
 			})
 
 			expect(ids((await get('/api/v1/resume?search=v2').expect(200)).body)).toEqual([b.id])
@@ -484,8 +482,11 @@ describe('admin lists, filters and single records (e2e)', () => {
 		it('answers 404 for a download when nothing is published or the file is missing', async () => {
 			await t.http().post('/api/v1/resume/download').expect(404)
 
-			await t.prisma.resume.create({
-				data: { title: 'Main', competencies: [], mediaId: (await pdf()).id, isPublished: true },
+			await t.db.Resume.create({
+				title: 'Main',
+				competencies: [],
+				mediaId: (await pdf()).id,
+				isPublished: true,
 			})
 			t.s3.getSignedUrl.mockRejectedValueOnce(new Error('NoSuchKey'))
 
@@ -511,16 +512,16 @@ describe('admin lists, filters and single records (e2e)', () => {
 				.send({ mediaId: second.id })
 				.expect(200)
 
-			expect(
-				(await t.prisma.resume.findUnique({ where: { id: created.body.result.id } }))?.mediaId,
-			).toBe(second.id)
+			expect((await t.db.Resume.where({ id: created.body.result.id }).first())?.mediaId).toBe(
+				second.id,
+			)
 		})
 	})
 
 	describe('users and sessions', () => {
 		it('filters users by role, status, search and date, and reads one', async () => {
-			const { user: editor } = await createUser(t.prisma, UserRole.EDITOR)
-			const { user: inactive } = await createUser(t.prisma, UserRole.USER, 'INACTIVE')
+			const { user: editor } = await createUser(t.db, UserRole.EDITOR)
+			const { user: inactive } = await createUser(t.db, UserRole.USER, 'INACTIVE')
 			const emails = async (query: string) =>
 				(await get(`/api/v1/users?${query}`).expect(200)).body.result.items
 					.map((u: { email: string }) => u.email)
@@ -540,7 +541,7 @@ describe('admin lists, filters and single records (e2e)', () => {
 			const sessions = (await get('/api/v1/auth/sessions').expect(200)).body.result
 			expect(sessions.length).toBeGreaterThan(0)
 
-			const { auth: other } = await createUser(t.prisma, UserRole.EDITOR)
+			const { auth: other } = await createUser(t.db, UserRole.EDITOR)
 			const theirs = (await get('/api/v1/auth/sessions').expect(200)).body.result.find(
 				(s: { user: { email: string } }) => s.user.email.startsWith('editor'),
 			)

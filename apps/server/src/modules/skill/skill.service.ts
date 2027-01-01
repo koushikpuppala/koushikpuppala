@@ -1,88 +1,108 @@
-import { DatabaseService } from 'database'
+import { or } from '@repo/prisma'
+import { OrmService } from 'database'
 import { publishFields, publishUpdate } from 'common/utils/publish.util'
 import { Injectable } from '@nestjs/common'
-import { Prisma } from '@repo/prisma'
 import { BaseService } from 'common/services/base-cms.service'
+import { pageByBoolean } from 'common/utils/boolean-page.util'
+import { containsPattern } from 'common/utils/like.util'
 import { CmsAuditService } from 'modules/audit-log/cms-audit.service'
 import { CreateSkillDto, QuerySkillDto, UpdateSkillDto } from './skill.dto'
 
 const ENTITY = 'Skill'
+const NOT_FOUND = 'Skill not found'
 
 @Injectable()
 export class SkillService extends BaseService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly audit: CmsAuditService,
 	) {
 		super()
 	}
 
+	private get skills() {
+		return this.orm.db.orm.public.Skill
+	}
+
 	async getPublished(category?: string) {
-		const where: Prisma.SkillWhereInput = { isPublished: true, deletedAt: null }
-
-		if (category) where.category = category
-
-		const items = await this.prisma.skill.findMany({
-			where,
-			orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-			include: { media: { select: { id: true, url: true, fileName: true, altText: true } } },
-		})
-
-		return items
+		return this.skills
+			.where({ isPublished: true, deletedAt: null })
+			.with(q => category && q.where({ category }))
+			.include('media', media => media.select('id', 'url', 'fileName', 'altText'))
+			.orderBy([s => s.sortOrder.asc(), s => s.name.asc()])
+			.all()
 	}
 
 	async adminFindAll(query: QuerySkillDto) {
 		const { page, limit, take, skip } = this.getPagination(query.page, query.limit)
-		const where: Prisma.SkillWhereInput = { deletedAt: null }
+		const { category, featured, isPublished, sortBy, sortOrder } = query
+		const search = query.search ? containsPattern(query.search) : undefined
 
-		if (query.search)
-			where.OR = [
-				{ name: { contains: query.search, mode: 'insensitive' } },
-				{ category: { contains: query.search, mode: 'insensitive' } },
-				{ description: { contains: query.search, mode: 'insensitive' } },
-			]
+		const matching = this.skills
+			.where({ deletedAt: null })
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(s =>
+						or(s.name.ilike(search), s.category.ilike(search), s.description.ilike(search)),
+					),
+			)
+			.with(q => category && q.where({ category }))
+			.with(q => featured !== undefined && q.where({ featured }))
+			.with(q => isPublished !== undefined && q.where({ isPublished }))
+			.include('media')
 
-		if (query.category) where.category = query.category
+		if (sortBy !== 'featured' && sortBy !== 'isPublished') {
+			const [items, { total }] = await Promise.all([
+				matching
+					.orderBy(
+						sortBy
+							? [s => (sortOrder === 'desc' ? s[sortBy].desc() : s[sortBy].asc()), s => s.id.asc()]
+							: [s => s.category.asc(), s => s.sortOrder.asc()],
+					)
+					.offset(skip)
+					.limit(take)
+					.all(),
+				matching.aggregate(a => ({ total: a.count() })),
+			])
 
-		if (query.featured !== undefined) where.featured = query.featured
+			return { items, pagination: this.getPaginationMeta(page, limit, total) }
+		}
 
-		if (query.isPublished !== undefined) where.isPublished = query.isPublished
+		const withValue = (value: boolean) =>
+			sortBy === 'featured'
+				? matching.where({ featured: value })
+				: matching.where({ isPublished: value })
 
-		const [items, total] = await Promise.all([
-			this.prisma.skill.findMany({
-				where,
-				skip,
-				take,
-				orderBy: this.getOrderBy(query.sortBy, query.sortOrder, [
-					{ category: 'asc' },
-					{ sortOrder: 'asc' },
-				]),
-				include: { media: true },
-			}),
-			this.prisma.skill.count({ where }),
-		])
+		const { items, total } = await pageByBoolean({
+			skip,
+			take,
+			descending: sortOrder === 'desc',
+			count: async value =>
+				(await withValue(value).aggregate(a => ({ count: a.count() })))?.count ?? 0,
+			fetch: async (value, offset, size) =>
+				await withValue(value)
+					.orderBy([s => s.id.asc()])
+					.offset(offset)
+					.limit(size)
+					.all(),
+		})
 
 		return { items, pagination: this.getPaginationMeta(page, limit, total) }
 	}
 
 	async findOne(id: string) {
-		const skill = await this.prisma.skill.findFirst({
-			where: { id, deletedAt: null },
-			include: { media: true },
-		})
+		const skill = await this.skills.where({ id, deletedAt: null }).include('media').first()
 
-		return this.ensureExists(skill, 'Skill not found')
+		return this.ensureExists(skill, NOT_FOUND)
 	}
 
 	async create(dto: CreateSkillDto, actor = 'admin') {
-		const skill = await this.prisma.skill.create({
-			data: {
-				...dto,
-				featured: dto.featured ?? false,
-				sortOrder: dto.sortOrder ?? 0,
-				...publishFields(dto.isPublished ?? true),
-			},
-			include: { media: true },
+		const skill = await this.skills.include('media').create({
+			...dto,
+			featured: dto.featured ?? false,
+			sortOrder: dto.sortOrder ?? 0,
+			...publishFields(dto.isPublished ?? true),
 		})
 
 		return this.audit.created(ENTITY, actor, skill)
@@ -91,28 +111,29 @@ export class SkillService extends BaseService {
 	async update(id: string, dto: UpdateSkillDto, actor = 'admin') {
 		const existing = await this.findOne(id)
 
-		const skill = await this.prisma.skill.update({
-			where: { id },
-			data: { ...dto, ...publishUpdate(dto.isPublished, existing.publishedAt) },
-			include: { media: true },
-		})
+		const skill = await this.skills
+			.where({ id })
+			.include('media')
+			.updateFirst({ ...dto, ...publishUpdate(dto.isPublished, existing.publishedAt) })
 
-		return this.audit.updated(ENTITY, actor, existing, skill)
+		return this.audit.updated(ENTITY, actor, existing, this.ensureExists(skill, NOT_FOUND))
 	}
 
 	async togglePublish(id: string, actor = 'admin') {
 		const existing = await this.findOne(id)
 
-		return this.audit.togglePublish(ENTITY, actor, existing, data =>
-			this.prisma.skill.update({ where: { id }, data }),
-		)
+		return this.audit.togglePublish(ENTITY, actor, existing, data => this.write(id, data))
 	}
 
 	async remove(id: string, actor = 'admin') {
 		const existing = await this.findOne(id)
 
 		return this.audit.softDeleted(ENTITY, actor, existing, () =>
-			this.prisma.skill.update({ where: { id }, data: { deletedAt: new Date() } }),
+			this.write(id, { deletedAt: new Date() }),
 		)
+	}
+
+	private async write(id: string, data: Parameters<typeof this.skills.updateFirst>[0]) {
+		return this.ensureExists(await this.skills.where({ id }).updateFirst(data), NOT_FOUND)
 	}
 }

@@ -11,13 +11,13 @@ describe('rate limits (e2e)', () => {
 		t = await bootApp()
 	})
 	afterAll(() => t.app.close())
-	beforeEach(() => resetState(t.prisma))
+	beforeEach(() => resetState(t.db))
 	afterEach(() => {
 		process.env.THROTTLE_LOGIN_LIMIT = TEST_ENV.THROTTLE_LOGIN_LIMIT
 	})
 
 	it('limits user changes harder than the rest of the API', async () => {
-		const { auth, user } = await createUser(t.prisma, UserRole.ADMIN)
+		const { auth, user } = await createUser(t.db, UserRole.ADMIN)
 		const change = () =>
 			t.http().patch(`/api/v1/users/${user.id}`).set(auth).send({ fullName: 'Same Name' })
 
@@ -29,7 +29,7 @@ describe('rate limits (e2e)', () => {
 	// Last, because a tripped limit blocks the address for the rest of the minute, even if it is raised.
 	it('slows repeated logins from one address down with a 429', async () => {
 		process.env.THROTTLE_LOGIN_LIMIT = '20'
-		const { auth } = await createUser(t.prisma, UserRole.EDITOR)
+		const { auth } = await createUser(t.db, UserRole.EDITOR)
 
 		// The sign ins the helper already made count against the 20 a minute, so the limit is reached
 		// before 20 more, and without a limit all 25 would pass.

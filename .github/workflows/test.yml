@@ -59,9 +59,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Prisma Client
-        run: pnpm --filter @repo/prisma db:generate
-
       - name: Lint
         run: pnpm lint
 
@@ -136,7 +133,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build shared packages
-        run: pnpm --filter @repo/prisma db:generate && pnpm turbo run build --filter=server^...
+        run: pnpm turbo run build --filter=server^...
 
       - name: API integration tests
         run: pnpm --filter server test:e2e
@@ -176,7 +173,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build shared packages
-        run: pnpm --filter @repo/prisma db:generate && pnpm turbo run build --filter=server^...
+        run: pnpm turbo run build --filter=server^...
 
       - name: Read Playwright version
         id: playwright

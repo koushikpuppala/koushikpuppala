@@ -12,7 +12,7 @@ Monorepo for Koushik Puppala's digital presence, comprising a public portfolio w
 ├── apps/
 │   ├── client/       # Public portfolio (Next.js 16.4 App Router, React 19.3, Tailwind CSS v4)
 │   ├── admin/        # Private CMS studio (Next.js 16.4, React 19.3, TanStack Table v9, Tailwind CSS v4)
-│   ├── server/       # Authoritative REST API (NestJS 12.1, Express, Prisma 7.10, Redis, Firebase Admin)
+│   ├── server/       # Authoritative REST API (NestJS 12.1, Express, Prisma 8, Redis, Firebase Admin)
 │   └── e2e/          # Playwright end to end suite with axe checks (WCAG 2.2 AA)
 ├── packages/
 │   ├── prisma/       # PostgreSQL 17 schema (modular schema/*.prisma), migrations, client (@repo/prisma)
@@ -42,7 +42,7 @@ Monorepo for Koushik Puppala's digital presence, comprising a public portfolio w
 - **Build System**: Turborepo 2.x
 - **Frontend Framework**: Next.js 16.4 (App Router), React 19.3
 - **Backend Framework**: NestJS 12.1 (Express platform)
-- **Database & ORM**: PostgreSQL 17, Prisma 7.10 (modular schemas in `packages/prisma/prisma/schema/*.prisma`)
+- **Database & ORM**: PostgreSQL 17, Prisma ORM 8 (modular schemas in `packages/prisma/prisma/schema/*.prisma`)
 - **Cache & Session Store**: Redis (`ioredis`)
 - **Authentication**: Firebase Authentication (client SDK in admin, Firebase Admin SDK in server)
 - **Asset Storage**: AWS S3 (server-generated presigned upload and read URLs via `@aws-sdk/client-s3`)
@@ -90,7 +90,7 @@ The following installed agent skills have been selected based on direct alignmen
 
 ### Database & ORM (`packages/prisma`)
 
-- [prisma](~/.agents/skills/prisma/): Prisma 7 schema modeling, relational querying, and Prisma Client generation.
+- [prisma](~/.agents/skills/prisma/): Prisma schema modeling and relational querying.
 - [prisma-patterns](~/.agents/skills/prisma-patterns/): Query optimization, relation handling, transaction safety, and avoiding serverless connection exhaustion.
 - [postgresql-best-practices](~/.agents/skills/postgresql-best-practices/): PostgreSQL 17 relational database design, indexing strategies, constraints, and data integrity.
 - [database-migrations](~/.agents/skills/database-migrations/): Safe migration workflows, schema evolution, and zero-downtime database updates.
@@ -163,26 +163,15 @@ pnpm --filter server start:debug    # Starts server in debug mode with watch
 ### Database Commands (`packages/prisma` -> `@repo/prisma`)
 
 ```bash
-# Generate Prisma Client
-pnpm --filter @repo/prisma db:generate
+# Emit the Prisma 8 contract after a schema change, then plan the migration it needs
+pnpm --filter @repo/prisma db:contract
+pnpm --filter @repo/prisma db:migrate:plan -- --name <change>
 
-# Run development migrations
-pnpm --filter @repo/prisma db:migrate:dev
-
-# Deploy migrations in production / CI
+# Apply migrations (local, CI and production; an existing database must be signed once with `prisma db sign`)
 pnpm --filter @repo/prisma db:migrate:deploy
-
-# Push schema changes directly without migrations (dev prototyping only)
-pnpm --filter @repo/prisma db:push
 
 # Seed database
 pnpm --filter @repo/prisma db:seed
-
-# Open Prisma Studio GUI
-pnpm --filter @repo/prisma db:studio
-
-# Format Prisma schema files
-pnpm --filter @repo/prisma db:format
 ```
 
 ### Package Type-Checking
@@ -256,7 +245,7 @@ pnpm --filter utils check-types
 - **No config defaults in code**: every setting (URLs, ports, pool sizes, regions, bucket names, Sentry org and project) comes from the environment, with no fallback literal. A missing value fails at startup or build with `Missing environment variable: NAME`: the server through `Configuration.required()`, the Next apps through `requireEnv()` from `utils/requireEnv`. Only opt-in flags (`REDIS_TLS`) and optional integrations (Sentry, revalidation) may be unset. Test fixtures (`apps/server/test/env.ts`, `apps/e2e`) hold their own values for the throwaway test stack.
 - **One `.env.example`**: the root `.env.example` is the single source of truth and documents every variable each app reads, as `# description` then `KEY = "value"`, with no real secrets. There are no per-app examples; the same `.env` is placed in each app that reads one (`apps/server`, `apps/client`, `apps/admin`, `packages/prisma`) locally, and mounted into those paths in the Docker containers. dotenv (Nest, Prisma) and Next.js parse this format; `docker run --env-file` does not (it keeps the spaces and quotes), so the containers mount `.env` instead.
 - **Log redaction**: Winston logging interceptors must NEVER log authorization headers, passwords, bearer tokens, or sensitive payload data.
-- **SQL Injection protection**: all database interactions must use Prisma 7 parameterized queries. Raw unescaped SQL queries are strictly prohibited.
+- **SQL Injection protection**: all database interactions must use Prisma 8 parameterized queries (the two raw statements, in the health and API metric services, take no input). Raw unescaped SQL queries are strictly prohibited.
 - **Safe S3 handling**: files are uploaded and accessed via server-generated presigned S3 URLs with strict expiration TTLs. Validate file MIME types and size limits before upload.
 - **Redis failure resilience**: Redis serves strictly as a performance accelerator and session cache. `CacheService.remember()` must gracefully degrade to direct PostgreSQL queries if Redis is unavailable.
 - **Container security**: production Docker container runs as non-root user `portfolio:koushikpuppala` (UID 1001).
@@ -265,8 +254,8 @@ pnpm --filter utils check-types
 
 - PostgreSQL is the persistent source of truth.
 - Prisma schemas are modularized under `packages/prisma/prisma/schema/*.prisma`. Keep models logically separated by domain.
-- Generate Prisma client (`pnpm --filter @repo/prisma db:generate`) after any schema changes.
-- Migrations: apply development migrations via `pnpm --filter @repo/prisma db:migrate:dev`. NEVER execute `prisma migrate reset` in production or on shared databases.
+- `schema.prisma` and `schema/*.prisma` are the source of the Prisma 8 contract (`src/prisma/contract.json`, committed). After a schema change run `db:contract`, which also rewrites `src/enums.ts`; format that file with Prettier before committing.
+- Migrations: after a schema change run `db:contract`, `db:migrate:plan` and `db:migrate:deploy`. NEVER reset or drop a production or shared database.
 - Atomicity: use Prisma `$transaction` for operations requiring multi-table atomicity.
 - Query optimization: avoid N+1 queries by using Prisma `include` / `select` relations; ensure indexes exist on foreign keys, status fields, and sorted columns.
 
@@ -310,7 +299,7 @@ pnpm --filter utils check-types
 - [apps/client/AGENTS.md](apps/client/AGENTS.md): Public portfolio website instructions and presentation boundaries
 - [apps/admin/AGENTS.md](apps/admin/AGENTS.md): Private CMS and administration application instructions and UI standards
 - [apps/server/AGENTS.md](apps/server/AGENTS.md): Authoritative NestJS backend instructions and API architecture
-- [packages/prisma/AGENTS.md](packages/prisma/AGENTS.md): Prisma 7 and PostgreSQL database integration rules
+- [packages/prisma/AGENTS.md](packages/prisma/AGENTS.md): Prisma 8 and PostgreSQL database integration rules
 - [packages/ui/AGENTS.md](packages/ui/AGENTS.md): Reusable UI components and design system guidelines
 - [packages/types/AGENTS.md](packages/types/AGENTS.md): Shared domain contracts and API types
 - [packages/utils/AGENTS.md](packages/utils/AGENTS.md): Shared utility helper functions

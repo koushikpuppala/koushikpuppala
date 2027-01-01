@@ -28,7 +28,7 @@ The repository uses **pnpm workspaces** and **Turborepo** (`turbo.json`) for pac
 │   ├── admin/           # Private CMS (Next.js 16, React 19, Shared UI, Sentry)
 │   └── server/          # Authoritative API Server (NestJS 12.1, Express, Swagger, AWS S3, Redis)
 ├── packages/
-│   ├── prisma/          # Database Client (Prisma 7 ORM & Modular PostgreSQL Schema)
+│   ├── prisma/          # Database Client (Prisma 8 ORM & Modular PostgreSQL Schema)
 │   ├── ui/              # Component Library (Buttons, Cards, Data Tables, Tailwind Styles)
 │   ├── utils/           # Shared Utilities (classNames, formatDate, requireEnv, useFormReducer)
 │   ├── config/          # Common TSConfig Presets (Next, Nest, Node, React)
@@ -50,7 +50,7 @@ The repository uses **pnpm workspaces** and **Turborepo** (`turbo.json`) for pac
 | **Languages**         | TypeScript 7.0 (6.0 in apps/server)                                                            |
 | **Frontend Stack**    | Next.js 16 (App Router), React 19, Tailwind CSS v4, Motion (`motion`), Headless UI             |
 | **Backend Stack**     | NestJS 12.1, Express, NestJS Swagger / Redoc, Throttler (Rate Limiting), Event Emitter         |
-| **Database & ORM**    | PostgreSQL, Prisma 7 ORM (Multi-file modular schema under `packages/prisma/prisma/schema/`)    |
+| **Database & ORM**    | PostgreSQL, Prisma 8 ORM (Multi-file modular schema under `packages/prisma/prisma/schema/`)    |
 | **Caching & Storage** | Redis (`ioredis`), AWS S3 SDK (Presigned Upload URLs)                                          |
 | **Authentication**    | Firebase Authentication, Firebase Admin SDK                                                    |
 | **Monitoring & Logs** | Sentry (Next.js & NestJS), Winston Logger (Daily Rotate File), Custom Audit Logs & API Metrics |
@@ -89,7 +89,7 @@ The repository uses **pnpm workspaces** and **Turborepo** (`turbo.json`) for pac
 
 ## 5. Database Schema & Data Models (`packages/prisma`)
 
-The database uses Prisma 7 with PostgreSQL. Schemas are modularized inside `packages/prisma/prisma/schema/*.prisma`:
+The database uses Prisma 8 with PostgreSQL. Schemas are modularized inside `packages/prisma/prisma/schema/*.prisma`:
 
 ```text
 packages/prisma/prisma/schema/

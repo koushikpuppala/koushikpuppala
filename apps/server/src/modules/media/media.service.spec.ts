@@ -1,4 +1,4 @@
-import type { DatabaseService } from 'database'
+import type { OrmService } from 'database'
 import type { Configuration } from 'config/configuration'
 import type { StorageService } from 'types/server'
 import type { AuditLogService } from 'modules/audit-log/audit-log.service'
@@ -6,7 +6,7 @@ import { CmsAuditService } from 'modules/audit-log/cms-audit.service'
 
 import { MediaType } from '@repo/prisma'
 import { MediaService } from './media.service'
-import { BadRequestException, ConflictException } from '@nestjs/common'
+import { BadRequestException } from '@nestjs/common'
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 const config = {
@@ -19,24 +19,8 @@ const config = {
 	},
 } as unknown as Configuration
 
-const noUsage = {
-	resume: null,
-	_count: {
-		homes: 0,
-		about: 0,
-		skills: 0,
-		services: 0,
-		education: 0,
-		experiences: 0,
-		projectsHero: 0,
-		projectsThumbnail: 0,
-		projectGalleries: 0,
-	},
-}
-
 describe('MediaService', () => {
 	let s3: { getPresignedUploadUrl: Mock; exists: Mock; stat: Mock; delete: Mock }
-	let prisma: { media: { findFirst: Mock; findUnique: Mock; update: Mock } }
 	let service: MediaService
 
 	beforeEach(() => {
@@ -46,15 +30,8 @@ describe('MediaService', () => {
 			stat: vi.fn(async () => ({ contentType: 'image/png', size: 10 })),
 			delete: vi.fn(async () => undefined),
 		}
-		prisma = {
-			media: {
-				findFirst: vi.fn(async () => ({ id: 'm1', storageKey: 'general/key.png' })),
-				findUnique: vi.fn(async () => noUsage),
-				update: vi.fn(async () => ({})),
-			},
-		}
 		service = new MediaService(
-			prisma as unknown as DatabaseService,
+			{} as OrmService,
 			new CmsAuditService({ create: vi.fn() } as unknown as AuditLogService),
 			s3 as unknown as StorageService,
 			config,
@@ -111,7 +88,7 @@ describe('MediaService', () => {
 
 		it('rejects an upload that never reached storage when verification is on', async () => {
 			const verifying = new MediaService(
-				prisma as unknown as DatabaseService,
+				{} as OrmService,
 				new CmsAuditService({ create: vi.fn() } as unknown as AuditLogService),
 				s3 as unknown as StorageService,
 				{ ...config, aws: { ...config.aws, verifyUploads: true } } as Configuration,
@@ -136,7 +113,7 @@ describe('MediaService', () => {
 			['size', { contentType: 'image/png', size: 9999 }],
 		])('rejects an upload whose stored %s differs from the request', async (_field, stored) => {
 			const verifying = new MediaService(
-				prisma as unknown as DatabaseService,
+				{} as OrmService,
 				new CmsAuditService({ create: vi.fn() } as unknown as AuditLogService),
 				s3 as unknown as StorageService,
 				{ ...config, aws: { ...config.aws, verifyUploads: true } } as Configuration,
@@ -152,23 +129,6 @@ describe('MediaService', () => {
 					type: MediaType.IMAGE,
 				}),
 			).rejects.toThrow(/does not match/)
-		})
-	})
-
-	describe('remove', () => {
-		it('refuses to delete media that live content still uses', async () => {
-			prisma.media.findUnique.mockImplementation(async () => ({
-				...noUsage,
-				_count: { ...noUsage._count, projectsThumbnail: 2 },
-			}))
-
-			await expect(service.remove('m1')).rejects.toThrow(ConflictException)
-			expect(s3.delete).not.toHaveBeenCalled()
-		})
-
-		it('deletes unused media from storage', async () => {
-			await expect(service.remove('m1')).resolves.toEqual({ id: 'm1', deleted: true })
-			expect(s3.delete).toHaveBeenCalledWith('general/key.png')
 		})
 	})
 })

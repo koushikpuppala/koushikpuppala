@@ -11,10 +11,10 @@ describe('media (e2e)', () => {
 	})
 	afterAll(() => t.app.close())
 	beforeEach(async () => {
-		await resetState(t.prisma)
+		await resetState(t.db)
 		t.s3.delete.mockClear()
 		t.s3.getPresignedUploadUrl.mockClear()
-		auth = (await createUser(t.prisma, UserRole.EDITOR)).auth
+		auth = (await createUser(t.db, UserRole.EDITOR)).auth
 	})
 
 	const upload = async (name = 'hero.png', mimeType = 'image/png', size = 2048) => {
@@ -124,6 +124,123 @@ describe('media (e2e)', () => {
 		expect(t.s3.delete).toHaveBeenCalledWith(media.storageKey)
 	})
 
+	it.each([
+		[
+			'homes',
+			(mediaId: string) =>
+				t.db.Home.create({
+					title: 'H',
+					content: 'c',
+					subtitles: [],
+					featuredSkills: [],
+					profileImageId: mediaId,
+				}),
+		],
+		[
+			'about',
+			(mediaId: string) =>
+				t.db.About.create({
+					title: 'A',
+					content: 'c',
+					highlights: [],
+					skills: [],
+					profileImageId: mediaId,
+				}),
+		],
+		['skills', (mediaId: string) => t.db.Skill.create({ name: 'S', category: 'C', mediaId })],
+		[
+			'services',
+			(mediaId: string) =>
+				t.db.Service.create({ title: 'S', description: 'd', features: [], imageId: mediaId }),
+		],
+		[
+			'education',
+			(mediaId: string) =>
+				t.db.Education.create({
+					degree: 'D',
+					university: 'U',
+					fieldOfStudy: 'F',
+					location: 'L',
+					description: [],
+					achievements: [],
+					focusAreas: [],
+					startDate: new Date('2020-01-01'),
+					logoId: mediaId,
+				}),
+		],
+		[
+			'experiences',
+			(mediaId: string) =>
+				t.db.Experience.create({
+					title: 'T',
+					organization: 'O',
+					location: 'L',
+					employmentType: 'FULL_TIME',
+					description: [],
+					achievements: [],
+					technologies: [],
+					startDate: new Date('2024-01-01'),
+					logoId: mediaId,
+				}),
+		],
+		[
+			'projectsHero',
+			(mediaId: string) =>
+				t.db.Project.create({
+					slug: 'hero',
+					title: 'T',
+					subtitle: 'S',
+					category: 'C',
+					descriptions: [],
+					heroImageId: mediaId,
+				}),
+		],
+		['resume', (mediaId: string) => t.db.Resume.create({ mediaId, competencies: [] })],
+	])('refuses to delete media a live %s record uses', async (relation, use) => {
+		const media = await upload()
+		const record = await use(media.id)
+
+		const blocked = await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(409)
+		expect(blocked.body.message).toContain(relation)
+
+		// A soft deleted user of the file no longer holds it.
+		const softDelete: Record<string, (id: string) => Promise<unknown>> = {
+			homes: async id => t.db.Home.where({ id }).updateFirst({ deletedAt: new Date() }),
+			about: async id => t.db.About.where({ id }).updateFirst({ deletedAt: new Date() }),
+			skills: async id => t.db.Skill.where({ id }).updateFirst({ deletedAt: new Date() }),
+			services: async id => t.db.Service.where({ id }).updateFirst({ deletedAt: new Date() }),
+			education: async id => t.db.Education.where({ id }).updateFirst({ deletedAt: new Date() }),
+			experiences: async id => t.db.Experience.where({ id }).updateFirst({ deletedAt: new Date() }),
+			projectsHero: async id => t.db.Project.where({ id }).updateFirst({ deletedAt: new Date() }),
+			resume: async id => t.db.Resume.where({ id }).updateFirst({ deletedAt: new Date() }),
+		}
+		const remove = softDelete[relation]
+
+		if (!remove) throw new Error(`No soft delete for ${relation}`)
+
+		await remove(record.id)
+
+		await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(200)
+	})
+
+	it('counts a gallery use only while its project is live', async () => {
+		const media = await upload()
+		const project = await t.db.Project.create({
+			slug: 'g',
+			title: 'T',
+			subtitle: 'S',
+			category: 'C',
+			descriptions: [],
+		})
+		await t.db.ProjectGallery.create({ projectId: project.id, mediaId: media.id })
+
+		const blocked = await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(409)
+		expect(blocked.body.message).toContain('projectGalleries (1)')
+
+		await t.db.Project.where({ id: project.id }).updateFirst({ deletedAt: new Date() })
+		await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(200)
+	})
+
 	it('hides soft deleted media from public project galleries', async () => {
 		const media = await upload()
 		const created = await t
@@ -150,7 +267,7 @@ describe('media (e2e)', () => {
 			(await t.http().get('/api/v1/projects/published/gallery')).body.result.gallery,
 		).toHaveLength(1)
 
-		await t.prisma.media.update({ where: { id: media.id }, data: { deletedAt: new Date() } })
+		await t.db.Media.where({ id: media.id }).updateFirst({ deletedAt: new Date() })
 
 		expect(
 			(await t.http().get('/api/v1/projects/published/gallery')).body.result.gallery,

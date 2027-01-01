@@ -1,8 +1,6 @@
 import { config } from 'dotenv'
 import { resolve } from 'node:path'
-import { Pool } from 'pg'
-import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from './generated/client'
+import { openDatabase } from './orm'
 import { createSeed } from './seed/steps'
 
 config({ path: resolve(process.cwd(), '../../.env'), quiet: true })
@@ -27,13 +25,14 @@ if (isLoopback(new URL(clientUrl).hostname) && !isLoopback(new URL(connectionStr
 		'Refusing to seed a remote database with a localhost NEXT_PUBLIC_DEPLOY_URL: set it to the site URL.',
 	)
 
-const pool = new Pool({ connectionString })
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) })
+const { client, close } = openDatabase(connectionString)
 
 const main = async () => {
 	console.log('🌱 Seeding portfolio content...')
 
-	await prisma.$transaction(createSeed(bucket, clientUrl), { timeout: 120_000, maxWait: 30_000 })
+	const seed = createSeed(bucket, clientUrl)
+
+	await client.transaction(tx => seed(tx.orm.public), { timeout: 120_000 })
 
 	console.log('✅ Seed completed successfully!')
 }
@@ -44,6 +43,5 @@ main()
 		process.exit(1)
 	})
 	.finally(async () => {
-		await prisma.$disconnect()
-		await pool.end()
+		await close()
 	})

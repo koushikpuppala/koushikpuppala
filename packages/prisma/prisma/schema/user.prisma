@@ -34,19 +34,19 @@ model User {
 }
 
 enum UserRole {
-  ADMIN  @map("admin")
-  EDITOR @map("editor")
-  USER   @map("user")
+  ADMIN
+  EDITOR
+  USER
 }
 
 enum UserStatus {
-  ACTIVE    @map("active")
-  INACTIVE  @map("inactive")
-  SUSPENDED @map("suspended")
+  ACTIVE
+  INACTIVE
+  SUSPENDED
 }
 
 enum AuthProvider {
-  GOOGLE   @map("google")
-  GITHUB   @map("github")
-  PASSWORD @map("password")
+  GOOGLE
+  GITHUB
+  PASSWORD
 }
