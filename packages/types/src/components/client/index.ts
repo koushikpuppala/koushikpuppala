@@ -269,6 +269,7 @@ export type ProjectVisualProps = {
 	className?: string
 	eager?: boolean
 	frame?: 'cover' | 'wide'
+	alt?: string
 }
 
 export type FilterChipProps = {
@@ -448,3 +449,9 @@ export type PageGraphInput = {
 	crumbs?: BreadcrumbCrumb[]
 	dateModified?: Date | string | null
 }
+
+export type ProjectLiveLinkProps = { url: string; title: string }
+
+export type ProjectGalleryProps = { project: PublishedProject }
+
+export type ProjectGalleryItem = { id: string; url: string; alt: string; caption?: string | null }

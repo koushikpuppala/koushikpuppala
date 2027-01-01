@@ -194,6 +194,7 @@ export const ProjectVisual = ({
 	className,
 	eager = false,
 	frame = 'cover',
+	alt,
 }: ProjectVisualProps) => {
 	const { variant, rand } = useMemo(() => {
 		const seed = hash(slug)
@@ -210,13 +211,13 @@ export const ProjectVisual = ({
 		return (
 			<div className={classNames('bg-surface-strong relative overflow-hidden', className)}>
 				<Image
-					alt={title}
+					alt={alt ?? title}
 					fill
-					sizes='(min-width: 1024px) 60vw, 100vw'
+					sizes='(min-width: 1024px) 66vw, 100vw'
 					decoding='async'
 					src={coverImageUrl}
 					loading={eager ? 'eager' : 'lazy'}
-					className='object-cover transition-transform duration-[1.2s] ease-(--ease-out-expo) group-hover:scale-[1.04]'
+					className='object-contain transition-transform duration-[1.2s] ease-(--ease-out-expo) group-hover:scale-[1.04]'
 				/>
 			</div>
 		)

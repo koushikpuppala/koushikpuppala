@@ -8,7 +8,7 @@ import { getSocialsData } from 'lib/social-data'
 import { resolveMetadataByPath } from 'lib/metadata-data'
 import { Section } from 'components/primitives/layout'
 import { Reveal } from 'components/primitives/motion'
-import { ProjectVisual } from 'components/projects/project-visual'
+import { ProjectGallery } from 'components/projects/detail/project-gallery'
 import { getProjectBySlug, getProjectsData } from 'lib/projects-data'
 import { NextProject } from 'components/projects/detail/next-project'
 import { ProjectHero } from 'components/projects/detail/project-hero'
@@ -79,17 +79,7 @@ const ProjectDetailPage = async ({ params }: SlugPageProps) => {
 
 			<div className='container-page -mt-px'>
 				<Reveal from='scale' className='relative'>
-					<div className='group border-border relative overflow-hidden rounded-b-2xl border-x border-b'>
-						<ProjectVisual
-							slug={project.slug}
-							title={project.title}
-							coverImageUrl={project.heroImageUrl || project.imageUrl}
-							eager
-							frame='wide'
-							className='aspect-4/3 w-full sm:aspect-video lg:aspect-21/9'
-						/>
-						<div className='ring-foreground/5 pointer-events-none absolute inset-0 ring-1 ring-inset' />
-					</div>
+					<ProjectGallery project={project} />
 				</Reveal>
 			</div>
 
