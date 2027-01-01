@@ -268,6 +268,13 @@ describe('admin list filters (e2e)', () => {
 				}),
 		],
 		[
+			'metadata',
+			(index: number, isPublished: boolean) =>
+				t.prisma.metadata.create({
+					data: { type: 'PAGE', key: `/page-${index}`, value: {}, isPublished },
+				}),
+		],
+		[
 			'skills',
 			(index: number, isPublished: boolean) =>
 				t.prisma.skill.create({
