@@ -78,4 +78,71 @@ describe('Audit logs (e2e)', () => {
 		// The helper's own sign in is also an entry of this actor, so the two saved ones are among them.
 		expect(entries.map(entry => entry.entity)).toEqual(expect.arrayContaining(['Contact', 'User']))
 	})
+
+	it('filters by action, entity text and date range, orders by time and pages with a total', async () => {
+		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		await t.prisma.auditLog.deleteMany()
+
+		const base = { actor: 'System' }
+		await t.prisma.auditLog.createMany({
+			data: [
+				{
+					...base,
+					action: AuditAction.CREATE,
+					entity: 'Contact',
+					entityId: '1',
+					createdAt: new Date('2026-01-01T10:00:00Z'),
+				},
+				{
+					...base,
+					action: AuditAction.UPDATE,
+					entity: 'Contact',
+					entityId: '2',
+					createdAt: new Date('2026-01-02T10:00:00Z'),
+				},
+				{
+					...base,
+					action: AuditAction.UPDATE,
+					entity: 'Project',
+					entityId: '3',
+					createdAt: new Date('2026-01-03T10:00:00Z'),
+				},
+				{
+					...base,
+					action: AuditAction.DELETE,
+					entity: 'Project',
+					entityId: '4',
+					createdAt: new Date('2026-01-04T10:00:00Z'),
+				},
+			],
+		})
+
+		const fetch = async (query: Record<string, string>) => {
+			const res = await t.http().get('/api/v1/audit-logs').query(query).set(auth).expect(200)
+
+			return {
+				ids: res.body.result.map((entry: { entityId: string }) => entry.entityId),
+				count: res.body.count,
+			}
+		}
+
+		expect(await fetch({ action: 'UPDATE', sortOrder: 'asc' })).toEqual({
+			ids: ['2', '3'],
+			count: 2,
+		})
+		expect(await fetch({ entity: 'PROJ', sortOrder: 'asc' })).toEqual({ ids: ['3', '4'], count: 2 })
+		expect(await fetch({ from: '2026-01-02', to: '2026-01-03', sortOrder: 'asc' })).toEqual({
+			ids: ['2', '3'],
+			count: 2,
+		})
+		expect(await fetch({ sortOrder: 'desc', limit: '2', page: '1' })).toMatchObject({
+			ids: ['4', '3'],
+			count: 4,
+		})
+		expect(await fetch({ sortOrder: 'desc', limit: '2', page: '2' })).toMatchObject({
+			ids: ['2', '1'],
+			count: 4,
+		})
+		expect(await fetch({ search: '100%' })).toMatchObject({ ids: [], count: 0 })
+	})
 })

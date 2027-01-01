@@ -5,7 +5,6 @@ import type {
 	AclRuleAction,
 	AclRuleType,
 	AuditAction,
-	AuditLog,
 	MediaType,
 	Prisma,
 } from '@repo/prisma'
@@ -34,7 +33,7 @@ export type SqlError = {
 
 // The shape the Prisma 8 client accepts for a Json column.
 export type JsonValue =
-	string | number | boolean | null | JsonValue[] | { readonly [key: string]: JsonValue }
+	string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue }
 
 export type BooleanPageOptions<Row> = {
 	descending: boolean
@@ -151,7 +150,21 @@ export type StorageService = {
 
 export type AllowedUpload = { extensions: string[]; type: MediaType }
 
-export type AuditLogEntry = AuditLog & { actorEmail: string | null }
+export type AuditLogEntry = {
+	id: string
+	action: AuditAction
+	entity: string
+	entityId: string
+	oldData: JsonValue | null
+	newData: JsonValue | null
+	actor: string
+	actorId: string | null
+	ipAddress: string | null
+	userAgent: string | null
+	requestId: string | null
+	createdAt: Date
+	actorEmail: string | null
+}
 
 export type AuditLogParams = {
 	action: AuditAction
