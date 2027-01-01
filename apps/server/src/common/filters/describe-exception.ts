@@ -1,6 +1,7 @@
-import type { DescribedError } from 'types/server'
+import type { DescribedError, SqlError } from 'types/server'
 
 import { Prisma } from '@repo/prisma'
+import { asSqlError } from 'database/sql-error'
 import { isDatabaseUnavailableError } from 'database/database-errors'
 import { HttpException, HttpStatus } from '@nestjs/common'
 
@@ -38,6 +39,49 @@ const describeHttp = (exception: HttpException): DescribedError => {
 	return { status: exception.getStatus(), rawMessage, clientMessage: toMessage(rawMessage) }
 }
 
+// PostgreSQL leaves the column empty for a unique violation, but names the constraint
+// `<table>_<columns>_key`, so the field is what remains after the table and the suffix.
+const violatedField = ({ constraint, table }: SqlError): string => {
+	if (!constraint) return 'field'
+
+	const columns = constraint.replace(/_key$/, '')
+
+	return table && columns.startsWith(`${table}_`) ? columns.slice(table.length + 1) : columns
+}
+
+const describeSql = (error: SqlError): DescribedError => {
+	if (error.sqlState === '23505') {
+		const field = violatedField(error)
+
+		return {
+			status: HttpStatus.CONFLICT,
+			rawMessage: `Unique constraint violation on ${field}`,
+			clientMessage: `A conflict occurred: record with this ${field} already exists.`,
+		}
+	}
+
+	if (error.sqlState === '23503')
+		return {
+			status: HttpStatus.BAD_REQUEST,
+			rawMessage: 'Foreign key constraint violated',
+			clientMessage: 'Referenced entity does not exist.',
+		}
+
+	// A malformed uuid or an unknown enum value, which Prisma 7 refused before the query ran.
+	if (error.sqlState === '22P02')
+		return {
+			status: HttpStatus.BAD_REQUEST,
+			rawMessage: `Invalid input (${error.sqlState})`,
+			clientMessage: 'Invalid database query parameters.',
+		}
+
+	return {
+		status: HttpStatus.BAD_REQUEST,
+		rawMessage: `Database error ${error.sqlState ?? 'unknown'}`,
+		clientMessage: 'Database request could not be completed.',
+	}
+}
+
 const describePrisma = (exception: Prisma.PrismaClientKnownRequestError): DescribedError => {
 	if (exception.code === 'P2002') {
 		const target = exception.meta?.target
@@ -68,6 +112,10 @@ export const describeException = (exception: unknown, production: boolean): Desc
 			rawMessage: (exception as Error).message,
 			clientMessage: 'Service temporarily unavailable. Please try again shortly.',
 		}
+
+	const sql = asSqlError(exception)
+
+	if (sql?.kind === 'sql_query') return describeSql(sql)
 
 	if (exception instanceof Prisma.PrismaClientKnownRequestError) return describePrisma(exception)
 

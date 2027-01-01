@@ -22,6 +22,16 @@ export type RequestMeta = {
 	endpoint: string
 }
 
+// The two failures the Prisma 8 client raises for the database: a rejected query (with the
+// PostgreSQL state code) and a connection that could not be made.
+export type SqlError = {
+	kind: 'sql_query' | 'sql_connection'
+	sqlState?: string
+	constraint?: string
+	table?: string
+	column?: string
+}
+
 export type CodedError = {
 	code?: string
 	message?: string

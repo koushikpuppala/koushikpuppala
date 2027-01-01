@@ -3,13 +3,15 @@ import type { AuthenticatedUser } from 'types/auth'
 import type { CodedError, RequestMeta } from 'types/server'
 
 import { DatabaseService } from 'database'
+import { sqlStateOf } from 'database/sql-error'
 import { Injectable, UnauthorizedException } from '@nestjs/common'
 import { AuditAction, UserRole, UserStatus } from '@repo/prisma'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { LoggerService, requestFields } from 'common/logger/logger.service'
 import { splitName, toAuthenticatedUser } from './user.mapper'
 
-const isUniqueViolation = (error: unknown): boolean => (error as CodedError)?.code === 'P2002'
+const isUniqueViolation = (error: unknown): boolean =>
+	(error as CodedError)?.code === 'P2002' || sqlStateOf(error) === '23505'
 
 @Injectable()
 export class UserAccountService {

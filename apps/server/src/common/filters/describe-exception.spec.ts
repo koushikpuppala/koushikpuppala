@@ -25,6 +25,41 @@ describe('describeException', () => {
 		},
 	)
 
+	it('describes a PostgreSQL unique violation from the Prisma 8 client as a conflict', () => {
+		expect(
+			describeException(
+				{
+					kind: 'sql_query',
+					sqlState: '23505',
+					constraint: 'socials_platform_key',
+					table: 'socials',
+				},
+				true,
+			),
+		).toEqual({
+			status: HttpStatus.CONFLICT,
+			rawMessage: 'Unique constraint violation on platform',
+			clientMessage: 'A conflict occurred: record with this platform already exists.',
+		})
+	})
+
+	it.each([
+		['23503', 'Referenced entity does not exist.'],
+		['22P02', 'Invalid database query parameters.'],
+		['42703', 'Database request could not be completed.'],
+	])('answers 400 for PostgreSQL state %s', (sqlState, clientMessage) => {
+		expect(describeException({ kind: 'sql_query', sqlState }, true)).toMatchObject({
+			status: HttpStatus.BAD_REQUEST,
+			clientMessage,
+		})
+	})
+
+	it('answers 503 for a connection failure from the Prisma 8 client', () => {
+		expect(describeException({ kind: 'sql_connection', message: 'refused' }, true).status).toBe(
+			HttpStatus.SERVICE_UNAVAILABLE,
+		)
+	})
+
 	it('uses the status and message of an HTTP exception', () => {
 		expect(describeException(new NotFoundException('Missing'), true)).toEqual({
 			status: 404,
