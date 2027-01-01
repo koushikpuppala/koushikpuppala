@@ -2,9 +2,9 @@ import type { User } from '@repo/prisma'
 import type { AuthenticatedUser } from 'types/auth'
 import type { CodedError, RequestMeta } from 'types/server'
 
-import { DatabaseService } from 'database'
+import { OrmService } from 'database'
 import { sqlStateOf } from 'database/sql-error'
-import { Injectable, UnauthorizedException } from '@nestjs/common'
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { AuditAction, UserRole, UserStatus } from '@repo/prisma'
 import { AuditLogService } from 'modules/audit-log/audit-log.service'
 import { LoggerService, requestFields } from 'common/logger/logger.service'
@@ -16,17 +16,21 @@ const isUniqueViolation = (error: unknown): boolean =>
 @Injectable()
 export class UserAccountService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly logger: LoggerService,
 		private readonly auditLog: AuditLogService,
 	) {}
+
+	private get users() {
+		return this.orm.db.orm.public.User
+	}
 
 	findByFirebaseUid(firebaseUid: string, meta?: RequestMeta): Promise<User | null> {
 		return this.logger.timed(
 			'User lookup',
 			UserAccountService.name,
 			{ ...requestFields(meta), firebaseUid },
-			() => this.prisma.user.findUnique({ where: { firebaseUid } }),
+			() => this.users.where({ firebaseUid }).first(),
 			{ result: user => ({ userId: user?.id }) },
 		)
 	}
@@ -53,6 +57,14 @@ export class UserAccountService {
 		return toAuthenticatedUser(dbUser)
 	}
 
+	// The row was read a moment ago, so a missing one means it was deleted in between. Prisma 7 raised
+	// its not found error here, which the API answered with 404.
+	private ensureFound(user: User | null): User {
+		if (!user) throw new NotFoundException('Requested record was not found.')
+
+		return user
+	}
+
 	// Same status and sentence as FirebaseAuthGuard, so the admin shows one message for both.
 	private assertActive(user: User): void {
 		if (user.status !== UserStatus.ACTIVE)
@@ -69,20 +81,18 @@ export class UserAccountService {
 				UserAccountService.name,
 				fields,
 				() =>
-					this.prisma.user.create({
-						data: {
-							lastName,
-							firstName,
-							email: user.email,
-							provider: user.provider,
-							lastLoginAt: new Date(),
-							photoUrl: user.photoUrl ?? '',
-							firebaseUid: user.firebaseUid,
-							role: user.role ?? UserRole.USER,
-							emailVerified: user.emailVerified,
-							displayName: user.displayName ?? '',
-							status: user.status ?? UserStatus.ACTIVE,
-						},
+					this.users.create({
+						lastName,
+						firstName,
+						email: user.email,
+						provider: user.provider,
+						lastLoginAt: new Date(),
+						photoUrl: user.photoUrl ?? '',
+						firebaseUid: user.firebaseUid,
+						role: user.role ?? UserRole.USER,
+						emailVerified: user.emailVerified,
+						displayName: user.displayName ?? '',
+						status: user.status ?? UserStatus.ACTIVE,
 					}),
 				{ result: created => ({ userId: created.id }), expected: isUniqueViolation },
 			)
@@ -117,17 +127,16 @@ export class UserAccountService {
 			'User update',
 			UserAccountService.name,
 			{ ...requestFields(meta), firebaseUid: user.firebaseUid, userId: existing.id },
-			() =>
-				this.prisma.user.update({
-					where: { id: existing.id },
-					data: {
+			async () =>
+				this.ensureFound(
+					await this.users.where({ id: existing.id }).updateFirst({
 						...(displayName && { displayName, ...name }),
 						...(user.photoUrl && { photoUrl: user.photoUrl }),
 						provider: user.provider,
 						lastLoginAt: new Date(),
 						emailVerified: user.emailVerified,
-					},
-				}),
+					}),
+				),
 		)
 	}
 }
