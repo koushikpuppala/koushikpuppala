@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { chooseRowAction } from '../../test/row-menu'
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,11 +112,12 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		expect(screen.getByRole('button', { name: /^Delete admin@example.test\./ })).toBeDisabled()
-		expect(
-			screen.getByRole('button', { name: /^Delete admin@example.test\./ }),
-		).toHaveAccessibleName(/cannot change the role or state of your own account/)
-		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		await userEvent.click(screen.getByRole('button', { name: 'Actions for admin@example.test' }))
+		const own = await screen.findByRole('menuitem', { name: /^Delete\./ })
+		expect(own).toBeDisabled()
+		expect(own).toHaveAccessibleName(/cannot change the role or state of your own account/)
+		await userEvent.keyboard('{Escape}')
+		await chooseRowAction(null, 'grace@example.test', 'Delete')
 		const confirm = await screen.findByRole('alertdialog', { name: 'Delete "Grace"?' })
 		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
@@ -130,7 +132,7 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Edit grace@example.test' }))
+		await chooseRowAction(null, 'grace@example.test', 'Edit')
 		const dialog = await screen.findByRole('dialog')
 		await userEvent.click(within(dialog).getByRole('button', { name: 'Edit user role' }))
 		await userEvent.click(await screen.findByRole('option', { name: /^ADMIN/ }))
@@ -155,7 +157,7 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Edit admin@example.test' }))
+		await chooseRowAction(null, 'admin@example.test', 'Edit')
 		const dialog = await screen.findByRole('dialog')
 
 		expect(
@@ -178,7 +180,7 @@ describe('UsersView', () => {
 		)
 		await screen.findByText('grace@example.test')
 
-		await userEvent.click(screen.getByRole('button', { name: 'Delete grace@example.test' }))
+		await chooseRowAction(null, 'grace@example.test', 'Delete')
 		const confirm = await screen.findByRole('alertdialog')
 		await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
 
@@ -211,8 +213,15 @@ describe('UsersView', () => {
 		render(<UsersView />)
 		await screen.findByText('inactive-one@example.test')
 
-		expect(screen.getByRole('button', { name: /^Delete active-one@example.test\./ })).toBeDisabled()
-		expect(screen.getByRole('button', { name: 'Delete inactive-one@example.test' })).toBeEnabled()
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Actions for active-one@example.test' }),
+		)
+		expect(await screen.findByRole('menuitem', { name: /^Delete\./ })).toBeDisabled()
+		await userEvent.keyboard('{Escape}')
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Actions for inactive-one@example.test' }),
+		)
+		expect(await screen.findByRole('menuitem', { name: /^Delete/ })).toBeEnabled()
 	})
 
 	it('reloads the list on refresh', async () => {
@@ -743,7 +752,7 @@ describe('DashboardView', () => {
 				const filter = new URL(request.url).searchParams.get('isPublished')
 
 				return ok({
-					items: [],
+					items: filter === 'false' && drafts > 0 ? [{ id: 'p9', title: 'Draft Project' }] : [],
 					pagination: { total: filter === 'false' ? drafts : filter ? published : 5 },
 				})
 			}),
@@ -754,10 +763,15 @@ describe('DashboardView', () => {
 					const other = name === 'socials' ? 'isPublished' : 'isVisible'
 					const params = new URL(request.url).searchParams
 
-					if (params.has(other) || params.get(field) !== 'false')
+					if (params.has(other) || !['true', 'false'].includes(params.get(field) ?? ''))
 						return HttpResponse.json({ message: 'Bad Request' }, { status: 400 })
 
-					return ok({ items: [], pagination: { total: name === 'socials' && drafts > 0 ? 1 : 0 } })
+					const unpublished = params.get(field) === 'false'
+
+					return ok({
+						items: [],
+						pagination: { total: unpublished ? (name === 'socials' && drafts > 0 ? 1 : 0) : 2 },
+					})
 				}),
 			),
 			http.get(`${API}/api/v1/contacts`, () =>
@@ -795,6 +809,33 @@ describe('DashboardView', () => {
 				),
 			),
 			http.get(`${API}/api/health`, () => ok(health)),
+			http.get(`${API}/api/v1/api-metrics/stats`, () =>
+				ok({
+					totalRequests: 200,
+					avgDurationMs: 12,
+					minDurationMs: 1,
+					maxDurationMs: 90,
+					statusBreakdown: { '2xx': 190, '3xx': 0, '4xx': 8, '5xx': 2 },
+					topEndpoints: [],
+				}),
+			),
+			http.get(`${API}/api/v1/api-metrics`, () => ok({ items: [], pagination: { total: 37 } })),
+			...['home', 'about', 'resume'].map(name =>
+				http.get(`${API}/api/v1/${name}`, () =>
+					ok({
+						items: [
+							{
+								id: name,
+								title: 'Ada Lovelace',
+								subtitles: ['Engineer'],
+								isPublished: true,
+								updatedAt: '2026-10-01T00:00:00.000Z',
+							},
+						],
+						pagination: { total: 1 },
+					}),
+				),
+			),
 		)
 
 	it('shows real totals, recent messages, recent changes and service health', async () => {
@@ -802,39 +843,54 @@ describe('DashboardView', () => {
 		render(<DashboardView />)
 
 		expect(await screen.findByText('3 published')).toBeInTheDocument()
-		expect(screen.getByText('41')).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: /^Changes/ })).toHaveTextContent('41')
 		expect(screen.getByRole('link', { name: /Grace/ })).toHaveAttribute('href', '/messages?id=c1')
 		expect(screen.getByText('PostgreSQL')).toBeInTheDocument()
-		expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+		expect(
+			screen.getByRole('heading', {
+				level: 1,
+				name: /^Good (morning|afternoon|evening|night), Ada$/,
+			}),
+		).toBeInTheDocument()
 	})
 
-	it('lists what needs attention and links each item to where it is fixed', async () => {
+	it('shows outages, the waiting inbox and the drafts to finish, each linked to where it is fixed', async () => {
 		serve({ health: unhealthy })
 		render(<DashboardView />)
 
 		const strip = await screen.findByRole('region', { name: 'Needs your attention' })
 
-		expect(await within(strip).findByRole('link', { name: '2 unread messages' })).toHaveAttribute(
-			'href',
-			'/messages',
-		)
-		expect(within(strip).getByRole('link', { name: '3 unpublished drafts' })).toHaveAttribute(
-			'href',
-			'/content/projects',
-		)
-		expect(within(strip).getByRole('link', { name: 'Redis is down' })).toHaveAttribute(
+		expect(await within(strip).findByRole('link', { name: 'Redis is down' })).toHaveAttribute(
 			'href',
 			'/api-metrics',
 		)
+		expect(await screen.findByRole('link', { name: 'Open inbox (2 unread)' })).toHaveAttribute(
+			'href',
+			'/messages',
+		)
+		expect(await screen.findByRole('link', { name: /Draft Project/ })).toHaveAttribute(
+			'href',
+			'/content/projects?edit=p9',
+		)
 	})
 
-	it('shows the quiet line only when everything loaded and nothing needs attention', async () => {
+	it('shows the all clear line only when everything loaded and nothing needs attention', async () => {
 		serve({ unread: 0, drafts: 0 })
 		render(<DashboardView />)
 
 		expect(
-			await screen.findByText('Nothing needs your attention', {}, { timeout: 3000 }),
+			await screen.findByText(/Everything is up to date\./, {}, { timeout: 3000 }),
 		).toBeInTheDocument()
+		expect(screen.queryByRole('region', { name: 'Needs your attention' })).not.toBeInTheDocument()
+	})
+
+	it('shows traffic from the metrics endpoints', async () => {
+		serve()
+		render(<DashboardView />)
+
+		expect(await screen.findByText('37')).toBeInTheDocument()
+		expect(screen.getByText('5%')).toBeInTheDocument()
+		expect(screen.getByText('12ms')).toBeInTheDocument()
 	})
 
 	it('fails one block without touching the others, and retries only that block', async () => {
@@ -843,15 +899,15 @@ describe('DashboardView', () => {
 
 		expect(await screen.findByText("Couldn't load messages")).toBeInTheDocument()
 		expect(await screen.findByText('3 published')).toBeInTheDocument()
-		expect(screen.getByText('Messages unavailable')).toBeInTheDocument()
-		expect(screen.queryByText('Nothing needs your attention')).not.toBeInTheDocument()
 
 		const paths: string[] = []
 		server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname))
 		serve()
-		await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+		await userEvent.click(
+			within(screen.getByRole('region', { name: 'Inbox' })).getByRole('button', { name: 'Retry' }),
+		)
 
-		expect(await screen.findByText('2 unread')).toBeInTheDocument()
+		expect(await screen.findByText('Grace')).toBeInTheDocument()
 		expect(paths).toEqual(['/api/v1/contacts'])
 		server.events.removeAllListeners()
 	})
@@ -860,7 +916,7 @@ describe('DashboardView', () => {
 		serve({ health: unhealthy })
 		render(<DashboardView />)
 
-		const rows = await screen.findAllByText(/^(Up|Down)/)
+		const rows = await screen.findAllByText(/^(Up( · .*)?|Down)$/)
 
 		expect(rows.map(row => row.textContent)).toEqual(['Up · 2ms', 'Up', 'Down'])
 	})

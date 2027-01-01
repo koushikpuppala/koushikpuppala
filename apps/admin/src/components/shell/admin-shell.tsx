@@ -29,7 +29,7 @@ export const AdminShell = ({ children }: ChildrenProps) => {
 
 	return (
 		<div className='text-foreground flex h-screen w-screen overflow-hidden'>
-			<Sidebar pathname={pathname} />
+			<Sidebar pathname={pathname} onSignOut={logout} />
 
 			{mobileOpen && (
 				<MobileNav pathname={pathname} onClose={() => setMobileOpen(false)} onSignOut={logout} />

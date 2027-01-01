@@ -107,8 +107,7 @@ test.describe('studio sign in', () => {
 
 	test('an explicit sign out shows no notice', async ({ page }) => {
 		await signIn(page, USERS.editor)
-		await page.getByRole('button', { name: /E2E editor/ }).click()
-		await page.getByRole('button', { name: 'Sign Out' }).click()
+		await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 
 		await expect(page).toHaveURL(/\/login/)
 		await expect(
@@ -124,8 +123,7 @@ test.describe('studio sign in', () => {
 		await signIn(page, USERS.editor)
 
 		for (let round = 0; round < 3; round++) {
-			await page.getByRole('button', { name: /E2E editor/ }).click()
-			await page.getByRole('button', { name: 'Sign Out' }).click()
+			await page.getByRole('complementary').getByRole('button', { name: 'Sign out' }).click()
 			await expect(page).toHaveURL(/\/login/)
 
 			await fillCredentials(page, USERS.editor.email, USERS.editor.password)

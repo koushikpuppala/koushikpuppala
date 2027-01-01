@@ -260,7 +260,9 @@ export type DataTableHeadCellProps = {
 
 export type DataTableBodyCell = { id: string; sticky: boolean; content: ReactNode }
 
-export type DataTableBodyRow = { id: string; cells: DataTableBodyCell[] }
+export type RowEventLike = { target: EventTarget; currentTarget: Element }
+
+export type DataTableBodyRow = { id: string; cells: DataTableBodyCell[]; onOpen?: () => void }
 
 export type DataTableBodyProps = {
 	loading: boolean

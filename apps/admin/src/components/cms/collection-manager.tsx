@@ -9,9 +9,11 @@ import type {
 import { useState, useMemo, useRef } from 'react'
 import type { DataTableColumnDef, DataTableFilters } from 'types/components'
 import { DataTable } from 'ui/designs/data-table'
-import { Pencil, Plus, Trash2 } from 'components/icons'
+import { useRouter } from 'next/navigation'
+import { Plus } from 'components/icons'
 import { Button } from 'ui/button'
-import { IconButton } from 'ui/icon-button'
+import { RowMenu } from 'components/cms/row-menu'
+import { guardedNavigate } from 'lib/use-leave-guard'
 import { ConfirmDialog } from 'components/cms/confirm-dialog'
 import { Switch } from 'components/ui/switch'
 import { useToast } from 'lib/toast'
@@ -38,6 +40,7 @@ export const CollectionManager = <T extends CollectionItem>({
 	onEdit,
 	onDelete,
 	onTogglePublish,
+	viewHref,
 	createLabel = 'Create New',
 	actionsExtra,
 	statusLabels = PUBLISH_LABELS,
@@ -49,6 +52,7 @@ export const CollectionManager = <T extends CollectionItem>({
 	// State lags a render behind a fast second click, so the guard reads a ref.
 	const pendingIds = useRef(new Set<string>())
 	const { notify } = useToast()
+	const router = useRouter()
 
 	const statusFilterOptions: DataTableFilters[] = [
 		{
@@ -94,22 +98,12 @@ export const CollectionManager = <T extends CollectionItem>({
 					onChange={next => toggle(item, next)}
 				/>
 			)}
-			{onEdit && (
-				<IconButton
-					title='Edit'
-					aria-label={`Edit ${itemLabel(item)}`}
-					onClick={() => onEdit(item)}>
-					<Pencil />
-				</IconButton>
-			)}
-			{onDelete && (
-				<IconButton
-					variant='danger'
-					title='Delete'
-					aria-label={`Delete ${itemLabel(item)}`}
-					onClick={() => setDeleteItem(item)}>
-					<Trash2 />
-				</IconButton>
+			{(onEdit || onDelete) && (
+				<RowMenu
+					label={itemLabel(item)}
+					onEdit={onEdit && (() => onEdit(item))}
+					onDelete={onDelete && (() => setDeleteItem(item))}
+				/>
 			)}
 		</>
 	)
@@ -238,6 +232,9 @@ export const CollectionManager = <T extends CollectionItem>({
 				loading={loading}
 				totalCount={totalCount}
 				renderCard={renderCard}
+				onRowClick={
+					viewHref ? item => guardedNavigate(() => router.push(viewHref(item))) : undefined
+				}
 				defaultSort={defaultSort}
 				pageSize={10}
 				filters={statusFilterOptions}

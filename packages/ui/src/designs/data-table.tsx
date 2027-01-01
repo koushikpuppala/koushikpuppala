@@ -36,6 +36,8 @@ import {
 import { DataTableBody } from './data-table-body'
 import { useTableUrlSync } from './use-table-url-sync'
 import { usePhone } from './use-phone'
+import { rowOpenProps } from './row-open'
+import { classNames } from 'utils/classNames'
 import { DataTableToolbar } from './data-table-toolbar'
 import { DataTableHeadCell } from './data-table-head-cell'
 import { DataTablePagination } from './data-table-pagination'
@@ -217,6 +219,7 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 		? []
 		: table.getRowModel().rows.map(row => ({
 				id: row.id,
+				onOpen: props.onRowClick ? () => props.onRowClick?.(row.original) : undefined,
 				cells: row.getVisibleCells().map(cell => ({
 					id: cell.id,
 					sticky: cell.column.id === 'actions',
@@ -249,13 +252,23 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			{phone && props.renderCard && !loading && table.getRowModel().rows.length > 0 ? (
 				<ul className='flex flex-col gap-3'>
 					{table.getRowModel().rows.map(row => (
-						<li key={row.id} className='border-border bg-surface rounded-lg border p-4'>
+						<li
+							key={row.id}
+							data-slot='table-frame'
+							className={classNames(
+								'border-border bg-surface rounded-lg border p-4',
+								props.onRowClick &&
+									'focus-ring:ring-2 focus-ring:ring-ring cursor-pointer outline-none',
+							)}
+							{...rowOpenProps(props.onRowClick && (() => props.onRowClick?.(row.original)))}>
 							{props.renderCard?.(row.original)}
 						</li>
 					))}
 				</ul>
 			) : (
-				<div className='border-border bg-surface overflow-hidden rounded-lg border'>
+				<div
+					data-slot='table-frame'
+					className='border-border bg-surface overflow-hidden rounded-lg border'>
 					<Table aria-busy={loading}>
 						<TableHeader>
 							{table.getHeaderGroups().map(headerGroup => (

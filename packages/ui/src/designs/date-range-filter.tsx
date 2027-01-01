@@ -30,7 +30,11 @@ export const DateRangeFilter = ({ value, onChange, hidden }: DateRangeFilterProp
 						: 'Select Date Range'}
 				</span>
 			</PopoverButton>
-			<PopoverPanel transition={true} anchor='bottom start' className={PANEL_DATE}>
+			<PopoverPanel
+				data-slot='popover-panel'
+				transition={true}
+				anchor='bottom start'
+				className={PANEL_DATE}>
 				<DateRange
 					onChange={item =>
 						onChange({

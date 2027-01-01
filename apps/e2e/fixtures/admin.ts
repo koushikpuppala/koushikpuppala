@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { USERS } from '../env'
 
 // Next's route announcer is also a role=alert and gets text after a client side navigation, so it is left out.
@@ -52,4 +52,15 @@ export const signIn = async (
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click()
 
 	await expect(page).not.toHaveURL(/\/login/)
+}
+
+// Table rows keep Edit and Delete in a three dot menu: open it for the row, then pick the action.
+export const rowAction = async (
+	page: Page,
+	label: string,
+	action: 'Edit' | 'Delete',
+	row?: Locator,
+) => {
+	await (row ?? page).getByRole('button', { name: `Actions for ${label}` }).click()
+	await page.getByRole('menuitem', { name: action }).click()
 }

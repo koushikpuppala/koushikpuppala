@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { CLIENT_URL, CONTENT } from '../../env'
 import { prisma } from '../../fixtures/db'
-import { signIn } from '../../fixtures/admin'
+import { rowAction, signIn } from '../../fixtures/admin'
 
 test.describe('projects in the studio', () => {
 	test.afterAll(() => prisma.$disconnect())
@@ -11,12 +11,35 @@ test.describe('projects in the studio', () => {
 		await page.goto('/content/projects')
 	})
 
+	test('the table toolbar and the pager each stay on one row on a wide screen', async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1380, height: 900 })
+
+		const top = async (locator: ReturnType<typeof page.locator>) =>
+			Math.round((await locator.boundingBox())?.y ?? -1)
+
+		const search = page.getByPlaceholder('Search...')
+		await expect(search).toBeVisible()
+		await page.locator("button[aria-haspopup='listbox']").first().click()
+		await page.getByRole('option', { name: 'Published' }).click()
+		const clear = page.getByText('Clear Filters')
+		await expect(clear).toBeVisible()
+		expect(await top(clear)).toBe(await top(search))
+
+		const rows = page.getByText('Rows per page')
+		await expect(rows).toBeVisible()
+		const previous = page.getByRole('button', { name: /Previous/ })
+		expect(await top(previous)).toBe(await top(page.getByRole('button', { name: /Next/ })))
+		expect(Math.abs((await top(previous)) - (await top(rows)))).toBeLessThan(20)
+	})
+
 	test('editing only the title keeps the rest, and the public site updates right away', async ({
 		page,
 		browser,
 	}) => {
 		const row = page.getByRole('row').filter({ hasText: 'Round Trip Project' })
-		await row.getByRole('button', { name: /^Edit / }).click()
+		await rowAction(page, 'Round Trip Project', 'Edit', row)
 
 		await expect(page).toHaveURL(/\/content\/projects\/[^/]+$/)
 		await page.getByLabel('Title', { exact: true }).fill('Round Trip Project (edited)')

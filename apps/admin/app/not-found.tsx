@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const AdminNotFound = () => {
 	return (
 		<div className='flex min-h-[60vh] flex-col items-center justify-center p-6 text-center'>
-			<div className='border-border/80 bg-surface/60 max-w-lg space-y-6 rounded-2xl border p-8 backdrop-blur-md sm:p-10'>
+			<div className='border-border/80 bg-surface/60 max-w-lg space-y-6 rounded-md border p-8 backdrop-blur-md sm:p-10'>
 				<div className='text-signal inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-widest uppercase'>
 					<span className='bg-signal size-2 animate-pulse rounded-full' aria-hidden='true' />
 					<span>ERROR 404 {'//'} STUDIO VIEW NOT FOUND</span>

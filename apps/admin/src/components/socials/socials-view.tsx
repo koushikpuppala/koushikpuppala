@@ -1,5 +1,6 @@
 'use client'
 
+import { viewPath } from 'lib/view-path'
 import type {
 	CollectionColumn,
 	ListQueryOptions,
@@ -25,6 +26,7 @@ export const SocialsView = () => {
 		listOptions: LIST_OPTIONS,
 		toRow: item => ({ ...item, status: toPublishState(item.isVisible !== false) }),
 		save: socialsActions.save,
+		fetchOne: socialsActions.get,
 		remove: socialsActions.remove,
 		togglePublish: row => socialsActions.setVisible(row.id, row.status === 'DRAFT'),
 	})
@@ -37,7 +39,7 @@ export const SocialsView = () => {
 			header: 'Platform & Label',
 			render: soc => (
 				<div className='flex items-center gap-3'>
-					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-lg border'>
+					<div className='bg-surface-strong border-border grid size-8 shrink-0 place-items-center rounded-md border'>
 						<Share2 className='text-signal-ink size-4' />
 					</div>
 					<div>
@@ -77,6 +79,7 @@ export const SocialsView = () => {
 		<div>
 			<CollectionManager
 				{...manager}
+				viewHref={item => viewPath('social', item.id)}
 				title='Social Channels & Links'
 				description='Manage verified developer communication channels, handles, and external links.'
 				columns={columns}

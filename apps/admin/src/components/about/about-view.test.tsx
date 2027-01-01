@@ -73,7 +73,7 @@ describe('AboutView', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
-		expect(await screen.findByText(/saved/i)).toBeInTheDocument()
+		expect(await screen.findByText(/^About page saved/i)).toBeInTheDocument()
 		expect(requests[0]).toMatchObject({
 			method: 'PATCH',
 			path: '/api/v1/about/about-1',

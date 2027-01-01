@@ -6,7 +6,7 @@ import { HiCheck, HiChevronDown } from 'react-icons/hi2'
 import { classNames } from 'utils/classNames'
 
 export const FIELD =
-	'border-input bg-surface text-foreground focus-ring:ring-2 focus-ring:ring-signal/40 flex h-control-md w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs outline-none transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50'
+	'field-control border-input bg-surface text-foreground focus-ring:ring-2 focus-ring:ring-signal/40 flex h-control-md w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 text-left text-xs outline-none transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-50'
 
 const PANEL =
 	'border-input bg-surface z-60 mt-1 max-h-64 overflow-y-auto scrollbar-none rounded-lg border p-1 shadow-overlay outline-none'

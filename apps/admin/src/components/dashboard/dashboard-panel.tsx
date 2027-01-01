@@ -1,10 +1,12 @@
 import type { DashboardPanelProps } from 'types/components/admin'
 import { useId } from 'react'
 import { Button } from 'ui/button'
+import { classNames } from 'utils/classNames'
 
 export const DashboardPanel = ({
 	title,
 	icon,
+	fill,
 	action,
 	footer,
 	status,
@@ -20,8 +22,11 @@ export const DashboardPanel = ({
 		<section
 			aria-labelledby={titleId}
 			aria-busy={refreshing}
-			className='border-border bg-surface rounded-lg border p-6'>
-			<header className='border-border flex items-center justify-between gap-3 border-b pb-4'>
+			className={classNames(
+				'border-border bg-surface rounded-md border p-5',
+				fill && 'flex flex-1 flex-col',
+			)}>
+			<header className='border-border flex items-center justify-between gap-3 border-b pb-3'>
 				<div className='text-muted-foreground flex items-center gap-2'>
 					{icon}
 					<h2 id={titleId} className='text-subheading text-foreground'>
@@ -31,7 +36,7 @@ export const DashboardPanel = ({
 				{action}
 			</header>
 
-			<div className='pt-4'>
+			<div className={classNames('pt-3', fill && 'flex flex-1 flex-col')}>
 				{status === 'loading' ? (
 					skeleton
 				) : status === 'error' ? (

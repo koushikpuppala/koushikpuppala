@@ -16,12 +16,12 @@ export const MetadataPreviews = ({ form, fallback }: MetadataPreviewsProps) => {
 
 	return (
 		<div className='space-y-6'>
-			<div className='border-border bg-surface space-y-3 rounded-2xl border p-5'>
+			<div className='border-border bg-surface space-y-3 rounded-md border p-5'>
 				<h3 className={HEADING}>
 					<Eye className='size-3.5' />
 					Google Search SERP Preview
 				</h3>
-				<div className='border-border bg-background space-y-1.5 rounded-xl border p-4 text-left'>
+				<div className='border-border bg-background space-y-1.5 rounded-md border p-4 text-left'>
 					<div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
 						<div className='text-caption flex size-3.5 items-center justify-center rounded-full bg-emerald-500/20 font-bold text-emerald-500'>
 							K
@@ -35,12 +35,12 @@ export const MetadataPreviews = ({ form, fallback }: MetadataPreviewsProps) => {
 				</div>
 			</div>
 
-			<div className='border-border bg-surface space-y-3 rounded-2xl border p-5'>
+			<div className='border-border bg-surface space-y-3 rounded-md border p-5'>
 				<h3 className={HEADING}>
 					<Share2 className='size-3.5' />
 					Social OpenGraph Card
 				</h3>
-				<div className='border-border bg-background overflow-hidden rounded-xl border text-left'>
+				<div className='border-border bg-background overflow-hidden rounded-md border text-left'>
 					<div className='bg-surface/70 border-border relative flex aspect-1200/630 items-center justify-center overflow-hidden border-b'>
 						{form.ogImage ? (
 							<Image

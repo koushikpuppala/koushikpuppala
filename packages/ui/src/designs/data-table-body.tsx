@@ -1,7 +1,9 @@
 import type { DataTableBodyProps } from 'types/components'
+import { classNames } from 'utils/classNames'
 import { Skeleton } from '../skeleton'
 import { EmptyState } from '../empty-state'
 import { STICKY_ACTIONS } from './data-table-styles'
+import { rowOpenProps } from './row-open'
 import { TableBody, TableCell, TableRow } from './table'
 
 const NO_MATCH = 'Nothing matches the selected filters. Try another search or clear the filters.'
@@ -33,7 +35,13 @@ export const DataTableBody = ({
 		return (
 			<TableBody>
 				{rows.map(row => (
-					<TableRow key={row.id} className='group/row even:bg-surface-strong/40'>
+					<TableRow
+						key={row.id}
+						className={classNames(
+							'group/row even:bg-surface-strong/40',
+							row.onOpen && 'focus-ring:ring-2 focus-ring:ring-ring cursor-pointer outline-none',
+						)}
+						{...rowOpenProps(row.onOpen)}>
 						{row.cells.map(cell => (
 							<TableCell key={cell.id} className={cell.sticky ? STICKY_ACTIONS : undefined}>
 								{cell.content}

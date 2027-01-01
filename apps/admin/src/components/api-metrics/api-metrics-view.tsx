@@ -242,7 +242,7 @@ export const ApiMetricsView = () => {
 			{error && <ErrorBanner message={error} onRetry={loadData} />}
 
 			{stats && (
-				<section aria-label='Problems' className='border-border bg-surface rounded-xl border p-4'>
+				<section aria-label='Problems' className='border-border bg-surface rounded-md border p-4'>
 					<h2 className='text-foreground text-sm font-semibold'>Problems</h2>
 					{problems.length === 0 ? (
 						<p className='text-muted-foreground mt-1 text-sm'>

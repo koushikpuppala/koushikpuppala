@@ -104,6 +104,7 @@ export const DialogContent = ({
 
 	const shared = {
 		'aria-modal': true,
+		'data-glass': 'raised',
 		'aria-label': ariaLabel,
 		'aria-labelledby': ariaLabel ? undefined : ids?.titleId,
 		'aria-describedby': ids?.descriptionId,

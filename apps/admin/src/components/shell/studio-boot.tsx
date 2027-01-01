@@ -1,46 +1,19 @@
-import type { BootStepProps, StepState, StudioBootProps } from 'types/components/admin'
+import type { AuthStage } from 'types/auth'
+import type { BootStep, StudioBootProps } from 'types/components/admin'
 
 import { Skeleton } from 'ui/skeleton'
-import { classNames } from 'utils/classNames'
 import { ADMIN_NAV } from 'constants/navigation'
-import { CheckCircle2, RefreshCw } from 'components/icons'
+import { RefreshCw } from 'components/icons'
 import { LogoMark } from 'ui/logo'
 
-const STATE_WORDS: Record<StepState, string> = {
-	done: ', done',
-	active: ', in progress',
-	waiting: ', waiting',
-}
-
-const Step = ({ state, label }: BootStepProps) => {
-	return (
-		<li aria-current={state === 'active' ? 'step' : undefined} className='flex items-center gap-3'>
-			<span className='grid size-5 shrink-0 place-items-center' aria-hidden>
-				{state === 'done' ? (
-					<CheckCircle2 className='text-success-ink size-5' />
-				) : state === 'active' ? (
-					<RefreshCw className='text-signal-ink size-4 animate-spin motion-reduce:animate-none' />
-				) : (
-					<span className='border-input size-4 rounded-full border' />
-				)}
-			</span>
-			<span
-				className={classNames(
-					'text-body',
-					state === 'waiting' ? 'text-muted-foreground' : 'text-foreground font-semibold',
-				)}>
-				{label}
-				<span className='sr-only'>{STATE_WORDS[state]}</span>
-			</span>
-		</li>
-	)
+const STEPS: Partial<Record<AuthStage, BootStep>> = {
+	session: { title: 'Looking for your session', step: 1, progress: 25 },
+	access: { title: 'Checking your access', step: 2, progress: 60 },
+	ready: { title: 'Opening Folio Desk', step: 3, progress: 90 },
 }
 
 export const StudioBoot = ({ stage }: StudioBootProps) => {
-	const sessionState: StepState = stage === 'session' ? 'active' : 'done'
-	const accessState: StepState =
-		stage === 'access' ? 'active' : stage === 'ready' ? 'done' : 'waiting'
-	const openingState: StepState = stage === 'ready' ? 'active' : 'waiting'
+	const current = STEPS[stage]
 
 	return (
 		<div className='text-foreground relative flex h-screen w-screen overflow-hidden'>
@@ -69,8 +42,10 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 				</div>
 			</aside>
 
-			<div className='flex h-full min-w-0 flex-1 flex-col' aria-hidden>
-				<div className='border-border flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6'>
+			<div className='flex h-full min-w-0 flex-1 flex-col'>
+				<div
+					aria-hidden
+					className='border-border flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6'>
 					<Skeleton className='h-3 w-48' />
 					<div className='flex items-center gap-2'>
 						<Skeleton className='hidden h-8 w-40 rounded-full md:block' />
@@ -80,39 +55,46 @@ export const StudioBoot = ({ stage }: StudioBootProps) => {
 				</div>
 
 				<div className='max-w-content mx-auto w-full space-y-6 p-4 sm:p-6 lg:p-8'>
-					<div className='flex items-start justify-between gap-4'>
-						<div className='space-y-2.5'>
+					{current ? (
+						<div role='status' aria-live='polite' className='flex items-center gap-3'>
+							<RefreshCw
+								aria-hidden
+								className='text-signal-ink size-5 shrink-0 animate-spin motion-reduce:animate-none'
+							/>
+							<div>
+								<h1 className='text-foreground text-headline'>{current.title}</h1>
+								<p className='text-muted-foreground text-small'>Step {current.step} of 3</p>
+							</div>
+						</div>
+					) : (
+						<div className='space-y-2.5' aria-hidden>
 							<Skeleton className='h-7 w-56' />
 							<Skeleton className='h-4 w-80 max-w-full' />
 						</div>
-						<Skeleton className='hidden h-9 w-32 rounded-lg sm:block' />
-					</div>
-					<div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+					)}
+					<div aria-hidden className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
 						{['a', 'b', 'c', 'd'].map(key => (
-							<Skeleton key={key} className='h-28 rounded-lg' />
+							<Skeleton key={key} className='h-28 rounded-md' />
 						))}
 					</div>
-					<Skeleton className='h-72 rounded-lg' />
+					<Skeleton aria-hidden className='h-72 rounded-md' />
 				</div>
 			</div>
 
-			{stage === 'signed-out' ? null : (
-				<div className='bg-background/40 absolute inset-0 grid place-items-center p-4 backdrop-blur-[2px]'>
+			{current ? (
+				<div
+					role='progressbar'
+					aria-label='Opening Folio Desk'
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={current.progress}
+					className='bg-border absolute inset-x-0 top-0 h-1'>
 					<div
-						role='status'
-						aria-live='polite'
-						className='border-border bg-surface shadow-overlay w-full max-w-sm rounded-lg border p-6'>
-						<LogoMark className='border-border size-10 rounded-lg border' />
-						<h1 className='text-foreground text-title mt-4'>Checking your access</h1>
-						<p className='text-muted-foreground text-body mt-1'>This only takes a moment.</p>
-						<ol className='border-border mt-5 space-y-3 border-t pt-5'>
-							<Step state={sessionState} label='Session found' />
-							<Step state={accessState} label='Checking your access' />
-							<Step state={openingState} label='Opening Folio Desk' />
-						</ol>
-					</div>
+						className='bg-signal h-full rounded-r-full motion-safe:transition-[width] motion-safe:duration-700'
+						style={{ width: `${current.progress}%` }}
+					/>
 				</div>
-			)}
+			) : null}
 		</div>
 	)
 }

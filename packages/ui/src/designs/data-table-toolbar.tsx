@@ -49,7 +49,12 @@ export const DataTableToolbar = ({
 			) : null}
 			<div
 				id={panelId}
-				className={classNames('flex w-full flex-wrap items-center gap-2', { hidden: collapsed })}>
+				className={classNames(
+					'flex w-full flex-wrap items-center gap-2 md:w-auto md:min-w-0 md:flex-1',
+					{
+						hidden: collapsed,
+					},
+				)}>
 				<div className={classNames('relative w-full max-w-3xs', { hidden: disableSearch })}>
 					<FiSearch className={SEARCH_ICON} />
 					<Input
