@@ -225,6 +225,76 @@ describe('admin list filters (e2e)', () => {
 		}
 	})
 
+	it.each([
+		[
+			'education',
+			(index: number, isPublished: boolean) =>
+				t.prisma.education.create({
+					data: {
+						degree: `Degree ${index}`,
+						university: `University ${index}`,
+						fieldOfStudy: 'CS',
+						location: 'London',
+						description: [],
+						achievements: [],
+						focusAreas: [],
+						startDate: new Date('2019-01-01'),
+						isPublished,
+					},
+				}),
+		],
+		[
+			'experience',
+			(index: number, isPublished: boolean) =>
+				t.prisma.experience.create({
+					data: {
+						title: `Role ${index}`,
+						organization: `Org ${index}`,
+						employmentType: 'FULL_TIME',
+						location: 'Remote',
+						description: [],
+						achievements: [],
+						technologies: [],
+						startDate: new Date('2024-01-01'),
+						isPublished,
+					},
+				}),
+		],
+	])('pages %s sorted by publication state', async (path, make) => {
+		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
+		const created = []
+
+		for (const index of [0, 1, 2, 3, 4]) created.push(await make(index, index % 2 === 0))
+
+		const idsWhere = (isPublished: boolean) =>
+			created
+				.filter(record => record.isPublished === isPublished)
+				.map(record => record.id)
+				.sort()
+
+		const pageOf = async (sortOrder: string, page: number) => {
+			const res = await t
+				.http()
+				.get(`/api/v1/${path}?sortBy=isPublished&sortOrder=${sortOrder}&limit=2&page=${page}`)
+				.set(auth)
+				.expect(200)
+
+			return res.body.result
+		}
+
+		for (const [sortOrder, expected] of [
+			['asc', [...idsWhere(false), ...idsWhere(true)]],
+			['desc', [...idsWhere(true), ...idsWhere(false)]],
+		] as const) {
+			const pages = await Promise.all([1, 2, 3].map(page => pageOf(sortOrder, page)))
+
+			expect(pages.flatMap(page => page.items.map((item: { id: string }) => item.id))).toEqual(
+				expected,
+			)
+			expect(pages.map(page => page.pagination.total)).toEqual([5, 5, 5])
+		}
+	})
+
 	it('finds metadata records by their exact keys', async () => {
 		const { auth } = await createUser(t.prisma, UserRole.ADMIN)
 		await t.prisma.metadata.createMany({

@@ -3,6 +3,7 @@ import type { SocialPlatform } from '@repo/prisma'
 import { or } from '@repo/prisma'
 import { OrmService } from 'database'
 import { BaseService } from 'common/services/base-cms.service'
+import { pageByBoolean } from 'common/utils/boolean-page.util'
 import { containsPattern } from 'common/utils/like.util'
 import { ConflictException, Injectable } from '@nestjs/common'
 import { CmsAuditService } from 'modules/audit-log/cms-audit.service'
@@ -64,43 +65,23 @@ export class SocialService extends BaseService {
 			return { items, pagination: this.getPaginationMeta(page, limit, total) }
 		}
 
-		// Boolean columns cannot be sorted by the Prisma 8 client. A page sorted by one is the rows of
-		// one value followed by the rows of the other, each ordered by id, so it is cut from the two
-		// groups.
-		const values = sortOrder === 'desc' ? [true, false] : [false, true]
-		const counts = await Promise.all(
-			values.map(value =>
-				matching.where({ isVisible: value }).aggregate(a => ({ count: a.count() })),
-			),
-		)
-		let before = 0
-		let taken = 0
-
-		const windows = values.map((value, index) => {
-			const count = counts[index]?.count ?? 0
-			const start = Math.max(skip - before, 0)
-			const size = Math.min(Math.max(count - start, 0), take - taken)
-
-			before += count
-			taken += size
-
-			return { value, start, size }
+		const { items, total } = await pageByBoolean({
+			skip,
+			take,
+			descending: sortOrder === 'desc',
+			count: async value =>
+				(await matching.where({ isVisible: value }).aggregate(a => ({ count: a.count() })))
+					?.count ?? 0,
+			fetch: async (value, offset, size) =>
+				await matching
+					.where({ isVisible: value })
+					.orderBy([s => s.id.asc()])
+					.offset(offset)
+					.limit(size)
+					.all(),
 		})
 
-		const pages = await Promise.all(
-			windows.map(({ value, start, size }) =>
-				size > 0
-					? matching
-							.where({ isVisible: value })
-							.orderBy([s => s.id.asc()])
-							.offset(start)
-							.limit(size)
-							.all()
-					: [],
-			),
-		)
-
-		return { items: pages.flat(), pagination: this.getPaginationMeta(page, limit, before) }
+		return { items, pagination: this.getPaginationMeta(page, limit, total) }
 	}
 
 	async findOne(id: string) {

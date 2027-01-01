@@ -36,6 +36,14 @@ export type SqlError = {
 export type JsonValue =
 	string | number | boolean | null | JsonValue[] | { readonly [key: string]: JsonValue }
 
+export type BooleanPageOptions<Row> = {
+	descending: boolean
+	skip: number
+	take: number
+	count: (value: boolean) => Promise<number>
+	fetch: (value: boolean, offset: number, size: number) => Promise<Row[]>
+}
+
 export type CodedError = {
 	code?: string
 	message?: string
