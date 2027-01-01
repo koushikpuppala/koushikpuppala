@@ -1,12 +1,3 @@
-generator client {
-  runtime         = "nodejs"
-  provider        = "prisma-client"
-  output          = "../src/generated"
-  // Explicit undefined in queries is rejected; DatabaseService strips it from writes via
-  // omitUndefinedWrites.
-  previewFeatures = ["strictUndefinedChecks"]
-}
-
 datasource db {
   provider     = "postgresql"
   relationMode = "foreignKeys"

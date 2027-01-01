@@ -476,9 +476,6 @@ importers:
       '@nestjs/throttler':
         specifier: ~6.8.0
         version: 6.8.0(@nestjs/common@12.8.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.8.0)(reflect-metadata@0.2.2)
-      '@prisma/adapter-pg':
-        specifier: ~7.10.1
-        version: 7.10.1
       '@repo/prisma':
         specifier: workspace:*
         version: link:../../packages/prisma
@@ -593,15 +590,6 @@ importers:
 
   packages/prisma:
     dependencies:
-      '@prisma/adapter-pg':
-        specifier: ~7.10.1
-        version: 7.10.1
-      '@prisma/client':
-        specifier: ~7.10.1
-        version: 7.10.1(prisma@8.0.1(@effect/platform-bun@4.2.0(effect@4.2.0))(@effect/platform-node@4.2.0(effect@4.2.0)(redis@6.4.0(@opentelemetry/api@1.10.0)))(@types/node@26.6.12)(@types/pg@8.23.1)(@types/react@19.3.4)(arktype@2.2.10)(bare-buffer@3.7.4)(magicast@0.5.5)(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))(rollup@4.68.8)(supports-color@8.1.1)(temporal-polyfill@1.0.9)(tsx@4.23.18)(typescript@7.1.2)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.18)(yaml@2.9.1))(ws@8.23.4)(zod@4.6.7))(typescript@7.1.2)
-      '@prisma/client-runtime-utils':
-        specifier: ~7.10.1
-        version: 7.10.1
       '@prisma/orm-family-sql':
         specifier: ~8.0.1
         version: 8.0.1(@prisma/orm-framework@8.0.1(typescript@7.1.2))(@prisma/orm-toolchain@8.0.1(@prisma/cli-engine@0.12.5(@prisma/management-api-sdk@1.134.0)(magicast@0.5.5))(@prisma/orm-framework@8.0.1(typescript@7.1.2))(magicast@0.5.5)(typescript@7.1.2))(typescript@7.1.2)
@@ -617,9 +605,6 @@ importers:
       '@prisma/orm-toolchain':
         specifier: ~8.0.1
         version: 8.0.1(@prisma/cli-engine@0.12.5(@prisma/management-api-sdk@1.134.0)(magicast@0.5.5))(@prisma/orm-framework@8.0.1(typescript@7.1.2))(magicast@0.5.5)(typescript@7.1.2)
-      '@prisma/prisma7':
-        specifier: ~7.10.1
-        version: 7.10.1(@types/node@26.6.12)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.1.2)
       dotenv:
         specifier: ~18.0.10
         version: 18.0.10

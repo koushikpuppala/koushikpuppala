@@ -31,7 +31,6 @@
 				"**/*.ts",
 				"**/*.tsx",
 				"!**/packages/types/**",
-				"!**/packages/prisma/src/generated/**",
 				"!**/packages/prisma/src/enums.ts",
 				"!**/apps/server/src/augmentations/**",
 				"!**/environment.d.ts",
