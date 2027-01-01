@@ -41,7 +41,7 @@ const build = ({ redisDown = false } = {}) => {
 
 	const prisma = {
 		session: {
-			create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+			create: vi.fn(async (data: Record<string, unknown>) => {
 				const hashes = [...rows.values()].map(row => row.tokenHash)
 
 				if (hashes.includes(data.tokenHash)) throw new Error('unique violation')
@@ -50,11 +50,6 @@ const build = ({ redisDown = false } = {}) => {
 				rows.set(data.id as string, row)
 
 				return row
-			}),
-			findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
-				const row = rows.get(where.id)
-
-				return row ? { ...row, user: { firebaseUid: 'firebase-uid' } } : null
 			}),
 			update: vi.fn(async ({ where, data }: { where: { id: string }; data: object }) => {
 				rows.set(where.id, { ...rows.get(where.id), ...data })
@@ -65,10 +60,41 @@ const build = ({ redisDown = false } = {}) => {
 		},
 	}
 
+	const lookup = (id: string) => {
+		const chain = {
+			select: () => chain,
+			include: () => chain,
+			first: async () => {
+				const row = rows.get(id)
+
+				return row ? { ...row, user: { firebaseUid: 'firebase-uid' } } : null
+			},
+		}
+
+		return chain
+	}
+
+	const orm = {
+		db: {
+			orm: {
+				public: {
+					Session: {
+						create: prisma.session.create,
+						whereUnique: ({ id }: { id: string }) => lookup(id),
+						where: (where: { id: string }) => ({
+							updateFirst: (data: object) => prisma.session.update({ where, data }),
+							updateAll: (data: object) => prisma.session.updateMany({ where, data }),
+						}),
+					},
+				},
+			},
+		},
+	}
+
 	const auditLog = { log: vi.fn(async () => undefined) }
 
 	const service = new SessionService(
-		prisma as never,
+		orm as never,
 		auditLog as never,
 		new CacheService(redis as never),
 		redis as never,
@@ -131,7 +157,9 @@ describe('SessionService', () => {
 
 		await service.keepSessionCurrent(id, decoded({ exp: Math.floor(Date.now() / 1000) + 7200 }))
 
-		const [{ data }] = prisma.session.update.mock.calls[0] as [{ data: Record<string, unknown> }]
+		const [{ data }] = prisma.session.update.mock.calls[0] as unknown as [
+			{ data: Record<string, unknown> },
+		]
 		expect(data.expiresAt).toBeInstanceOf(Date)
 		expect(data).not.toHaveProperty('issuedAt')
 		expect(rows.get(id)?.issuedAt).toEqual(original?.issuedAt)
