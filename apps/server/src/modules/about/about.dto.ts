@@ -3,6 +3,7 @@ import type { AboutPillar, AboutStat, AboutValue } from 'types/models'
 
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { IsArray, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { Type } from 'class-transformer'
 
 export class CreateAboutDto extends PublishableDto {
 	@ApiProperty({ example: 'About Me' })
@@ -79,6 +80,7 @@ export class CreateAboutDto extends PublishableDto {
 		example: [{ label: 'EXPERIENCE', value: '3+', detail: 'Years of Production Engineering' }],
 	})
 	@IsOptional()
+	@Type(() => Object)
 	stats?: AboutStat[] | Record<string, unknown>[]
 
 	@ApiPropertyOptional({
@@ -87,12 +89,14 @@ export class CreateAboutDto extends PublishableDto {
 		],
 	})
 	@IsOptional()
+	@Type(() => Object)
 	values?: AboutValue[] | string[]
 
 	@ApiPropertyOptional({
 		example: [{ index: '01', title: 'Clean Boundaries', description: 'Strict module boundaries' }],
 	})
 	@IsOptional()
+	@Type(() => Object)
 	pillars?: AboutPillar[] | Record<string, unknown>[]
 
 	@ApiPropertyOptional({ example: 'Download Resume' })
