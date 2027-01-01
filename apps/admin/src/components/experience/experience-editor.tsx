@@ -42,6 +42,7 @@ const EMPTY: Partial<Experience> = {
 	endDate: '',
 	isCurrent: false,
 	featured: false,
+	sortOrder: 0,
 	description: [],
 	achievements: [],
 	technologies: [],
@@ -67,6 +68,7 @@ const toPayload = (form: Partial<Experience>): Partial<ExperienceRecord> => ({
 	endDate: form.isCurrent ? null : form.endDate || null,
 	isCurrent: Boolean(form.isCurrent),
 	featured: Boolean(form.featured),
+	sortOrder: form.sortOrder ?? 0,
 	description: asList(form.description),
 	achievements: asList(form.achievements),
 	technologies: asList(form.technologies),
@@ -200,6 +202,18 @@ export const ExperienceEditor = ({ mode }: RecordEditorProps) => {
 					/>
 				</Field>
 			</div>
+
+			<Field id='experience-display-order' label='Display order (lower comes first)'>
+				<Input
+					id='experience-display-order'
+					type='number'
+					min={0}
+					value={form.sortOrder ?? 0}
+					onChange={e =>
+						setField('sortOrder', Math.max(0, Number.parseInt(e.target.value, 10) || 0))
+					}
+				/>
+			</Field>
 
 			<Field id='experience-website' label='Organization Website URL'>
 				<Input
