@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT, USERS } from '../../env'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db, found } from '../../fixtures/db'
 import { signIn, rowAction } from '../../fixtures/admin'
 
 test('deleting media that a project uses is refused with the reason', async ({ page }) => {
@@ -44,9 +44,7 @@ test('a file opens in a side panel where it is renamed and given alt text', asyn
 	await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
 	await expect(panel).toBeHidden()
 
-	const saved = await prisma.media.findFirstOrThrow({
-		where: { originalName: CONTENT.thumbnailMediaName },
-	})
+	const saved = found(await db().Media.where({ originalName: CONTENT.thumbnailMediaName }).first())
 	expect(saved.altText).toBe('Cover for the e2e project')
-	await prisma.$disconnect()
+	await closeDb()
 })

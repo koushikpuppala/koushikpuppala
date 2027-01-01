@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db } from '../../fixtures/db'
 import { rowAction, signIn } from '../../fixtures/admin'
 
 const EDITOR_PATH = /\/content\/projects\/[^/]+$/
@@ -25,8 +25,8 @@ const openPalette = async (page: Page) => {
 
 test.describe('leaving a changed form', () => {
 	test.afterAll(async () => {
-		await prisma.project.deleteMany({ where: { slug: CREATED_SLUG } })
-		await prisma.$disconnect()
+		await db().Project.where({ slug: CREATED_SLUG }).deleteAll()
+		await closeDb()
 	})
 
 	test.beforeEach(async ({ page }) => {
@@ -141,6 +141,8 @@ test.describe('leaving a changed form', () => {
 		await page.goBack()
 		await expect(page).not.toHaveURL(EDITOR_PATH)
 
-		await prisma.project.updateMany({ where: { title: `${original}!` }, data: { title: original } })
+		await db()
+			.Project.where({ title: `${original}!` })
+			.updateAll({ title: original })
 	})
 })

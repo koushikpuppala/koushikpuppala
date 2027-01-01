@@ -63,7 +63,7 @@ export default defineConfig({
 			name: 'api',
 			cwd: ROOT,
 			command:
-				'pnpm --filter @repo/prisma exec prisma7 migrate deploy && pnpm --filter server build && node apps/server/dist/main.js',
+				'pnpm --filter @repo/prisma db:migrate:deploy && pnpm --filter server build && node apps/server/dist/main.js',
 			url: `${API_URL}/api/health`,
 			stdout: 'pipe',
 			reuseExistingServer: !CI,

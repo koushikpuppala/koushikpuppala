@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT } from '../../env'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db, found } from '../../fixtures/db'
 import { signIn } from '../../fixtures/admin'
 
 test.describe('singleton editors and settings', () => {
-	test.afterAll(() => prisma.$disconnect())
+	test.afterAll(() => closeDb())
 
 	test.beforeEach(async ({ page }) => {
 		await signIn(page)
@@ -43,7 +43,7 @@ test.describe('singleton editors and settings', () => {
 	test('settings creates a route on first save and asks before switching with changes', async ({
 		page,
 	}) => {
-		await prisma.metadata.deleteMany({ where: { key: '/services' } })
+		await db().Metadata.where({ key: '/services' }).deleteAll()
 		await page.goto('/settings')
 
 		const pick = async (name: RegExp) => {
@@ -65,9 +65,9 @@ test.describe('singleton editors and settings', () => {
 			page.getByRole('status').filter({ hasText: 'Saved settings for /services.' }),
 		).toBeVisible()
 
-		const row = await prisma.metadata.findFirstOrThrow({ where: { key: '/services' } })
+		const row = found(await db().Metadata.where({ key: '/services' }).first())
 		expect(row).toMatchObject({ type: 'PAGE', title: 'Services | E2E' })
 
-		await prisma.metadata.deleteMany({ where: { key: '/services' } })
+		await db().Metadata.where({ key: '/services' }).deleteAll()
 	})
 })

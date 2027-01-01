@@ -13,11 +13,9 @@
 		"@axe-core/playwright": "~4.14.1",
 		"@biomejs/biome": "~2.6.12",
 		"@playwright/test": "~1.66.1",
-		"@prisma/adapter-pg": "~7.10.1",
 		"@repo/config": "workspace:*",
 		"@repo/prisma": "workspace:*",
 		"@types/node": "~26.6.12",
-		"pg": "~8.23.1",
 		"typescript": "7.1.2"
 	}
 }

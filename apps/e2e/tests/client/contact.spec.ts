@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { prisma } from '../../fixtures/db'
+import { closeDb, db } from '../../fixtures/db'
 
 const fillForm = async (page: Page, email: string) => {
 	await page.getByLabel(/your name/i).fill('Grace Hopper')
@@ -9,7 +9,7 @@ const fillForm = async (page: Page, email: string) => {
 }
 
 test.describe('contact form', () => {
-	test.afterAll(() => prisma.$disconnect())
+	test.afterAll(() => closeDb())
 
 	test('the browser blocks an empty submission', async ({ page }) => {
 		await page.goto('/contact')
@@ -39,6 +39,15 @@ test.describe('contact form', () => {
 		await page.getByRole('button', { name: 'Send Message' }).click()
 
 		await expect(page.getByRole('heading', { name: 'Message Dispatched!' })).toBeVisible()
-		await expect.poll(() => prisma.contact.count({ where: { email } })).toBe(1)
+		await expect
+			.poll(
+				async () =>
+					(
+						await db()
+							.Contact.where({ email })
+							.aggregate(a => ({ count: a.count() }))
+					).count,
+			)
+			.toBe(1)
 	})
 })

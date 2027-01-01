@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { CONTENT } from '../../env'
-import { prisma } from '../../fixtures/db'
+import { closeDb } from '../../fixtures/db'
 import { signIn, rowAction } from '../../fixtures/admin'
 
 test.describe('experience and education pages', () => {
-	test.afterAll(() => prisma.$disconnect())
+	test.afterAll(() => closeDb())
 
 	test.beforeEach(async ({ page }) => {
 		await signIn(page)
