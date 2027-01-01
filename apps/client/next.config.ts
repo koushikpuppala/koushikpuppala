@@ -63,6 +63,9 @@ const nextConfig = nextPWA({
 	images: {
 		formats: ['image/avif', 'image/webp'],
 		minimumCacheTTL: 86400,
+		// The server's DNS64 resolver answers with 64:ff9b:: addresses for the CDN, which the optimizer
+		// counts as private and refuses. Only the CDN host is accepted, so lifting the check is safe.
+		dangerouslyAllowLocalIP: true,
 		remotePatterns: [
 			{ protocol: 'https', hostname: cdn.hostname, port: cdn.port, pathname: '/**' },
 		],
