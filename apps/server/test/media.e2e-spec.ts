@@ -124,6 +124,133 @@ describe('media (e2e)', () => {
 		expect(t.s3.delete).toHaveBeenCalledWith(media.storageKey)
 	})
 
+	it.each([
+		[
+			'homes',
+			(mediaId: string) =>
+				t.prisma.home.create({
+					data: {
+						title: 'H',
+						content: 'c',
+						subtitles: [],
+						featuredSkills: [],
+						profileImageId: mediaId,
+					},
+				}),
+		],
+		[
+			'about',
+			(mediaId: string) =>
+				t.prisma.about.create({
+					data: { title: 'A', content: 'c', highlights: [], skills: [], profileImageId: mediaId },
+				}),
+		],
+		[
+			'skills',
+			(mediaId: string) => t.prisma.skill.create({ data: { name: 'S', category: 'C', mediaId } }),
+		],
+		[
+			'services',
+			(mediaId: string) =>
+				t.prisma.service.create({
+					data: { title: 'S', description: 'd', features: [], imageId: mediaId },
+				}),
+		],
+		[
+			'education',
+			(mediaId: string) =>
+				t.prisma.education.create({
+					data: {
+						degree: 'D',
+						university: 'U',
+						fieldOfStudy: 'F',
+						location: 'L',
+						description: [],
+						achievements: [],
+						focusAreas: [],
+						startDate: new Date('2020-01-01'),
+						logoId: mediaId,
+					},
+				}),
+		],
+		[
+			'experiences',
+			(mediaId: string) =>
+				t.prisma.experience.create({
+					data: {
+						title: 'T',
+						organization: 'O',
+						location: 'L',
+						employmentType: 'FULL_TIME',
+						description: [],
+						achievements: [],
+						technologies: [],
+						startDate: new Date('2024-01-01'),
+						logoId: mediaId,
+					},
+				}),
+		],
+		[
+			'projectsHero',
+			(mediaId: string) =>
+				t.prisma.project.create({
+					data: {
+						slug: 'hero',
+						title: 'T',
+						subtitle: 'S',
+						category: 'C',
+						descriptions: [],
+						heroImageId: mediaId,
+					},
+				}),
+		],
+		[
+			'resume',
+			(mediaId: string) => t.prisma.resume.create({ data: { mediaId, competencies: [] } }),
+		],
+	])('refuses to delete media a live %s record uses', async (relation, use) => {
+		const media = await upload()
+		const record = await use(media.id)
+
+		const blocked = await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(409)
+		expect(blocked.body.message).toContain(relation)
+
+		// A soft deleted user of the file no longer holds it.
+		const table = relation === 'resume' ? 'resume' : undefined
+		const model =
+			{
+				homes: t.prisma.home,
+				about: t.prisma.about,
+				skills: t.prisma.skill,
+				services: t.prisma.service,
+				education: t.prisma.education,
+				experiences: t.prisma.experience,
+				projectsHero: t.prisma.project,
+				resume: t.prisma.resume,
+			}[relation as 'homes'] ?? table
+
+		await (model as { update: (args: unknown) => Promise<unknown> }).update({
+			where: { id: (record as { id: string }).id },
+			data: { deletedAt: new Date() },
+		})
+
+		await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(200)
+	})
+
+	it('counts a gallery use only while its project is live', async () => {
+		const media = await upload()
+		const project = await t.prisma.project.create({
+			data: { slug: 'g', title: 'T', subtitle: 'S', category: 'C', descriptions: [] },
+		})
+		await t.prisma.projectGallery.create({ data: { projectId: project.id, mediaId: media.id } })
+
+		const blocked = await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(409)
+		expect(blocked.body.message).toContain('projectGalleries (1)')
+
+		await t.prisma.project.update({ where: { id: project.id }, data: { deletedAt: new Date() } })
+		await t.http().delete(`/api/v1/media/${media.id}`).set(auth).expect(200)
+	})
+
 	it('hides soft deleted media from public project galleries', async () => {
 		const media = await upload()
 		const created = await t

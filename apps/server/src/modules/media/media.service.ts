@@ -6,8 +6,9 @@ import {
 } from './media.dto'
 import { extname } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { DatabaseService } from 'database'
-import { AuditAction, Prisma } from '@repo/prisma'
+import { OrmService } from 'database'
+import { AuditAction, or } from '@repo/prisma'
+import { containsPattern } from 'common/utils/like.util'
 import { Configuration } from 'config/configuration'
 import type { StorageService } from 'types/server'
 import { STORAGE_SERVICE } from 'common/storage/storage.token'
@@ -21,12 +22,16 @@ const ENTITY = 'Media'
 @Injectable()
 export class MediaService extends BaseService {
 	constructor(
-		private readonly prisma: DatabaseService,
+		private readonly orm: OrmService,
 		private readonly audit: CmsAuditService,
 		@Inject(STORAGE_SERVICE) private readonly storage: StorageService,
 		private readonly config: Configuration,
 	) {
 		super()
+	}
+
+	private get files() {
+		return this.orm.db.orm.public.Media
 	}
 
 	private assertAllowedUpload(originalName: string, mimeType: string, size: number) {
@@ -115,24 +120,22 @@ export class MediaService extends BaseService {
 
 		const fileUrl = `${this.config.aws.cdnUrl}/${dto.storageKey}`
 
-		const media = await this.prisma.media.create({
-			data: {
-				type: dto.type,
-				fileName,
-				originalName: dto.originalName,
-				size: dto.size,
-				mimeType: dto.mimeType,
-				extension,
-				bucket: this.config.aws.s3Bucket,
-				folder: dto.folder ?? null,
-				storageKey: dto.storageKey,
-				url: fileUrl,
-				width: dto.width,
-				height: dto.height,
-				altText: dto.altText,
-				caption: dto.caption,
-				uploadedById: userId,
-			},
+		const media = await this.files.create({
+			type: dto.type,
+			fileName,
+			originalName: dto.originalName,
+			size: dto.size,
+			mimeType: dto.mimeType,
+			extension,
+			bucket: this.config.aws.s3Bucket,
+			folder: dto.folder ?? null,
+			storageKey: dto.storageKey,
+			url: fileUrl,
+			width: dto.width,
+			height: dto.height,
+			altText: dto.altText,
+			caption: dto.caption,
+			uploadedById: userId,
 		})
 
 		return this.audit.created(ENTITY, actor, media, AuditAction.UPLOAD)
@@ -140,38 +143,44 @@ export class MediaService extends BaseService {
 
 	async adminFindAll(query: QueryMediaDto) {
 		const { page, limit, take, skip } = this.getPagination(query.page, query.limit)
+		const { type, folder, sortBy, sortOrder } = query
+		const search = query.search ? containsPattern(query.search) : undefined
 
-		const where: Prisma.MediaWhereInput = { deletedAt: null }
+		const matching = this.files
+			.where({ deletedAt: null })
+			.with(
+				q =>
+					search !== undefined &&
+					q.where(m =>
+						or(
+							m.originalName.ilike(search),
+							m.fileName.ilike(search),
+							m.altText.ilike(search),
+							m.caption.ilike(search),
+						),
+					),
+			)
+			.with(q => type && q.where({ type }))
+			.with(q => folder && q.where({ folder }))
 
-		if (query.search)
-			where.OR = [
-				{ originalName: { contains: query.search, mode: 'insensitive' } },
-				{ fileName: { contains: query.search, mode: 'insensitive' } },
-				{ altText: { contains: query.search, mode: 'insensitive' } },
-				{ caption: { contains: query.search, mode: 'insensitive' } },
-			]
-
-		if (query.type) where.type = query.type
-
-		if (query.folder) where.folder = query.folder
-
-		const [items, total] = await Promise.all([
-			this.prisma.media.findMany({
-				where,
-				skip,
-				take,
-				orderBy: this.getOrderBy(query.sortBy, query.sortOrder, [{ createdAt: 'desc' }]),
-			}),
-			this.prisma.media.count({ where }),
+		const [items, { total }] = await Promise.all([
+			matching
+				.orderBy(
+					sortBy
+						? [m => (sortOrder === 'desc' ? m[sortBy].desc() : m[sortBy].asc()), m => m.id.asc()]
+						: [m => m.createdAt.desc()],
+				)
+				.offset(skip)
+				.limit(take)
+				.all(),
+			matching.aggregate(a => ({ total: a.count() })),
 		])
 
 		return { items, pagination: this.getPaginationMeta(page, limit, total) }
 	}
 
 	async findOne(id: string) {
-		const media = await this.prisma.media.findFirst({
-			where: { id, deletedAt: null },
-		})
+		const media = await this.files.where({ id, deletedAt: null }).first()
 
 		return this.ensureExists(media, 'Media file not found')
 	}
@@ -179,40 +188,50 @@ export class MediaService extends BaseService {
 	async update(id: string, dto: UpdateMediaDto, actor = 'admin') {
 		const existing = await this.findOne(id)
 
-		const media = await this.prisma.media.update({
-			where: { id },
-			data: { originalName: dto.originalName, altText: dto.altText, caption: dto.caption },
-		})
+		const media = await this.files
+			.where({ id })
+			.updateFirst({ originalName: dto.originalName, altText: dto.altText, caption: dto.caption })
 
-		return this.audit.updated(ENTITY, actor, existing, media)
+		return this.audit.updated(
+			ENTITY,
+			actor,
+			existing,
+			this.ensureExists(media, 'Media file not found'),
+		)
 	}
 
 	private async findUsages(id: string): Promise<string[]> {
-		const live = { where: { deletedAt: null } }
-
-		const media = await this.prisma.media.findUnique({
-			where: { id },
-			select: {
-				resume: { select: { deletedAt: true } },
-				_count: {
-					select: {
-						homes: live,
-						about: live,
-						skills: live,
-						services: live,
-						education: live,
-						experiences: live,
-						projectsHero: live,
-						projectsThumbnail: live,
-						projectGalleries: { where: { project: { deletedAt: null } } },
-					},
-				},
-			},
-		})
+		const media = await this.files
+			.whereUnique({ id })
+			.include('resume', resume => resume.select('deletedAt'))
+			.include('homes', homes => homes.where({ deletedAt: null }).count())
+			.include('about', about => about.where({ deletedAt: null }).count())
+			.include('skills', skills => skills.where({ deletedAt: null }).count())
+			.include('services', services => services.where({ deletedAt: null }).count())
+			.include('education', education => education.where({ deletedAt: null }).count())
+			.include('experiences', experiences => experiences.where({ deletedAt: null }).count())
+			.include('projectsHero', projects => projects.where({ deletedAt: null }).count())
+			.include('projectsThumbnail', projects => projects.where({ deletedAt: null }).count())
+			.include('projectGalleries', galleries =>
+				galleries.where(gallery => gallery.project.some({ deletedAt: null })).count(),
+			)
+			.first()
 
 		if (!media) return []
 
-		const usages = Object.entries(media._count)
+		const counts = {
+			homes: media.homes,
+			about: media.about,
+			skills: media.skills,
+			services: media.services,
+			education: media.education,
+			experiences: media.experiences,
+			projectsHero: media.projectsHero,
+			projectsThumbnail: media.projectsThumbnail,
+			projectGalleries: media.projectGalleries,
+		}
+
+		const usages = Object.entries(counts)
 			.filter(([, count]) => count > 0)
 			.map(([relation, count]) => `${relation} (${count})`)
 
@@ -232,7 +251,10 @@ export class MediaService extends BaseService {
 			)
 
 		return this.audit.softDeleted(ENTITY, actor, existing, async () => {
-			await this.prisma.media.update({ where: { id }, data: { deletedAt: new Date() } })
+			this.ensureExists(
+				await this.files.where({ id }).updateFirst({ deletedAt: new Date() }),
+				'Media file not found',
+			)
 			await this.storage.delete(existing.storageKey).catch(() => undefined)
 		})
 	}
