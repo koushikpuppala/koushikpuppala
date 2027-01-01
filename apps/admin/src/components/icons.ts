@@ -42,6 +42,8 @@ export {
 	LuShieldCheck as ShieldCheck,
 	LuArrowLeft as ArrowLeft,
 	LuArrowUpRight as ArrowUpRight,
+	LuArrowUp as ArrowUp,
+	LuArrowDown as ArrowDown,
 	LuSave as Save,
 	LuFile as File,
 	LuClock as Clock,

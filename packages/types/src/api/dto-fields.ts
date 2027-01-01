@@ -93,6 +93,16 @@ export const DTO_FIELDS = {
 		'sortOrder',
 		'isPublished',
 	],
+	projectGallery: [
+		'mediaId',
+		'title',
+		'description',
+		'caption',
+		'altText',
+		'isFeatured',
+		'isVisible',
+		'sortOrder',
+	],
 	about: [
 		'title',
 		'leadStatement',

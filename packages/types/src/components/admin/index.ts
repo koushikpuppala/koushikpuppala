@@ -29,6 +29,7 @@ import type {
 	MediaAsset,
 	PickedMedia,
 	Project,
+	PublishedProjectGalleryItem,
 	ResumeRecord,
 	Service,
 	Social,
@@ -1037,3 +1038,11 @@ export type MediaDetailPanelProps = {
 	onSaved: (media: MediaAsset) => void
 	onDelete: (media: MediaAsset) => void
 }
+
+export type ProjectGalleryManagerProps = {
+	projectId: string
+	cover?: string | null
+	items: PublishedProjectGalleryItem[]
+}
+
+export type GalleryThumbProps = { url?: string | null; alt: string }
