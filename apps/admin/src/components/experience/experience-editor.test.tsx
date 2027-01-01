@@ -93,6 +93,18 @@ describe('ExperienceEditor', () => {
 		await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/content/experience'))
 	})
 
+	it('saves the display order so a role sorts where it belongs', async () => {
+		mount('edit')
+
+		const order = await screen.findByLabelText('Display order (lower comes first)')
+		await userEvent.clear(order)
+		await userEvent.type(order, '7')
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+		await waitFor(() => expect(bodies).toHaveLength(1))
+		expect(bodies[0]).toEqual({ sortOrder: 7 })
+	})
+
 	it('shows Not found with a link back when the entry does not exist', async () => {
 		server.use(
 			http.get(`${API}/api/v1/experience/r1`, () =>
