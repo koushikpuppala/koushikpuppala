@@ -36,16 +36,16 @@ model Contact {
 }
 
 enum ContactStatus {
-  UNREAD   @map("unread")
-  READ     @map("read")
-  RESOLVED @map("resolved")
-  ARCHIVED @map("archived")
-  SPAM     @map("spam")
+  UNREAD
+  READ
+  RESOLVED
+  ARCHIVED
+  SPAM
 }
 
 enum ContactPriority {
-  LOW    @map("low")
-  NORMAL @map("normal")
-  HIGH   @map("high")
-  URGENT @map("urgent")
+  LOW
+  NORMAL
+  HIGH
+  URGENT
 }

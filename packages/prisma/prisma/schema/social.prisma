@@ -22,13 +22,13 @@ model Social {
 }
 
 enum SocialPlatform {
-  LINKEDIN  @map("linkedin")
-  GITHUB    @map("github")
-  DISCORD   @map("discord")
-  TWITTER   @map("twitter")
-  INSTAGRAM @map("instagram")
-  FACEBOOK  @map("facebook")
-  YOUTUBE   @map("youtube")
-  EMAIL     @map("email")
-  WEBSITE   @map("website")
+  LINKEDIN
+  GITHUB
+  DISCORD
+  TWITTER
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+  EMAIL
+  WEBSITE
 }

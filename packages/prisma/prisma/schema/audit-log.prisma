@@ -24,12 +24,12 @@ model AuditLog {
 }
 
 enum AuditAction {
-  CREATE    @map("create")
-  UPDATE    @map("update")
-  DELETE    @map("delete")
-  PUBLISH   @map("publish")
-  UNPUBLISH @map("unpublish")
-  UPLOAD    @map("upload")
-  LOGIN     @map("login")
-  LOGOUT    @map("logout")
+  CREATE
+  UPDATE
+  DELETE
+  PUBLISH
+  UNPUBLISH
+  UPLOAD
+  LOGIN
+  LOGOUT
 }

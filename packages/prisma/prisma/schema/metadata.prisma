@@ -26,6 +26,6 @@ model Metadata {
 }
 
 enum MetadataType {
-  PAGE   @map("page")
-  LAYOUT @map("layout")
+  PAGE
+  LAYOUT
 }
