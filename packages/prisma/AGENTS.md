@@ -43,7 +43,10 @@ pnpm --filter @repo/prisma db:migrate:deploy
 
 - Always inspect existing consumers before renaming columns or changing relation models.
 - `db:contract` rewrites `src/enums.ts` unformatted; run Prettier on it before committing.
-- A database that Prisma 7 migrated must be signed once with `prisma db sign` before `db:migrate:deploy` runs against it.
+- A database that Prisma 7 migrated must be signed once with `prisma db sign` before `db:migrate:deploy` runs against it. Without the signature Prisma 8 runs the baseline, which fails on objects that already exist (`type "AclRuleAction" already exists`), and the new server container never becomes healthy.
+- `db sign` verifies the live schema against the contract and refuses to sign on any difference (`MIGRATION.SIGN_SPACES_NOT_SIGNED`). First apply every pending Prisma 7 migration in `prisma/migrations/`, in order and in one transaction (`psql --single-transaction -v ON_ERROR_STOP=1`). `--force` does not bypass a schema mismatch.
+- Run it once per database from the server image, since the host has no checkout: `docker run --rm --network <network> -v <app.env>:/app/packages/prisma/.env:ro -w /app/packages/prisma --entrypoint ./node_modules/.bin/prisma <image> db sign --no-advance-ref`. The image has the CLI, the contract and the Prisma 7 SQL. Take a backup first, and strip Prisma's `?schema=` parameter from `DATABASE_URL` before handing it to `psql`.
+- A Prisma 7 migration that renames enum labels breaks the release still serving traffic. Apply it right before the new slot starts, and deploy straight after.
 
 ## Agent skills
 
