@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"outDir": "dist" /* Specify an output folder for all emitted files. */,
 		"rootDir": "src" /* Specify the root folder within your source files. */,
+		"verbatimModuleSyntax": false /* This package compiles to CommonJS, which rejects ESM exports under verbatim module syntax. */,
 
 		/* Modules */
 		"paths": {

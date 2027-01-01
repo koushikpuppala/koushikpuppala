@@ -11,7 +11,7 @@
 		}
 	},
 	"scripts": {
-		"build": "tsc",
+		"build": "tsc && cp src/prisma/contract.d.ts dist/prisma/contract.d.ts",
 		"db:push": "prisma7 db push",
 		"db:seed": "tsx src/seed.ts",
 		"db:studio": "prisma7 studio",
