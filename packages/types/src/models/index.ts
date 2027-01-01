@@ -143,6 +143,8 @@ export type PublishedEducation = {
 	logo?: MediaFile
 }
 
+export type ProjectGalleryInput = Partial<PublishedProjectGalleryItem> & { mediaId: string }
+
 export type PublishedProjectGalleryItem = {
 	id: string
 	projectId?: string
