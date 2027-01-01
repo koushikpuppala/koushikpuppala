@@ -1,6 +1,8 @@
 import userEvent from '@testing-library/user-event'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
+import { server } from '../../test/msw'
 import { SiteShell } from 'components/site-shell'
 
 const push = vi.fn()
@@ -28,6 +30,25 @@ const SOCIALS = [
 	},
 ] as const
 
+const INDEX = [
+	{
+		id: 'p1',
+		kind: 'project',
+		title: 'Payments Platform',
+		subtitle: 'Card and wallet payments',
+		keywords: 'NestJS Stripe',
+		href: '/projects/payments',
+	},
+	{
+		id: 'e1',
+		kind: 'experience',
+		title: 'Full Stack Developer',
+		subtitle: 'Earnest Data Analytics',
+		keywords: 'Docker',
+		href: '/experience',
+	},
+]
+
 const renderShell = () =>
 	render(
 		<SiteShell socials={[...SOCIALS]}>
@@ -39,6 +60,7 @@ const palette = () => screen.getByRole('dialog', { name: 'Quick navigation' })
 const search = () => within(palette()).getByPlaceholderText(/jump to a page/i)
 
 beforeEach(() => {
+	server.use(http.get('*/api/search-index', () => HttpResponse.json(INDEX)))
 	push.mockClear()
 	document.documentElement.className = ''
 	localStorage.clear()
@@ -98,6 +120,27 @@ describe('SiteShell', () => {
 		await userEvent.type(search(), 'zzz')
 
 		expect(within(palette()).getByText(/no matches found/i)).toBeInTheDocument()
+	})
+
+	it('finds projects and roles by any word they contain and opens them', async () => {
+		renderShell()
+		fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+
+		await userEvent.type(search(), 'stripe')
+
+		const project = await within(palette()).findByRole('button', { name: /payments platform/i })
+		expect(within(palette()).getByText('Projects')).toBeInTheDocument()
+
+		await userEvent.click(project)
+		expect(push).toHaveBeenCalledWith('/projects/payments')
+
+		fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+		await screen.findByRole('dialog', { name: 'Quick navigation' })
+		await userEvent.type(search(), 'earnest')
+
+		await within(palette()).findByRole('button', { name: /full stack/i })
+		fireEvent.keyDown(search(), { key: 'Enter' })
+		expect(push).toHaveBeenCalledWith('/experience')
 	})
 
 	it('moves the selection with the arrow keys and opens it with Enter', async () => {
