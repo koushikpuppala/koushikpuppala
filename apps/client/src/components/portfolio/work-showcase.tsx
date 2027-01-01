@@ -20,6 +20,7 @@ import { div as MotionDiv } from 'motion/react-m'
 import { Chip } from 'components/primitives/layout'
 import { Reveal } from 'components/primitives/motion'
 import { ProjectVisual } from 'components/projects/project-visual'
+import { ProjectLiveLink } from 'components/projects/project-live-link'
 import { splitTitle } from 'lib/format'
 import { classNames } from 'utils/classNames'
 import type { PublishedProject } from 'types/models'
@@ -39,7 +40,7 @@ export const FeaturedProjectRow = ({
 
 	return (
 		<article ref={ref} className='group relative'>
-			<Link href={`/projects/${project.slug}`} className='block outline-none'>
+			<div>
 				<Reveal>
 					<div className='text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[0.6875rem] tracking-[0.18em] uppercase'>
 						<span className='text-signal-ink'>{number}</span>
@@ -53,7 +54,11 @@ export const FeaturedProjectRow = ({
 
 				<Reveal delay={60}>
 					<h3 className='text-display mt-5 text-[2.15rem] leading-[0.95] sm:text-[3rem] lg:text-[3.75rem]'>
-						<span className='link-underline inline'>{main}</span>
+						<Link
+							href={`/projects/${project.slug}`}
+							className='link-underline focus-ring:outline-2 focus-ring:outline-offset-4 inline outline-none'>
+							{main}
+						</Link>
 					</h3>
 				</Reveal>
 				{sub ? (
@@ -70,7 +75,11 @@ export const FeaturedProjectRow = ({
 						flip && 'lg:[&>*:first-child]:order-2',
 					)}>
 					<Reveal from={flip ? 'right' : 'left'} className='lg:col-span-7 xl:col-span-8'>
-						<div className='border-border relative overflow-hidden rounded-2xl border'>
+						<Link
+							href={`/projects/${project.slug}`}
+							tabIndex={-1}
+							aria-hidden
+							className='border-border relative block overflow-hidden rounded-2xl border'>
 							<MotionDiv {...(reduced ? {} : { style: { y } })} className='will-change-transform'>
 								<ProjectVisual
 									slug={project.slug}
@@ -78,7 +87,7 @@ export const FeaturedProjectRow = ({
 									coverImageUrl={project.heroImageUrl || project.imageUrl}
 									eager={eager}
 									index={`Fig. ${number}`}
-									className='aspect-16/10 w-full'
+									className='aspect-cover w-full'
 								/>
 							</MotionDiv>
 
@@ -99,7 +108,7 @@ export const FeaturedProjectRow = ({
 								aria-hidden>
 								<ArrowUpRight className='size-5' />
 							</span>
-						</div>
+						</Link>
 					</Reveal>
 
 					<Reveal delay={90} from={flip ? 'left' : 'right'} className='lg:col-span-5 xl:col-span-4'>
@@ -113,13 +122,20 @@ export const FeaturedProjectRow = ({
 							))}
 						</div>
 
-						<span className='text-foreground mt-7 inline-flex items-center gap-2 text-sm font-medium'>
-							Read the case study
-							<ArrowUpRight className='arrow-slide text-signal-ink size-4' />
-						</span>
+						<div className='mt-7 flex flex-wrap items-center gap-x-6 gap-y-3'>
+							<Link
+								href={`/projects/${project.slug}`}
+								className='text-foreground focus-ring:outline-2 focus-ring:outline-offset-4 inline-flex items-center gap-2 text-sm font-medium outline-none'>
+								Read the case study
+								<ArrowUpRight className='arrow-slide text-signal-ink size-4' />
+							</Link>
+							{project.liveUrl ? (
+								<ProjectLiveLink url={project.liveUrl} title={project.title} />
+							) : null}
+						</div>
 					</Reveal>
 				</div>
-			</Link>
+			</div>
 		</article>
 	)
 }
@@ -130,8 +146,8 @@ const ProjectListRow = ({ project, index, onEnter, onLeave }: ProjectListRowProp
 
 	return (
 		<Reveal delay={index * 45}>
-			<Link
-				href={`/projects/${project.slug}`}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the link inside reports focus and hover for the preview */}
+			<div
 				onMouseEnter={() => onEnter?.(project)}
 				onMouseLeave={() => onLeave?.()}
 				onFocus={() => onEnter?.(project)}
@@ -144,9 +160,13 @@ const ProjectListRow = ({ project, index, onEnter, onLeave }: ProjectListRowProp
 				<span className='text-signal-ink pl-0 font-mono text-[0.6875rem] sm:pl-4'>{number}</span>
 				<span className='min-w-0'>
 					<span className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-						<span className='font-display text-foreground text-lg font-medium tracking-tight transition-transform duration-500 ease-(--ease-out-expo) group-hover:translate-x-1 sm:text-xl'>
-							{main}
-						</span>
+						<Link
+							href={`/projects/${project.slug}`}
+							className='font-display text-foreground focus-ring:outline-2 focus-ring:outline-offset-4 text-lg font-medium tracking-tight outline-none after:absolute after:inset-0 sm:text-xl'>
+							<span className='inline-block transition-transform duration-500 ease-(--ease-out-expo) group-hover:translate-x-1'>
+								{main}
+							</span>
+						</Link>
 						<span className='text-muted-foreground font-mono text-[0.6875rem]'>
 							{project.technologies.slice(0, 3).join(' · ')}
 						</span>
@@ -155,10 +175,15 @@ const ProjectListRow = ({ project, index, onEnter, onLeave }: ProjectListRowProp
 						{project.shortDescription}
 					</span>
 				</span>
-				<span className='border-border text-muted-foreground group-hover:border-signal-solid group-hover:bg-signal-solid group-hover:text-signal-foreground grid size-9 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color] duration-500 sm:mr-4'>
-					<ArrowUpRight className='size-4' />
+				<span className='flex items-center gap-4 sm:mr-4'>
+					{project.liveUrl ? <ProjectLiveLink url={project.liveUrl} title={project.title} /> : null}
+					<span
+						className='border-border text-muted-foreground group-hover:border-signal-solid group-hover:bg-signal-solid group-hover:text-signal-foreground grid size-9 shrink-0 place-items-center rounded-full border transition-[color,background-color,border-color] duration-500'
+						aria-hidden>
+						<ArrowUpRight className='size-4' />
+					</span>
 				</span>
-			</Link>
+			</div>
 		</Reveal>
 	)
 }
@@ -213,7 +238,7 @@ export const SupportingProjects = ({
 							slug={hovered.slug}
 							title={hovered.title}
 							coverImageUrl={hovered.heroImageUrl || hovered.imageUrl}
-							className='aspect-16/10 w-full'
+							className='aspect-cover w-full'
 						/>
 					</MotionDiv>
 				) : null}

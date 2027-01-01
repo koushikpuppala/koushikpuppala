@@ -1,6 +1,7 @@
 @import 'ui/style';
 
 @theme inline {
+	--aspect-cover: 1600 / 840;
 	--animate-marquee: marquee 42s linear infinite;
 	--animate-beam: beam 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 	--animate-pulse-ring: pulse-ring 2.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
