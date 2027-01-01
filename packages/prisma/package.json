@@ -17,9 +17,9 @@
 		"db:studio": "prisma7 studio",
 		"db:format": "prisma7 format",
 		"db:generate": "prisma7 generate",
-		"db:migrate:dev": "prisma7 migrate dev",
-		"db:migrate:deploy": "prisma7 migrate deploy",
-		"db:contract": "prisma contract emit"
+		"db:contract": "prisma contract emit",
+		"db:migrate:plan": "prisma migration plan",
+		"db:migrate:deploy": "prisma db migrate --no-advance-ref"
 	},
 	"dependencies": {
 		"@prisma/adapter-pg": "~7.10.1",
@@ -33,13 +33,13 @@
 		"@prisma/prisma7": "~7.10.1",
 		"dotenv": "~18.0.10",
 		"pg": "~8.23.1",
-		"temporal-polyfill": "~1.0.9"
+		"prisma": "~8.0.1",
+		"temporal-polyfill": "~1.0.9",
+		"tsx": "~4.23.16"
 	},
 	"devDependencies": {
 		"@repo/config": "workspace:*",
 		"@types/pg": "~8.23.1",
-		"prisma": "~8.0.1",
-		"tsx": "~4.23.16",
 		"typescript": "7.1.2"
 	}
 }

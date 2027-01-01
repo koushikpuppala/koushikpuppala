@@ -13,7 +13,8 @@ Database integration package. It manages the PostgreSQL database schema, migrati
 | packages/prisma/src/client.ts          | Prisma client export and client instantiation           |
 | packages/prisma/src/seed.ts            | Seed entry: reads env, runs the seed in one transaction |
 | packages/prisma/src/seed/              | Seed data (`content.ts`) and upsert steps (`steps.ts`)  |
-| packages/prisma/prisma/migrations/     | Versioned SQL migration history                         |
+| packages/prisma/prisma/migrations/     | Prisma 7 SQL history, kept for the record               |
+| packages/prisma/migrations/            | Prisma 8 migrations, refs and contract snapshots        |
 
 ## Commands
 
@@ -24,10 +25,13 @@ pnpm --filter @repo/prisma db:push
 # Generate Prisma client
 pnpm --filter @repo/prisma db:generate
 
-# Create migration
-pnpm --filter @repo/prisma db:migrate:dev
+# Emit the Prisma 8 contract after a schema change
+pnpm --filter @repo/prisma db:contract
 
-# Deploy migrations
+# Plan the migration for that change
+pnpm --filter @repo/prisma db:migrate:plan -- --name <change>
+
+# Apply migrations (local, CI and production)
 pnpm --filter @repo/prisma db:migrate:deploy
 ```
 

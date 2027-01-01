@@ -166,10 +166,11 @@ pnpm --filter server start:debug    # Starts server in debug mode with watch
 # Generate Prisma Client
 pnpm --filter @repo/prisma db:generate
 
-# Run development migrations
-pnpm --filter @repo/prisma db:migrate:dev
+# Emit the Prisma 8 contract after a schema change, then plan the migration it needs
+pnpm --filter @repo/prisma db:contract
+pnpm --filter @repo/prisma db:migrate:plan -- --name <change>
 
-# Deploy migrations in production / CI
+# Apply migrations (local, CI and production; an existing database must be signed once with `prisma db sign`)
 pnpm --filter @repo/prisma db:migrate:deploy
 
 # Push schema changes directly without migrations (dev prototyping only)
@@ -266,7 +267,7 @@ pnpm --filter utils check-types
 - PostgreSQL is the persistent source of truth.
 - Prisma schemas are modularized under `packages/prisma/prisma/schema/*.prisma`. Keep models logically separated by domain.
 - Generate Prisma client (`pnpm --filter @repo/prisma db:generate`) after any schema changes.
-- Migrations: apply development migrations via `pnpm --filter @repo/prisma db:migrate:dev`. NEVER execute `prisma migrate reset` in production or on shared databases.
+- Migrations: after a schema change run `db:contract`, `db:migrate:plan` and `db:migrate:deploy`. NEVER reset or drop a production or shared database.
 - Atomicity: use Prisma `$transaction` for operations requiring multi-table atomicity.
 - Query optimization: avoid N+1 queries by using Prisma `include` / `select` relations; ensure indexes exist on foreign keys, status fields, and sorted columns.
 

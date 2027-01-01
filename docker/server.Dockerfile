@@ -80,7 +80,7 @@ USER portfolio
 EXPOSE 8080
 
 # Mark the container unhealthy when the API stops answering
-# start-period covers prisma migrate deploy, which runs before the API listens.
+# start-period covers prisma db migrate, which runs before the API listens.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD curl -fsS http://127.0.0.1:${PORT}/api/health || exit 1
 

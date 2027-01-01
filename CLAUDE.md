@@ -20,7 +20,7 @@ Claude Code loads it via the import below:
 - **Admin dev**: `pnpm --filter admin dev`
 - **Server dev**: `pnpm --filter server dev`
 - **Prisma generate**: `pnpm --filter @repo/prisma db:generate`
-- **Prisma migrate (dev)**: `pnpm --filter @repo/prisma db:migrate:dev`
+- **Prisma migrate**: `pnpm --filter @repo/prisma db:contract`, then `db:migrate:plan -- --name <change>`, then `db:migrate:deploy`
 
 ### Core Engineering Invariants
 
