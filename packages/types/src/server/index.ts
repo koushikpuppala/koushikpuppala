@@ -6,7 +6,7 @@ import type {
 	AclRuleType,
 	AuditAction,
 	MediaType,
-	Prisma,
+	Models,
 } from '@repo/prisma'
 
 export type RequestContextData = {
@@ -124,12 +124,29 @@ export type ResumeNaming = { title: string; versionName: string | null }
 
 export type WithDownloadFileName<T> = T & { downloadFileName: string }
 
-export type ResumeWithMedia = WithDownloadFileName<
-	Prisma.ResumeGetPayload<{ include: { media: true } }>
+export type MediaRecord = Omit<
+	Models.public_Media,
+	| 'about'
+	| 'education'
+	| 'experiences'
+	| 'homes'
+	| 'projectGalleries'
+	| 'projectsHero'
+	| 'projectsThumbnail'
+	| 'resume'
+	| 'services'
+	| 'skills'
+	| 'uploadedBy'
 >
 
+export type WithMediaRelation = { media: unknown }
+
+export type ResumeRecord = Omit<Models.public_Resume, 'media'>
+
+export type ResumeWithMedia = WithDownloadFileName<ResumeRecord & { media: MediaRecord }>
+
 export type LatestResume = WithDownloadFileName<
-	Prisma.ResumeGetPayload<{ include: { media: { select: { size: true; mimeType: true } } } }>
+	ResumeRecord & { media: Pick<MediaRecord, 'size' | 'mimeType'> }
 > & { hasFile: boolean }
 
 export type StoredObject = { contentType?: string; size?: number }
