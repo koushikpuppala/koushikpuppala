@@ -21,8 +21,10 @@ const nextConfig: NextConfig = {
 	images: {
 		formats: ['image/avif', 'image/webp'],
 		minimumCacheTTL: 86400,
-		// The optimizer refuses loopback hosts unless this is on, and only dev serves from one.
-		dangerouslyAllowLocalIP: devSite !== undefined,
+		// The optimizer refuses loopback hosts, and in production the server's DNS64 resolver answers with
+		// 64:ff9b:: addresses for the CDN, which it counts as private. Only the CDN host (and the dev
+		// site) is accepted, so lifting the check is safe.
+		dangerouslyAllowLocalIP: true,
 		remotePatterns: [
 			{ protocol: 'https', hostname: cdn.hostname, port: cdn.port, pathname: '/**' },
 			...(devSite
