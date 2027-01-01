@@ -9,7 +9,5 @@ generator client {
 
 datasource db {
   provider     = "postgresql"
-  // Relations are emulated by Prisma rather than enforced by foreign keys, so every relation field
-  // needs its own @@index.
-  relationMode = "prisma"
+  relationMode = "foreignKeys"
 }
