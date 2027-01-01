@@ -17,7 +17,7 @@
 		"db:studio": "prisma7 studio",
 		"db:format": "prisma7 format",
 		"db:generate": "prisma7 generate",
-		"db:contract": "prisma contract emit",
+		"db:contract": "prisma contract emit && tsx scripts/emit-enums.ts",
 		"db:migrate:plan": "prisma migration plan",
 		"db:migrate:deploy": "prisma db migrate --no-advance-ref"
 	},
