@@ -416,6 +416,8 @@ export type ProjectHeroProps = { project: PublishedProject; updated: string | nu
 
 export type ProjectCaseStudyProps = { project: PublishedProject }
 
+export type CaseStudyBlock = { key: string; kind: 'heading' | 'text'; text: string }
+
 export type ProjectDetailsProps = { stack: string[]; tags: string[]; updated: string | null }
 
 export type NextProjectProps = { project: PublishedProject }
