@@ -74,6 +74,13 @@ export const ProjectHero = ({ project, updated }: ProjectHeroProps) => {
 					{project.shortDescription}
 				</p>
 
+				{project.role ? (
+					<p className='enter-item enter-delay-4 text-foreground mt-5 max-w-2xl text-sm'>
+						<span className='text-eyebrow mr-3'>My role</span>
+						{project.role}
+					</p>
+				) : null}
+
 				{project.liveUrl || project.github ? (
 					<div className='enter-item enter-delay-5 mt-9 flex flex-wrap items-center gap-3'>
 						{project.liveUrl ? (

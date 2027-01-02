@@ -179,6 +179,18 @@ describe('ProjectEditor', () => {
 		await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/content/projects'))
 	})
 
+	it('saves the role shown on the project page', async () => {
+		mount('edit')
+
+		expect(await screen.findByLabelText('Your role')).toHaveValue('')
+
+		await type('Your role', 'Primary developer of the web platform')
+		await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+		await waitFor(() => expect(bodies).toHaveLength(1))
+		expect(bodies[0]).toEqual({ role: 'Primary developer of the web platform' })
+	})
+
 	it('offers the gallery once the project exists, and asks to save first on a new one', async () => {
 		const { unmount } = mount('edit')
 

@@ -61,6 +61,7 @@ const EMPTY: Partial<Project> = {
 	title: '',
 	slug: '',
 	subtitle: '',
+	role: '',
 	category: 'Full Stack',
 	projectType: 'Web Application',
 	shortDescription: '',
@@ -79,6 +80,7 @@ const EMPTY: Partial<Project> = {
 const normalize = (project: Partial<Project>): Partial<Project> => ({
 	...project,
 	subtitle: project.subtitle || '',
+	role: project.role || '',
 	category: project.category || '',
 	projectType: project.projectType || '',
 	descriptions: asList(project.descriptions),
@@ -91,6 +93,7 @@ const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => ({
 	title: form.title || '',
 	slug: form.slug || toSlug(form.title || ''),
 	subtitle: form.subtitle || '',
+	role: form.role || '',
 	category: form.category || '',
 	projectType: form.projectType || '',
 	shortDescription: form.shortDescription || '',
@@ -222,6 +225,15 @@ export const ProjectEditor = ({ mode }: ProjectEditorProps) => {
 					/>
 				</Field>
 			</div>
+
+			<Field id='projects-role' label='Your role'>
+				<Input
+					id='projects-role'
+					value={text(form.role)}
+					onChange={e => setField('role', e.target.value)}
+					placeholder='e.g. Primary developer of the web platform'
+				/>
+			</Field>
 
 			<div className='grid gap-4 sm:grid-cols-3'>
 				<Field id='projects-subtitle' label='Subtitle'>
