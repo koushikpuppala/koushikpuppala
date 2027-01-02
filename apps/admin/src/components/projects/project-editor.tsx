@@ -93,7 +93,7 @@ const toPayload = (form: Partial<Project>): Partial<ProjectRecord> => ({
 	title: form.title || '',
 	slug: form.slug || toSlug(form.title || ''),
 	subtitle: form.subtitle || '',
-	role: form.role || null,
+	role: form.role || '',
 	category: form.category || '',
 	projectType: form.projectType || '',
 	shortDescription: form.shortDescription || '',
